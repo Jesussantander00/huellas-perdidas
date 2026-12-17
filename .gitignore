@@ -1,0 +1,19 @@
+# --- Huellas Perdidas: lo que NO se sube al repositorio ---
+
+# FBX originales de Mixamo: su licencia permite usarlos dentro del juego,
+# pero no redistribuirlos sueltos (ya van convertidos dentro de index.html)
+animaciones-mixamo/*.fbx
+
+# Originales pesados que se pueden volver a bajar (ya van achicados en el juego)
+modelos/naturaleza-quaternius/*.glb
+modelos/naturaleza-quaternius/*.webp
+sonidos-kenney/zips/
+texturas-polyhaven/originales/
+texturas-polyhaven/hdri/*_1k.hdr
+
+# Configuración local de Claude Code (skills de terceros)
+.claude/
+
+# Archivos del sistema
+Thumbs.db
+desktop.ini

@@ -1,0 +1,1610 @@
+<!-- HUELLAS PERDIDAS - Pantalla de inicio + Controles táctiles -->
+<div id="contenedor-juego" style="width:100%; height:100vh; margin:0; overflow:hidden; position:relative;"></div>
+
+<!-- NUEVO: pantalla de inicio, tapa todo hasta que el jugador presiona "Jugar" -->
+<div id="pantalla-inicio" style="
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    background:linear-gradient(180deg, #87ceeb 0%, #4a90d9 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    z-index:20; font-family:sans-serif; color:white; text-align:center; padding:20px;
+  ">
+  <div style="font-size:56px; margin-bottom:6px;">🐾</div>
+  <h1 style="font-size:42px; margin:0 0 10px 0;">Huellas Perdidas</h1>
+  <p style="font-size:18px; opacity:0.9; max-width:400px; margin:0 0 24px 0;">
+    Encontrá a tu perro cruzando 10 niveles llenos de plataformas y obstáculos.
+  </p>
+  <div style="background:rgba(0,0,0,0.25); border-radius:12px; padding:16px 24px; margin-bottom:28px; font-size:16px; line-height:1.8;">
+    ⬅️➡️ / A D — Moverse<br>
+    ␣ / ↑ / W — Saltar<br>
+    🟥 Evitá los bloques rojos y los pozos
+  </div>
+  <button id="boton-jugar" style="
+      background:#ffd700; color:#333; border:none; font-size:22px; font-weight:bold;
+      padding:14px 48px; border-radius:30px; cursor:pointer; box-shadow:0 4px 0 #c9a600;
+    ">Jugar ▶</button>
+
+  <!-- NUEVO: botón para abrir el selector de niveles -->
+  <button id="boton-elegir-nivel" style="
+      margin-top:14px; background:rgba(255,255,255,0.2); color:white; border:2px solid white;
+      font-size:16px; font-weight:bold; padding:10px 28px; border-radius:24px; cursor:pointer;
+    ">🗺️ Elegir nivel</button>
+</div>
+
+<!-- NUEVO: pantalla del selector de niveles -->
+<div id="pantalla-niveles" style="
+    display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(20,20,30,0.95); z-index:21;
+    flex-direction:column; align-items:center; justify-content:center;
+    font-family:sans-serif; color:white; padding:20px; box-sizing:border-box;
+  ">
+  <h2 style="font-size:28px; margin:0 0 20px 0;">Elegí un nivel</h2>
+  <div id="grilla-niveles" style="
+      display:grid; grid-template-columns:repeat(5, 1fr); gap:12px;
+      max-width:420px; margin-bottom:24px;
+    "></div>
+  <button id="boton-cerrar-niveles" style="
+      background:rgba(255,255,255,0.2); color:white; border:2px solid white;
+      font-size:16px; font-weight:bold; padding:10px 28px; border-radius:24px; cursor:pointer;
+    ">Volver</button>
+</div>
+<!-- ^ NUEVO: esta era la etiqueta que faltaba. Sin ella, TODO lo que viene
+     después (indicador de nivel, sonido, pausa, mensaje de victoria...)
+     quedaba "adentro" de este menú, que empieza oculto (display:none).
+     Por eso no se veía nada avanzar ni se podía ganar el nivel: el juego
+     funcionaba por dentro, pero la interfaz estaba invisible. -->
+
+<!-- NUEVO: controles táctiles, solo relevantes en pantallas táctiles pero
+     los dejamos siempre disponibles (no molestan si jugás con teclado) -->
+<div id="controles-tactiles" style="
+    display:none; position:fixed; bottom:20px; left:0; width:100%;
+    justify-content:space-between; padding:0 20px; z-index:10;
+    box-sizing:border-box; user-select:none;
+  ">
+  <div style="display:flex; gap:12px;">
+    <button id="boton-izquierda" class="boton-tactil">◀</button>
+    <button id="boton-derecha" class="boton-tactil">▶</button>
+  </div>
+  <button id="boton-saltar" class="boton-tactil">⬆</button>
+</div>
+<style>
+  .boton-tactil {
+    width:64px; height:64px; border-radius:50%; border:none;
+    background:rgba(0,0,0,0.4); color:white; font-size:26px;
+    display:flex; align-items:center; justify-content:center;
+  }
+</style>
+
+<div id="panel-superior" style="
+    position:fixed; top:20px; left:20px; z-index:10;
+    display:flex; gap:10px;
+  ">
+  <div id="indicador-nivel" style="
+      background:rgba(0,0,0,0.5); color:white;
+      font-family:sans-serif; font-size:20px; font-weight:bold;
+      padding:8px 16px; border-radius:8px;
+    ">Nivel 1 / 10</div>
+
+  <!-- NUEVO: contador de intentos -->
+  <div id="indicador-intentos" style="
+      background:rgba(0,0,0,0.5); color:white;
+      font-family:sans-serif; font-size:20px; font-weight:bold;
+      padding:8px 16px; border-radius:8px;
+    ">Intentos: 1</div>
+</div>
+
+<button id="boton-sonido" style="
+    position:fixed; top:20px; right:20px;
+    background:rgba(0,0,0,0.5); color:white; border:none;
+    font-family:sans-serif; font-size:16px; font-weight:bold;
+    padding:8px 16px; border-radius:8px; z-index:10; cursor:pointer;
+  ">🔇 Activar sonido</button>
+
+<!-- NUEVO: botón de pausa -->
+<button id="boton-pausa" style="
+    position:fixed; top:70px; right:20px;
+    background:rgba(0,0,0,0.5); color:white; border:none;
+    font-family:sans-serif; font-size:16px; font-weight:bold;
+    padding:8px 16px; border-radius:8px; z-index:10; cursor:pointer;
+  ">⏸ Pausa</button>
+
+<!-- NUEVO: menú de pausa -->
+<div id="menu-pausa" style="
+    display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.7); z-index:15;
+    flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    font-family:sans-serif;
+  ">
+  <h2 style="color:white; font-size:32px; margin:0 0 10px 0;">Pausa</h2>
+  <button id="boton-continuar" class="boton-menu-pausa">▶ Continuar</button>
+  <button id="boton-reiniciar-nivel" class="boton-menu-pausa">🔄 Reiniciar nivel</button>
+  <button id="boton-ir-al-inicio" class="boton-menu-pausa">🏠 Volver al inicio</button>
+</div>
+<style>
+  .boton-menu-pausa {
+    background:white; color:#333; border:none; font-size:18px; font-weight:bold;
+    padding:12px 32px; border-radius:24px; cursor:pointer; width:220px;
+  }
+</style>
+
+<div id="mensaje-victoria" style="
+    display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.6); color:white; font-family:sans-serif;
+    font-size:48px; font-weight:bold; align-items:center; justify-content:center;
+    text-align:center; z-index:10;
+  ">¡Nivel Completado! 🐾</div>
+
+<div id="mensaje-golpe" style="
+    display:none; position:fixed; top:20px; left:50%; transform:translateX(-50%);
+    background:rgba(200,0,0,0.85); color:white; font-family:sans-serif;
+    font-size:24px; font-weight:bold; padding:10px 24px; border-radius:8px; z-index:10;
+  ">¡Ay! Reiniciando nivel...</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- NUEVO: GLTFLoader no viene incluido en three.min.js — es un "complemento"
+     aparte. Lo cargamos desde jsdelivr, en la misma versión (r128) que el
+     three.js principal, para que sean compatibles entre sí. -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+  const escena = new THREE.Scene();
+  // Este es el fondo "de arranque" — se reemplaza enseguida por el
+  // degradado real apenas se llama a cargarNivel(0), más abajo.
+  escena.background = new THREE.Color(0x87ceeb);
+  escena.fog = new THREE.Fog(0x87ceeb, 20, 60); // NUEVO: neblina suave a lo lejos, da sensación de profundidad
+
+  const camara = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camara.position.set(0, 3, 12);
+
+  // NUEVO: un "reloj" que mide cuánto tiempo pasó entre un frame y el
+  // siguiente (en segundos). El AnimationMixer de Three.js lo necesita
+  // para saber a qué velocidad avanzar la animación — sin esto, las
+  // animaciones del modelo 3D irían más rápido o más lento según qué
+  // tan potente sea la computadora que lo corre.
+  const relojGlobal = new THREE.Clock();
+
+  // ---------- NUEVO: SOMBRAS ----------
+  const renderizador = new THREE.WebGLRenderer({ antialias: true });
+  renderizador.setSize(window.innerWidth, window.innerHeight);
+  renderizador.shadowMap.enabled = true;
+  renderizador.shadowMap.type = THREE.PCFSoftShadowMap; // sombras con bordes suaves
+  document.getElementById('contenedor-juego').appendChild(renderizador.domElement);
+
+  const luzDireccional = new THREE.DirectionalLight(0xffffff, 1.3); // NUEVO: más intensidad (era 1)
+  luzDireccional.position.set(5, 10, 7);
+  luzDireccional.castShadow = true; // esta luz es la que proyecta sombras
+  luzDireccional.shadow.mapSize.set(2048, 2048); // NUEVO: más resolución = sombras más nítidas (era 1024)
+  luzDireccional.shadow.camera.left = -20;
+  luzDireccional.shadow.camera.right = 20;
+  luzDireccional.shadow.camera.top = 20;
+  luzDireccional.shadow.camera.bottom = -20;
+  luzDireccional.shadow.bias = -0.001; // NUEVO: reduce un artefacto visual típico ("shadow acne")
+  luzDireccional.shadow.radius = 1.5; // NUEVO: bordes de sombra un poco más definidos
+  escena.add(luzDireccional);
+
+  const luzAmbiental = new THREE.AmbientLight(0xffffff, 0.35); // NUEVO: bajamos un poco (era 0.5)
+  // ¿Por qué bajarla? La luz ambiental "rellena" las sombras con luz
+  // pareja desde todos lados. Si es muy alta, las sombras se ven grises
+  // y débiles aunque la luz direccional sea fuerte. Bajarla un poco hace
+  // que el contraste entre luz y sombra se note más — más "dramático".
+  escena.add(luzAmbiental);
+
+  // ============================================================
+  // NUEVO: LUZ PUNTUAL QUE SIGUE AL PERSONAJE
+  // ============================================================
+  // Una PointLight es como una bombita: emite luz en TODAS direcciones
+  // desde un punto (a diferencia de la DirectionalLight, que ilumina
+  // como el sol, siempre desde el mismo ángulo). La usamos acá para dar
+  // un resalte cálido y suave sobre el personaje, como si lo acompañara
+  // su propia lucecita — un truco visual común para que el protagonista
+  // se distinga del fondo.
+  const luzDelPersonaje = new THREE.PointLight(0xffe0b0, 0.6, 4); // color cálido, intensidad baja, alcance corto
+  luzDelPersonaje.position.set(0, 1.5, 1.5); // arranca arriba y adelante del personaje
+  escena.add(luzDelPersonaje);
+
+  // ---------- NUEVO: NUBES DE FONDO ----------
+  // Grupos de esferas blancas achatadas, repartidas a lo largo del nivel,
+  // bien atrás (z negativo) para que no interfieran con el gameplay.
+  function crearNube(x, y) {
+    const grupo = new THREE.Group();
+    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+    const bultos = [
+      { dx: 0,    dy: 0,   r: 1.2 },
+      { dx: 1.1,  dy: 0.2, r: 0.9 },
+      { dx: -1.1, dy: 0.2, r: 0.9 },
+      { dx: 0.4,  dy: 0.5, r: 0.8 },
+    ];
+    for (const b of bultos) {
+      const esfera = new THREE.Mesh(new THREE.SphereGeometry(b.r, 8, 8), material);
+      esfera.position.set(b.dx, b.dy, 0);
+      grupo.add(esfera);
+    }
+    grupo.position.set(x, y, -15);
+    escena.add(grupo);
+  }
+  for (let i = -10; i < 60; i += 12) {
+    crearNube(i + Math.random() * 4, 6 + Math.random() * 3);
+  }
+
+  // ---------- TEXTURAS (mejoradas) ----------
+  function crearTexturaPasto() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#4caf50';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.strokeStyle = '#3d8b40';
+    for (let i = 0; i < 40; i++) {
+      const x = Math.random() * 64;
+      ctx.beginPath();
+      ctx.moveTo(x, 64);
+      ctx.lineTo(x + (Math.random() * 4 - 2), 64 - Math.random() * 20);
+      ctx.stroke();
+    }
+    const textura = new THREE.CanvasTexture(canvas);
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    return textura;
+  }
+
+  function crearTexturaTierra() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#8b5a2b';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = '#6b4423';
+    for (let i = 0; i < 25; i++) ctx.fillRect(Math.random() * 64, Math.random() * 64, 4, 4);
+    const textura = new THREE.CanvasTexture(canvas);
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    return textura;
+  }
+
+  // NUEVO: textura tipo vereda/cemento, para los niveles de ciudad
+  function crearTexturaCemento() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#9e9e9e';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.strokeStyle = '#787878';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, 32, 32);
+    ctx.strokeRect(32, 0, 32, 32);
+    ctx.strokeRect(0, 32, 32, 32);
+    ctx.strokeRect(32, 32, 32, 32);
+    const textura = new THREE.CanvasTexture(canvas);
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    return textura;
+  }
+
+  // NUEVO: pasto "de ciudad" (más gris/apagado) para las plataformas
+  // flotantes chicas dentro de niveles urbanos (jardineras, techos verdes)
+  function crearTexturaPastoUrbano() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#6a8f5a';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.strokeStyle = '#597a4b';
+    for (let i = 0; i < 30; i++) {
+      const x = Math.random() * 64;
+      ctx.beginPath();
+      ctx.moveTo(x, 64);
+      ctx.lineTo(x, 64 - Math.random() * 14);
+      ctx.stroke();
+    }
+    const textura = new THREE.CanvasTexture(canvas);
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    return textura;
+  }
+
+  // NUEVO: la meta ahora es un perro de verdad (armado con formas simples,
+  // igual que el personaje) en vez de una esfera dorada. Le agregamos un
+  // pequeño "sube y baja" y meneo de cola en cargarNivel/bucleDelJuego
+  // para que se note vivo y llame la atención a la distancia.
+  function crearPerro() {
+    const grupo = new THREE.Group();
+
+    const materialPelajeClaro = new THREE.MeshStandardMaterial({ color: 0xd2a05a });
+    const materialPelajeOscuro = new THREE.MeshStandardMaterial({ color: 0x8a5a2b });
+    const materialNariz = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+
+    // Cuerpo (una caja alargada y achatada)
+    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.35), materialPelajeClaro);
+    cuerpo.position.set(0, 0, 0);
+
+    // Cabeza
+    const cabeza = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.3), materialPelajeClaro);
+    cabeza.position.set(0.45, 0.12, 0);
+
+    // Hocico
+    const hocico = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.2), materialPelajeClaro);
+    hocico.position.set(0.62, 0.05, 0);
+
+    // Nariz
+    const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), materialNariz);
+    nariz.position.set(0.7, 0.05, 0);
+
+    // Orejas (dos triángulos planos, usando conos achatados)
+    const geoOreja = new THREE.ConeGeometry(0.08, 0.18, 4);
+    const orejaIzq = new THREE.Mesh(geoOreja, materialPelajeOscuro);
+    orejaIzq.position.set(0.42, 0.3, 0.13); orejaIzq.rotation.z = -0.3;
+    const orejaDer = new THREE.Mesh(geoOreja, materialPelajeOscuro);
+    orejaDer.position.set(0.42, 0.3, -0.13); orejaDer.rotation.z = -0.3;
+
+    // Patas (cuatro cilindros cortos)
+    const geoPata = new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8);
+    const posicionesPatas = [
+      [0.28, -0.28, 0.13], [0.28, -0.28, -0.13],
+      [-0.22, -0.28, 0.13], [-0.22, -0.28, -0.13],
+    ];
+    const patas = posicionesPatas.map(([x, y, z]) => {
+      const pata = new THREE.Mesh(geoPata, materialPelajeOscuro);
+      pata.position.set(x, y, z);
+      return pata;
+    });
+
+    // Cola (un cilindro fino, inclinado)
+    const cola = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.35, 6), materialPelajeOscuro);
+    cola.position.set(-0.42, 0.15, 0);
+    cola.rotation.z = 1.1;
+
+    grupo.add(cuerpo, cabeza, hocico, nariz, orejaIzq, orejaDer, cola, ...patas);
+    grupo.cola = cola; // guardamos referencia para menear la cola
+
+    grupo.traverse((objeto) => { if (objeto.isMesh) { objeto.castShadow = true; objeto.receiveShadow = true; } });
+
+    return grupo;
+  }
+
+  // NUEVO: tierra seca agrietada, para el suelo de la zona rural
+  function crearTexturaTierraSeca() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#c9a36a';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.strokeStyle = '#8a6a3f';
+    ctx.lineWidth = 1.5;
+    // Grietas: líneas quebradas al azar, simulando tierra reseca
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      let x = Math.random() * 64, y = Math.random() * 64;
+      ctx.moveTo(x, y);
+      for (let j = 0; j < 4; j++) {
+        x += (Math.random() - 0.5) * 20;
+        y += (Math.random() - 0.5) * 20;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    const textura = new THREE.CanvasTexture(canvas);
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    return textura;
+  }
+
+  // NUEVO: madera vieja, para las plataformas chicas de la zona rural
+  function crearTexturaMaderaVieja() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#6b4a2f';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.strokeStyle = '#4a3018';
+    ctx.lineWidth = 2;
+    // Tablones horizontales
+    for (let y = 0; y <= 64; y += 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(64, y); ctx.stroke(); }
+    ctx.strokeStyle = '#8a6540';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 20; i++) {
+      const y = Math.random() * 64;
+      ctx.beginPath(); ctx.moveTo(Math.random() * 64, y); ctx.lineTo(Math.random() * 64, y); ctx.stroke();
+    }
+    const textura = new THREE.CanvasTexture(canvas);
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    return textura;
+  }
+
+  const texturaPasto = crearTexturaPasto();
+  const texturaTierra = crearTexturaTierra();
+  const texturaCemento = crearTexturaCemento();
+  const texturaPastoUrbano = crearTexturaPastoUrbano();
+  const texturaTierraSeca = crearTexturaTierraSeca();
+  const texturaMaderaVieja = crearTexturaMaderaVieja();
+
+  // NUEVO: en vez de un solo cubo, armamos al personaje combinando varias
+  // formas simples (piernas, torso, brazos, cabeza, mochila) dentro de un
+  // "Group" — un contenedor que Three.js mueve y rota como si fuera un
+  // solo objeto, aunque por dentro tenga varias piezas.
+  function crearPersonaje() {
+    const grupo = new THREE.Group();
+
+    const materialPiel     = new THREE.MeshStandardMaterial({ color: 0xf0b088 });
+    const materialRemera   = new THREE.MeshStandardMaterial({ color: 0x3b6fd4 }); // remera azul
+    const materialPantalon = new THREE.MeshStandardMaterial({ color: 0x2b2b3d }); // jean oscuro
+    const materialMochila  = new THREE.MeshStandardMaterial({ color: 0xd2691e }); // mochila naranja/marrón
+    const materialPelo     = new THREE.MeshStandardMaterial({ color: 0x3a2a1a });
+    const materialOjo      = new THREE.MeshStandardMaterial({ color: 0x111111 });
+
+    // Piernas (dos cajas finas, una por pierna). NUEVO: las armamos
+    // dentro de un "Group" propio cada una, con la pierna corrida hacia
+    // abajo dentro de ese grupo — así el grupo gira desde la cadera
+    // (arriba) en vez de desde el centro de la pierna, y el balanceo al
+    // caminar se ve natural.
+    const geoPierna = new THREE.BoxGeometry(0.16, 0.36, 0.22);
+    function crearPierna(x) {
+      const pivote = new THREE.Group();
+      pivote.position.set(x, -0.14, 0); // altura de la cadera
+      const pierna = new THREE.Mesh(geoPierna, materialPantalon);
+      pierna.position.set(0, -0.18, 0); // la pierna "cuelga" del pivote
+      pivote.add(pierna);
+      return pivote;
+    }
+    const piernaIzq = crearPierna(-0.12);
+    const piernaDer = crearPierna(0.12);
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 0.26), materialRemera);
+    torso.position.set(0, 0.02, 0);
+
+    // Mochila (pegada a la espalda, del lado -z)
+    const mochila = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.16), materialMochila);
+    mochila.position.set(0, 0.02, -0.21);
+
+    // Brazos — mismo truco de pivote que las piernas, para que se
+    // balanceen desde el hombro al caminar.
+    const geoBrazo = new THREE.BoxGeometry(0.12, 0.34, 0.12);
+    function crearBrazo(x) {
+      const pivote = new THREE.Group();
+      pivote.position.set(x, 0.19, 0); // altura del hombro
+      const brazo = new THREE.Mesh(geoBrazo, materialPiel);
+      brazo.position.set(0, -0.17, 0);
+      pivote.add(brazo);
+      return pivote;
+    }
+    const brazoIzq = crearBrazo(-0.31);
+    const brazoDer = crearBrazo(0.31);
+
+    // Cabeza + pelo + ojos
+    const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), materialPiel);
+    cabeza.position.set(0, 0.44, 0);
+
+    const pelo = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), materialPelo);
+    pelo.position.set(0, 0.49, 0);
+
+    const geoOjo = new THREE.SphereGeometry(0.025, 6, 6);
+    const ojoIzq = new THREE.Mesh(geoOjo, materialOjo); ojoIzq.position.set(-0.07, 0.44, 0.185);
+    const ojoDer = new THREE.Mesh(geoOjo, materialOjo); ojoDer.position.set(0.07, 0.44, 0.185);
+
+    grupo.add(piernaIzq, piernaDer, torso, mochila, brazoIzq, brazoDer, cabeza, pelo, ojoIzq, ojoDer);
+
+    // NUEVO: en vez de agregar las piezas sueltas directo al grupo
+    // principal, las juntamos en un sub-grupo "modeloDeReserva". La idea:
+    // si más adelante cargamos un modelo 3D real (.glb), simplemente
+    // ocultamos este modelo de bloques (modeloDeReserva.visible = false)
+    // y agregamos el modelo real al mismo "grupo" — así el resto del
+    // juego (física, colisiones, cámara) sigue funcionando exactamente
+    // igual, porque todo usa "personaje.position", sin importar qué se
+    // ve adentro.
+    const modeloDeReserva = new THREE.Group();
+    modeloDeReserva.add(piernaIzq, piernaDer, torso, mochila, brazoIzq, brazoDer, cabeza, pelo, ojoIzq, ojoDer);
+    grupo.add(modeloDeReserva);
+    grupo.modeloDeReserva = modeloDeReserva;
+
+    // NUEVO: guardamos referencias directas a los pivotes de piernas y
+    // brazos como propiedades del grupo, para poder rotarlos después
+    // desde animarPersonaje() sin tener que volver a buscarlos.
+    grupo.piernaIzq = piernaIzq;
+    grupo.piernaDer = piernaDer;
+    grupo.brazoIzq = brazoIzq;
+    grupo.brazoDer = brazoDer;
+
+    // Todas las piezas proyectan sombra
+    grupo.traverse((objeto) => { if (objeto.isMesh) objeto.castShadow = true; });
+
+    return grupo;
+  }
+
+  const personaje = crearPersonaje();
+  escena.add(personaje);
+
+  // ============================================================
+  // NUEVO: CARGA OPCIONAL DE UN MODELO 3D REAL (GLTFLoader + Mixer)
+  // ============================================================
+  // Estas variables guardan el "reproductor de animaciones" (Mixer) y
+  // las animaciones disponibles del modelo, si es que se logra cargar.
+  let mixerPersonaje = null;
+  let accionesPersonaje = {};
+  let accionActual = null;
+
+  // NUEVO: reproduce una animación con una transición suave (crossfade)
+  // desde la que estaba sonando antes, en vez de cortar de golpe.
+  function reproducirAnimacion(nombre) {
+    const accionNueva = accionesPersonaje[nombre];
+    if (!accionNueva || accionActual === accionNueva) return; // no existe, o ya se está reproduciendo
+    accionNueva.reset().fadeIn(0.2).play();
+    if (accionActual) accionActual.fadeOut(0.2);
+    accionActual = accionNueva;
+  }
+
+  // NUEVO: intenta cargar un modelo .glb real. Si el archivo no existe
+  // (todavía no lo agregaste) o el navegador no tiene GLTFLoader
+  // disponible, no rompe nada — el juego sigue con el personaje de
+  // bloques (modeloDeReserva) que ya veníamos usando.
+  function intentarCargarModeloGLTF(ruta) {
+    if (typeof THREE.GLTFLoader === 'undefined') {
+      console.warn('GLTFLoader no está disponible; se usa el personaje de bloques.');
+      return;
+    }
+    const cargador = new THREE.GLTFLoader();
+
+    cargador.load(
+      ruta,
+      // callback de ÉXITO
+      (gltf) => {
+        const modelo = gltf.scene;
+
+        // NUEVO: cada modelo de Mixamo/Sketchfab viene en una escala y
+        // posición distinta — probablemente tengas que ajustar estos
+        // números a mano según tu archivo (esto es lo más "a prueba y
+        // error" de todo el proceso).
+        modelo.scale.set(0.9, 0.9, 0.9);
+        modelo.position.set(0, -0.5, 0); // que los pies queden en y=0 del grupo
+
+        modelo.traverse((objeto) => { if (objeto.isMesh) objeto.castShadow = true; });
+
+        personaje.modeloDeReserva.visible = false; // ocultamos el de bloques
+        personaje.add(modelo);
+
+        // NUEVO: si el .glb trae animaciones (Mixamo siempre las incluye),
+        // armamos el Mixer y guardamos cada clip por nombre.
+        if (gltf.animations && gltf.animations.length > 0) {
+          mixerPersonaje = new THREE.AnimationMixer(modelo);
+          gltf.animations.forEach((clip) => {
+            accionesPersonaje[clip.name] = mixerPersonaje.clipAction(clip);
+          });
+          console.log('Animaciones encontradas:', Object.keys(accionesPersonaje));
+          // IMPORTANTE: los nombres exactos ("Idle", "Walk", "Jump", etc.)
+          // dependen de tu archivo. Mirá el mensaje de arriba en la consola
+          // del navegador (F12) y ajustá los nombres usados más abajo en
+          // animarPersonaje(), en el objeto NOMBRES_DE_ANIMACION.
+          reproducirAnimacion(NOMBRES_DE_ANIMACION.quieto);
+        }
+      },
+      undefined, // callback de progreso (no lo necesitamos)
+      // callback de ERROR: no hay archivo todavía, o algo salió mal.
+      () => {
+        console.warn(`No se encontró "${ruta}" — seguimos con el personaje de bloques.`);
+      }
+    );
+  }
+
+  // NUEVO: ajustá estos nombres para que coincidan EXACTAMENTE con los
+  // que veas en la consola al cargar tu modelo (ver console.log arriba).
+  const NOMBRES_DE_ANIMACION = { quieto: 'Idle', caminar: 'Walk', saltar: 'Jump' };
+
+  // Descomentá esta línea cuando tengas tu archivo modelos/personaje.glb:
+  // intentarCargarModeloGLTF('modelos/personaje.glb');
+
+  const teclas = {};
+  window.addEventListener('keydown', (evento) => { teclas[evento.key] = true; });
+  window.addEventListener('keyup',   (evento) => { teclas[evento.key] = false; });
+
+  // ============================================================
+  // NUEVO: PANTALLA DE INICIO
+  // ============================================================
+  // El juego arranca "pausado" (juegoIniciado = false). El bucle sigue
+  // corriendo para poder dibujar la escena de fondo, pero no aplicamos
+  // físicas ni control hasta que el jugador presiona "Jugar".
+  let juegoIniciado = false;
+
+  // NUEVO: cuántos niveles están desbloqueados. Arranca en 1 (solo el
+  // Nivel 1 jugable) y sube cada vez que completás uno. Como no usamos
+  // almacenamiento del navegador, esto se resetea si recargás la página
+  // — es un progreso "de la sesión actual".
+  let nivelesDesbloqueados = 1;
+
+  function dibujarGrillaDeNiveles() {
+    const grilla = document.getElementById('grilla-niveles');
+    grilla.innerHTML = '';
+    for (let i = 0; i < configuracionNiveles.length; i++) {
+      const desbloqueado = i < nivelesDesbloqueados;
+      const boton = document.createElement('button');
+      boton.textContent = i + 1;
+      boton.disabled = !desbloqueado;
+      boton.style.cssText = `
+        width:64px; height:64px; border-radius:12px; border:none; font-size:22px; font-weight:bold;
+        cursor:${desbloqueado ? 'pointer' : 'not-allowed'};
+        background:${desbloqueado ? '#ffd700' : 'rgba(255,255,255,0.15)'};
+        color:${desbloqueado ? '#333' : 'rgba(255,255,255,0.4)'};
+      `;
+      if (desbloqueado) {
+        boton.addEventListener('click', () => {
+          document.getElementById('pantalla-niveles').style.display = 'none';
+          document.getElementById('pantalla-inicio').style.display = 'none';
+          cargarNivel(i);
+          juegoIniciado = true;
+          audioActivado = true;
+          if (contextoAudio.state === 'suspended') contextoAudio.resume();
+          document.getElementById('boton-sonido').textContent = '🔊 Sonido activado';
+          actualizarVolumenMusica();
+        });
+      }
+      grilla.appendChild(boton);
+    }
+  }
+
+  document.getElementById('boton-elegir-nivel').addEventListener('click', () => {
+    dibujarGrillaDeNiveles();
+    document.getElementById('pantalla-niveles').style.display = 'flex';
+  });
+
+  document.getElementById('boton-cerrar-niveles').addEventListener('click', () => {
+    document.getElementById('pantalla-niveles').style.display = 'none';
+  });
+
+  document.getElementById('boton-jugar').addEventListener('click', () => {
+    document.getElementById('pantalla-inicio').style.display = 'none';
+    juegoIniciado = true;
+    // Activamos el audio automáticamente al arrancar, ya que el clic
+    // en este botón cuenta como la "interacción del usuario" que los
+    // navegadores piden para permitir sonido.
+    audioActivado = true;
+    if (contextoAudio.state === 'suspended') contextoAudio.resume();
+    document.getElementById('boton-sonido').textContent = '🔊 Sonido activado';
+    actualizarVolumenMusica();
+  });
+
+  // NUEVO: mostramos los controles táctiles solo si el dispositivo
+  // realmente tiene pantalla táctil (no molestan en computadoras).
+  const esDispositivoTactil = 'ontouchstart' in window;
+  if (esDispositivoTactil) {
+    document.getElementById('controles-tactiles').style.display = 'flex';
+  }
+
+  // Cada botón táctil simplemente prende/apaga la misma tecla virtual
+  // que ya usa el resto del código (teclas['ArrowLeft'], etc.), así no
+  // tuvimos que duplicar la lógica de movimiento/salto.
+  function conectarBotonTactil(idBoton, tecla) {
+    const boton = document.getElementById(idBoton);
+    boton.addEventListener('touchstart', (e) => { e.preventDefault(); teclas[tecla] = true; });
+    boton.addEventListener('touchend',   (e) => { e.preventDefault(); teclas[tecla] = false; });
+    // También con mouse, por si alguien prueba en compu con "modo tactil" del navegador
+    boton.addEventListener('mousedown', () => { teclas[tecla] = true; });
+    boton.addEventListener('mouseup',   () => { teclas[tecla] = false; });
+  }
+  conectarBotonTactil('boton-izquierda', 'ArrowLeft');
+  conectarBotonTactil('boton-derecha', 'ArrowRight');
+  conectarBotonTactil('boton-saltar', 'ArrowUp');
+
+  // ============================================================
+  // NUEVO: PAUSA
+  // ============================================================
+  // Reutilizamos la misma bandera "juegoIniciado" que ya frena el bucle:
+  // pausar es simplemente ponerla en false sin tocar nada más del estado
+  // (el nivel, la posición del personaje, etc. quedan tal cual estaban).
+  let enPausa = false;
+
+  function abrirPausa() {
+    if (!juegoIniciado || nivelCompletado) return; // no tiene sentido pausar antes de arrancar o al ganar
+    enPausa = true;
+    juegoIniciado = false;
+    document.getElementById('menu-pausa').style.display = 'flex';
+  }
+
+  function cerrarPausa() {
+    enPausa = false;
+    juegoIniciado = true;
+    document.getElementById('menu-pausa').style.display = 'none';
+  }
+
+  document.getElementById('boton-pausa').addEventListener('click', () => {
+    if (enPausa) cerrarPausa(); else abrirPausa();
+  });
+
+  // Tecla Escape como atajo para pausar/reanudar
+  window.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') { if (enPausa) cerrarPausa(); else abrirPausa(); }
+  });
+
+  // NUEVO: tecla "n" para saltar al siguiente nivel al instante (solo
+  // para probar más rápido durante el desarrollo — la podés borrar
+  // cuando el juego esté terminado).
+  window.addEventListener('keydown', (evento) => {
+    if (evento.key === 'n' && juegoIniciado && !nivelCompletado) {
+      const siguienteExiste = nivelActual + 1 < configuracionNiveles.length;
+      if (nivelActual + 2 > nivelesDesbloqueados) nivelesDesbloqueados = nivelActual + 2;
+      if (siguienteExiste) cargarNivel(nivelActual + 1);
+    }
+  });
+
+  document.getElementById('boton-continuar').addEventListener('click', cerrarPausa);
+
+  document.getElementById('boton-reiniciar-nivel').addEventListener('click', () => {
+    cargarNivel(nivelActual, true);
+    cerrarPausa();
+  });
+
+  document.getElementById('boton-ir-al-inicio').addEventListener('click', () => {
+    cargarNivel(0);
+    cerrarPausa();
+    juegoIniciado = false;
+    document.getElementById('pantalla-inicio').style.display = 'flex';
+  });
+
+  // ---------- NUEVO: MOVIMIENTO CON ACELERACIÓN ----------
+  // Antes el personaje se movía "de golpe" a velocidad constante.
+  // Ahora tiene una velocidad propia (velocidadX) que se acelera al
+  // apretar una tecla y se frena con fricción al soltarla — se siente
+  // mucho más natural.
+  let velocidadX = 0;
+  const aceleracion = 0.015;
+  const friccion = 0.85;
+  const velocidadMaxima = 0.15;
+
+  let nivelCompletado = false;
+  let velocidadY = 0;
+  const gravedad = -0.01;
+  const fuerzaDeSalto = 0.22;
+  let enElSuelo = false;
+  let intentos = 1; // NUEVO: contador de intentos del nivel actual
+
+  let audioActivado = false;
+  const contextoAudio = new (window.AudioContext || window.webkitAudioContext)();
+
+  function reproducirSonidoSalto() {
+    if (!audioActivado) return;
+    const oscilador = contextoAudio.createOscillator();
+    const volumen = contextoAudio.createGain();
+    oscilador.connect(volumen);
+    volumen.connect(contextoAudio.destination);
+    oscilador.type = 'sine';
+    oscilador.frequency.setValueAtTime(400, contextoAudio.currentTime);
+    oscilador.frequency.exponentialRampToValueAtTime(800, contextoAudio.currentTime + 0.1);
+    volumen.gain.setValueAtTime(0.15, contextoAudio.currentTime);
+    volumen.gain.exponentialRampToValueAtTime(0.001, contextoAudio.currentTime + 0.15);
+    oscilador.start();
+    oscilador.stop(contextoAudio.currentTime + 0.15);
+  }
+
+  function reproducirSonidoGolpe() {
+    if (!audioActivado) return;
+    const oscilador = contextoAudio.createOscillator();
+    const volumen = contextoAudio.createGain();
+    oscilador.connect(volumen);
+    volumen.connect(contextoAudio.destination);
+    oscilador.type = 'sawtooth';
+    oscilador.frequency.setValueAtTime(180, contextoAudio.currentTime);
+    oscilador.frequency.exponentialRampToValueAtTime(60, contextoAudio.currentTime + 0.2);
+    volumen.gain.setValueAtTime(0.2, contextoAudio.currentTime);
+    volumen.gain.exponentialRampToValueAtTime(0.001, contextoAudio.currentTime + 0.2);
+    oscilador.start();
+    oscilador.stop(contextoAudio.currentTime + 0.2);
+  }
+
+  document.getElementById('boton-sonido').addEventListener('click', (evento) => {
+    audioActivado = !audioActivado;
+    if (contextoAudio.state === 'suspended') contextoAudio.resume();
+    evento.target.textContent = audioActivado ? '🔊 Sonido activado' : '🔇 Activar sonido';
+    actualizarVolumenMusica();
+  });
+
+  // ============================================================
+  // NUEVO: MÚSICA DE FONDO (generada, sin archivos externos)
+  // ============================================================
+  // Dos osciladores suaves y desafinados a propósito por muy poco,
+  // más un LFO (oscilador lento) que mece el volumen — da un ambiente
+  // tipo "pad" relajado, en vez de silencio total. Todo esto arranca
+  // en volumen 0 y solo se sube cuando el jugador activa el sonido.
+  const gananciaMusica = contextoAudio.createGain();
+  gananciaMusica.gain.value = 0;
+  gananciaMusica.connect(contextoAudio.destination);
+
+  function crearVozDeFondo(frecuencia, desfaseLFO) {
+    const oscilador = contextoAudio.createOscillator();
+    oscilador.type = 'sine';
+    oscilador.frequency.value = frecuencia;
+
+    const lfo = contextoAudio.createOscillator();
+    lfo.frequency.value = 0.1; // muy lento: un "respiro" cada 10 segundos
+    const gananciaLFO = contextoAudio.createGain();
+    gananciaLFO.gain.value = 0.03;
+    lfo.connect(gananciaLFO);
+    gananciaLFO.connect(oscilador.frequency);
+    lfo.start(contextoAudio.currentTime + desfaseLFO);
+
+    oscilador.connect(gananciaMusica);
+    oscilador.start();
+  }
+  crearVozDeFondo(220, 0);    // La3
+  crearVozDeFondo(277.18, 2); // Do#4 (forma un acorde suave con la anterior)
+  crearVozDeFondo(329.63, 4); // Mi4
+
+  function actualizarVolumenMusica() {
+    const volumenObjetivo = audioActivado ? 0.025 : 0; // MUY bajo, es solo ambiente de fondo
+    gananciaMusica.gain.linearRampToValueAtTime(volumenObjetivo, contextoAudio.currentTime + 0.5);
+  }
+
+  // NUEVO: cada nivel ahora también tiene un "tema" visual — pasto (campo)
+  // o ciudad — que cambia la textura del suelo y el color del cielo.
+  // La idea narrativa: tu perro se fue escapando del campo hacia la ciudad.
+  const configuracionNiveles = [
+    // NIVEL 1 — diseñado en 5 secciones con progresión de dificultad:
+    // 1) Zona Segura: plataforma larga y plana, sin nada, para probar controles.
+    // 2) El Salto de Fe: un pozo angosto y fácil de saltar.
+    // 3) El Peligro Estático: plataforma amplia con un obstáculo quieto en el medio.
+    // 4) El Gancho Emocional: un escalón más alto, desde donde ya se ve al perro.
+    // 5) La Prueba Final: un patrullero justo antes de la meta.
+    // NIVEL 1 EXTENDIDO — ahora con 6 tramos:
+    // 1) Zona Segura        4) El Descubrimiento (power-up de Doble Salto)
+    // 2) El Salto de Fe     5) La Transición (trigger en x=29 → zona rural)
+    // 3) Peligro Estático   6) El Reto Final (abismos grandes + trampas de oso)
+    { tema: 'pasto', inicioPersonaje: { x: -6, y: 3 },
+      transicion: { x: 29, temaDestino: 'rural' }, // NUEVO: al cruzar x=29, el cielo/niebla vira a atardecer rural
+      plataformas: [
+        { x: -2, y: -1, ancho: 16, alto: 1 },  // 1) Zona Segura: -10 a 6
+        { x: 15, y: -1, ancho: 14, alto: 1 },  // 2)+3) Salto de fe + Peligro estático: 8 a 22
+        { x: 25, y: 0.5, ancho: 4, alto: 1 },  // 4) Escalón del Descubrimiento (acá está el power-up): 23 a 27
+        { x: 34, y: -1, ancho: 10, alto: 1 },  // 5) Ya cruzando la transición, con un patrullero: 29 a 39
+        { x: 48, y: -1, ancho: 8, alto: 1 },   // 6) Reto Final, primer tramo: 44 a 52 (abismo de 5 unidades para llegar, el doble que antes)
+        { x: 62, y: -1, ancho: 14, alto: 1 },  // 6) Tramo final con la meta: 55 a 69
+      ],
+      obstaculos: [
+        { x: 15, y: 0.5, ancho: 1, alto: 1 },                                              // 3) Peligro estático (pinchos)
+        { x: 32, y: 0.5, ancho: 1, alto: 1, mueve: true, rango: 2, tipo: 'trampa' },        // 5) Patrullero, recién entrando a la zona rural
+        { x: 48, y: 0.5, ancho: 1, alto: 1, tipo: 'trampa' },                               // 6) Trampa de oso quieta, en pleno abismo doble
+        { x: 61, y: 0.5, ancho: 1, alto: 1, mueve: true, rango: 2.5, tipo: 'trampa' },      // 6) Última trampa, justo antes de llegar al perro
+      ],
+      poderes: [
+        { x: 25, y: 1.6, tipo: 'dobleSalto' }, // 4) El power-up, flotando sobre el escalón del Descubrimiento
+      ],
+      meta: { x: 65, y: 3.5 } },
+    { tema: 'pasto', inicioPersonaje: { x: -5, y: 3 },
+      plataformas: [ { x: 0, y: -1, ancho: 40, alto: 1 }, { x: -3, y: 2, ancho: 3, alto: 0.5 },
+        { x: 4, y: 3.5, ancho: 3, alto: 0.5 }, { x: 11, y: 2, ancho: 3, alto: 0.5 } ],
+      obstaculos: [ { x: 7, y: 0.5, ancho: 1, alto: 1 }, { x: 14, y: 0.5, ancho: 1, alto: 1 } ], meta: { x: 18, y: 4 } },
+    { tema: 'pasto', inicioPersonaje: { x: -5, y: 3 },
+      plataformas: [ { x: -3, y: -1, ancho: 10, alto: 1 }, { x: 14, y: -1, ancho: 16, alto: 1 },
+        { x: 2, y: 1, ancho: 2, alto: 0.5 }, { x: 9, y: 2.5, ancho: 3, alto: 0.5 } ],
+      obstaculos: [ { x: 12, y: 0.5, ancho: 1, alto: 1 }, { x: 18, y: 0.5, ancho: 1, alto: 1 } ], meta: { x: 21, y: 4 } },
+    { tema: 'pasto', inicioPersonaje: { x: -5, y: 3 },
+      plataformas: [ { x: -3, y: -1, ancho: 8, alto: 1 }, { x: 4, y: 1, ancho: 2, alto: 0.5 },
+        { x: 9, y: 2, ancho: 2, alto: 0.5 }, { x: 14, y: 1, ancho: 2, alto: 0.5 }, { x: 19, y: -1, ancho: 10, alto: 1 } ],
+      obstaculos: [ { x: 9, y: 3, ancho: 1, alto: 1, mueve: true, rango: 1.2 }, { x: 19, y: 0.5, ancho: 1, alto: 1 } ], meta: { x: 22, y: 4 } },
+    { tema: 'pasto', inicioPersonaje: { x: 0, y: 1 },
+      plataformas: [ { x: 0, y: -1, ancho: 6, alto: 1 }, { x: 2, y: 1, ancho: 2, alto: 0.5 },
+        { x: -1, y: 3, ancho: 2, alto: 0.5 }, { x: 2, y: 5, ancho: 2, alto: 0.5 }, { x: -1, y: 7, ancho: 2, alto: 0.5 } ],
+      obstaculos: [ { x: 2, y: 2.5, ancho: 1, alto: 1 }, { x: -1, y: 4.5, ancho: 1, alto: 1 } ], meta: { x: -1, y: 8 } },
+    { tema: 'ciudad', inicioPersonaje: { x: -6, y: 3 },
+      plataformas: [ { x: -6, y: -1, ancho: 6, alto: 1 }, { x: 2, y: -1, ancho: 6, alto: 1 },
+        { x: 10, y: -1, ancho: 6, alto: 1 }, { x: 18, y: -1, ancho: 10, alto: 1 },
+        { x: -1, y: 1.5, ancho: 2, alto: 0.5 }, { x: 6, y: 1.5, ancho: 2, alto: 0.5 } ],
+      obstaculos: [ { x: 14, y: 0.5, ancho: 1, alto: 1 }, { x: 20, y: 0.5, ancho: 1, alto: 1 } ], meta: { x: 23, y: 4 } },
+    { tema: 'ciudad', inicioPersonaje: { x: -5, y: 3 },
+      plataformas: [ { x: 10, y: -1, ancho: 40, alto: 1 }, { x: -2, y: 1.5, ancho: 2, alto: 0.5 } ],
+      obstaculos: [ { x: 3, y: 0.5, ancho: 1, alto: 1 }, { x: 6, y: 0.5, ancho: 1, alto: 1, mueve: true, rango: 1 },
+        { x: 9, y: 0.5, ancho: 1, alto: 1 }, { x: 16, y: 0.5, ancho: 1, alto: 1, mueve: true, rango: 1.5 } ], meta: { x: 24, y: 4 } },
+    { tema: 'ciudad', inicioPersonaje: { x: -6, y: 3 },
+      plataformas: [ { x: -6, y: -1, ancho: 6, alto: 1 }, { x: -1, y: 1, ancho: 1.5, alto: 0.5 },
+        { x: 3, y: 2.5, ancho: 1.5, alto: 0.5 }, { x: 7, y: 4, ancho: 1.5, alto: 0.5 },
+        { x: 11, y: 2.5, ancho: 1.5, alto: 0.5 }, { x: 15, y: 1, ancho: 1.5, alto: 0.5 }, { x: 19, y: -1, ancho: 10, alto: 1 } ],
+      obstaculos: [ { x: 7, y: 5, ancho: 1, alto: 1 } ], meta: { x: 22, y: 4 } },
+    { tema: 'ciudad', inicioPersonaje: { x: -6, y: 3 },
+      plataformas: [ { x: -6, y: -1, ancho: 6, alto: 1 }, { x: 3, y: -1, ancho: 6, alto: 1 },
+        { x: 12, y: -1, ancho: 6, alto: 1 }, { x: 21, y: -1, ancho: 6, alto: 1 }, { x: 30, y: -1, ancho: 10, alto: 1 },
+        { x: 0, y: 1.5, ancho: 2, alto: 0.5 }, { x: 9, y: 1.5, ancho: 2, alto: 0.5 }, { x: 18, y: 1.5, ancho: 2, alto: 0.5 } ],
+      obstaculos: [ { x: 6, y: 0.5, ancho: 1, alto: 1 }, { x: 15, y: 0.5, ancho: 1, alto: 1, mueve: true, rango: 1.8 },
+        { x: 24, y: 0.5, ancho: 1, alto: 1 }, { x: 27, y: 0.5, ancho: 1, alto: 1, mueve: true, rango: 1.2 } ], meta: { x: 34, y: 4 } },
+    { tema: 'ciudad', inicioPersonaje: { x: -6, y: 3 },
+      plataformas: [ { x: -6, y: -1, ancho: 6, alto: 1 }, { x: 4, y: -1, ancho: 4, alto: 1 },
+        { x: -1, y: 1.5, ancho: 1.5, alto: 0.5 }, { x: 3, y: 3, ancho: 1.5, alto: 0.5 },
+        { x: 7, y: 4.5, ancho: 1.5, alto: 0.5 }, { x: 11, y: 3, ancho: 1.5, alto: 0.5 }, { x: 15, y: -1, ancho: 14, alto: 1 } ],
+      obstaculos: [ { x: 6, y: 0.5, ancho: 1, alto: 1 }, { x: 7, y: 5.5, ancho: 1, alto: 1 },
+        { x: 18, y: 0.5, ancho: 1, alto: 1 }, { x: 21, y: 0.5, ancho: 1, alto: 1 } ], meta: { x: 24, y: 4 } },
+  ];
+
+  let nivelActual = 0;
+  let plataformas = [];
+  let obstaculos = [];
+  let meta = null;
+  let temaActual = 'pasto';
+
+  // NUEVO: estado del trigger de transición espacial (Nivel 1 extenso)
+  let transicionDatos = null;   // { x, temaDestino } — viene de la config del nivel
+  let transicionActiva = false; // true mientras se está degradando el cielo
+  let transicionProgreso = 0;   // de 0 (recién arrancó) a 1 (terminada)
+
+  // NUEVO: revisa cada frame si el personaje cruzó la coordenada X del
+  // trigger, y si acaba de cruzarla, arranca (o sigue) el degradado
+  // suave del cielo y la niebla hacia el tema de destino.
+  function actualizarTransicionDeZona() {
+    if (!transicionDatos) return;
+
+    if (!transicionActiva && personaje.position.x >= transicionDatos.x) {
+      transicionActiva = true;
+      transicionProgreso = 0;
+    }
+
+    if (!transicionActiva) return;
+
+    transicionProgreso = Math.min(1, transicionProgreso + 0.01); // ~1.5 segundos en llegar a 1
+
+    const coloresOrigen  = coloresPorTema[temaActual];
+    const coloresDestino = coloresPorTema[transicionDatos.temaDestino];
+
+    // THREE.Color.lerpColors mezcla dos colores según un porcentaje (0 a 1).
+    const arribaLerp = new THREE.Color(coloresOrigen.arriba).lerp(new THREE.Color(coloresDestino.arriba), transicionProgreso);
+    const abajoLerp  = new THREE.Color(coloresOrigen.abajo).lerp(new THREE.Color(coloresDestino.abajo), transicionProgreso);
+    const nieblaLerp = new THREE.Color(coloresOrigen.niebla).lerp(new THREE.Color(coloresDestino.niebla), transicionProgreso);
+
+    // Regeneramos el degradado del cielo con los colores intermedios.
+    // getStyle() convierte el color a un string tipo "rgb(255,128,0)"
+    // que el canvas puede usar directamente.
+    escena.background = crearFondoDegradado(arribaLerp.getStyle(), abajoLerp.getStyle());
+    escena.fog.color.copy(nieblaLerp);
+
+    if (transicionProgreso >= 1) {
+      temaActual = transicionDatos.temaDestino; // ya terminó: este es el tema "oficial" ahora
+      transicionActiva = false;
+    }
+  } // NUEVO: tema visual del nivel que se está armando ahora
+
+  // NUEVO: en vez de un color plano, dibujamos un degradado vertical en
+  // un canvas y lo usamos como fondo. La función recibe DOS colores
+  // (arriba y abajo del cielo) y devuelve una textura lista para usar
+  // en escena.background.
+  //
+  // ¿Por qué un canvas alto y angosto (64x512) en vez de cuadrado?
+  // Porque el degradado solo cambia verticalmente — no necesitamos
+  // resolución horizontal, así que usamos un canvas chico (más liviano)
+  // pero bien alto para que el degradado se vea suave, sin "escalones".
+  function crearFondoDegradado(colorArriba, colorAbajo) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+
+    // createLinearGradient(x0,y0, x1,y1): la línea imaginaria a lo largo
+    // de la cual se hace la transición de color. Acá va de arriba (y=0)
+    // a abajo (y=512), es decir, un degradado vertical.
+    const degradado = ctx.createLinearGradient(0, 0, 0, 512);
+    degradado.addColorStop(0, colorArriba);   // 0   = extremo de arriba
+    degradado.addColorStop(1, colorAbajo);    // 1   = extremo de abajo
+
+    ctx.fillStyle = degradado;
+    ctx.fillRect(0, 0, 64, 512);
+
+    const textura = new THREE.CanvasTexture(canvas);
+    // NUEVO: le decimos a Three.js que esta textura ya está en el
+    // espacio de color correcto para usarse como fondo de escena.
+    textura.colorSpace = THREE.SRGBColorSpace;
+    return textura;
+  }
+
+  // NUEVO: reemplazamos los colores planos por un par de colores
+  // (arriba/abajo) para cada tema. "pasto" = día soleado y brillante
+  // (celeste intenso arriba, casi blanco cerca del horizonte).
+  // "ciudad" = atardecer (violeta oscuro arriba, naranja/rosado abajo).
+  const coloresPorTema = {
+    pasto:  { arriba: '#3a9be0', abajo: '#dff3ff', niebla: 0xdff3ff },
+    ciudad: { arriba: '#3b2a5c', abajo: '#ff9a5a', niebla: 0xff9a5a },
+    rural:  { arriba: '#ff8c42', abajo: '#ffe0a3', niebla: 0xffe0a3 }, // NUEVO: atardecer cálido de zona rural
+  };
+
+  function crearPlataforma(x, y, ancho, alto, temaForzado = null) {
+    const geometria = new THREE.BoxGeometry(ancho, alto, 2);
+    const esSuelo = alto >= 1;
+
+    // NUEVO: si se pasa un "temaForzado" (por ejemplo, porque esta
+    // plataforma nace después del punto de transición del nivel), lo
+    // usamos en vez del tema general del nivel.
+    const temaEfectivo = temaForzado || temaActual;
+
+    // NUEVO: elegimos la textura según el tema Y si es suelo o plataforma chica
+    let texturaBase;
+    if (temaEfectivo === 'ciudad') {
+      texturaBase = esSuelo ? texturaCemento : texturaPastoUrbano;
+    } else if (temaEfectivo === 'rural') {
+      texturaBase = esSuelo ? texturaTierraSeca : texturaMaderaVieja;
+    } else {
+      texturaBase = esSuelo ? texturaTierra : texturaPasto;
+    }
+
+    const textura = texturaBase.clone();
+    textura.needsUpdate = true;
+    textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+    textura.repeat.set(ancho / 2, 1);
+    const material = new THREE.MeshStandardMaterial({ map: textura });
+    const malla = new THREE.Mesh(geometria, material);
+    malla.position.set(x, y, 0);
+    malla.receiveShadow = true;
+    malla.castShadow = true;
+    escena.add(malla);
+    plataformas.push({ malla, x, y, ancho, alto });
+  }
+
+  // NUEVO: en vez de un cubo rojo liso, armamos el obstáculo como una
+  // base oscura con "pinchos" (conos) encima — más reconocible como
+  // peligro a simple vista. Además, algunos obstáculos ahora pueden
+  // moverse de un lado a otro (patrullar), si se les pasa "mueve: true".
+  function crearObstaculo(x, y, ancho, alto, mueve = false, rango = 1.5, tipo = 'pinchos') {
+    const grupo = new THREE.Group();
+
+    if (tipo === 'trampa') {
+      // NUEVO: "trampa de oso" — una base metálica oscura con dos
+      // hileras de dientes triangulares enfrentados, como una mordaza.
+      const materialMetal = new THREE.MeshStandardMaterial({ color: 0x2e2e2e, metalness: 0.4, roughness: 0.6 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(ancho / 1.6, ancho / 1.6, 0.08, 12), materialMetal);
+      base.position.y = -alto * 0.3;
+      grupo.add(base);
+
+      const materialDiente = new THREE.MeshStandardMaterial({ color: 0xc0c0c0, metalness: 0.6, roughness: 0.3 });
+      const cantidadDientes = 7;
+      const geoDiente = new THREE.ConeGeometry(0.05, alto * 0.55, 5);
+      for (let i = 0; i < cantidadDientes; i++) {
+        const anguloDiente = (i / cantidadDientes) * Math.PI * 2;
+        const radio = ancho / 2.2;
+        const diente = new THREE.Mesh(geoDiente, materialDiente);
+        diente.position.set(Math.cos(anguloDiente) * radio, -alto * 0.05, Math.sin(anguloDiente) * radio * 0.3);
+        diente.rotation.z = Math.PI; // apuntando hacia arriba
+        grupo.add(diente);
+      }
+    } else {
+      // Pinchos (el diseño original): base oscura + conos rojos
+      const materialBase = new THREE.MeshStandardMaterial({ color: 0x4a1010 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto * 0.5, 2), materialBase);
+      base.position.y = -alto * 0.25;
+      grupo.add(base);
+
+      const materialPico = new THREE.MeshStandardMaterial({ color: 0xdd2222 });
+      const cantidadPicos = Math.max(2, Math.round(ancho * 2));
+      const geoPico = new THREE.ConeGeometry(ancho / (cantidadPicos * 1.4), alto * 0.8, 6);
+      for (let i = 0; i < cantidadPicos; i++) {
+        const pico = new THREE.Mesh(geoPico, materialPico);
+        const px = -ancho / 2 + (ancho / cantidadPicos) * (i + 0.5);
+        pico.position.set(px, alto * 0.15, 0);
+        grupo.add(pico);
+      }
+    }
+
+    grupo.position.set(x, y, 0);
+    grupo.traverse((objeto) => { if (objeto.isMesh) objeto.castShadow = true; });
+    escena.add(grupo);
+
+    // Guardamos "xInicial" para poder calcular el vaivén del patrullaje,
+    // y "tiempo" propio para que no todos se muevan sincronizados.
+    obstaculos.push({ malla: grupo, x, y, ancho, alto, mueve, rango, xInicial: x, tiempo: Math.random() * 10 });
+  }
+
+  // ============================================================
+  // NUEVO: PODER — DOBLE SALTO
+  // ============================================================
+  const poderes = [];
+  let tieneDobleSalto = false; // se activa al tocar el coleccionable
+  let saltosUsadosEnElAire = 0; // cuántos "saltos extra" ya usó desde que despegó
+
+  function crearPoder(x, y, tipo = 'dobleSalto') {
+    const grupo = new THREE.Group();
+
+    // Forma de estrella/diamante simple: un octaedro que gira solo,
+    // con un color brillante para que se note que es coleccionable.
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x40e0ff, emissive: 0x1090b0, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.2,
+    });
+    const nucleo = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), material);
+    grupo.add(nucleo);
+    grupo.position.set(x, y, 0);
+    grupo.nucleo = nucleo;
+    grupo.tipo = tipo;
+    grupo.yBase = y;
+    grupo.reloj = Math.random() * 10;
+    grupo.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    escena.add(grupo);
+
+    poderes.push({ malla: grupo, x, y, ancho: 0.6, alto: 0.6, tipo, recolectado: false });
+  }
+
+  function actualizarPoderes() {
+    for (const poder of poderes) {
+      if (poder.recolectado) continue;
+      poder.malla.reloj += 0.05;
+      // Flota y gira sobre sí mismo — un truco visual típico de
+      // coleccionables, para que se note que "no son parte del paisaje".
+      poder.malla.position.y = poder.malla.yBase + Math.sin(poder.malla.reloj) * 0.15;
+      poder.malla.nucleo.rotation.y += 0.04;
+      poder.malla.nucleo.rotation.x += 0.02;
+    }
+  }
+
+  function revisarPoderes() {
+    if (nivelCompletado) return;
+    for (const poder of poderes) {
+      if (poder.recolectado) continue;
+      if (seEstanTocando(personaje, poder)) {
+        poder.recolectado = true;
+        escena.remove(poder.malla);
+        crearChispas(personaje.position.x, personaje.position.y, 0x40e0ff);
+
+        if (poder.tipo === 'dobleSalto') {
+          tieneDobleSalto = true;
+          mostrarAviso('¡Doble salto desbloqueado! 🦵🦵');
+        }
+      }
+    }
+  }
+
+  // NUEVO: un aviso reutilizando el mismo cartel rojo de "golpe", pero
+  // con otro color y texto — evitamos duplicar el HTML/CSS.
+  function mostrarAviso(texto) {
+    const aviso = document.getElementById('mensaje-golpe');
+    aviso.textContent = texto;
+    aviso.style.background = 'rgba(20,140,200,0.9)';
+    aviso.style.display = 'block';
+    setTimeout(() => {
+      aviso.style.display = 'none';
+      aviso.style.background = 'rgba(200,0,0,0.85)'; // lo devolvemos al color de "golpe" original
+      aviso.textContent = '¡Ay! Reiniciando nivel...';
+    }, 1400);
+  }
+
+  function limpiarNivelActual() {
+    for (const p of plataformas) escena.remove(p.malla);
+    for (const o of obstaculos) escena.remove(o.malla);
+    for (const pw of poderes) if (!pw.recolectado) escena.remove(pw.malla);
+    if (meta) escena.remove(meta);
+    plataformas = []; obstaculos = []; poderes.length = 0; meta = null;
+
+    // NUEVO: las habilidades se resetean al cargar un nivel de cero, pero
+    // no en un simple reinicio por golpe/caída (ver cargarNivel más abajo).
+  }
+
+  function cargarNivel(indice, esReinicio = false) {
+    limpiarNivelActual();
+    nivelActual = indice;
+
+    // NUEVO: el contador de intentos sube en cada reinicio, y se resetea
+    // a 1 cuando pasás a un nivel nuevo de verdad.
+    intentos = esReinicio ? intentos + 1 : 1;
+    document.getElementById('indicador-intentos').textContent = `Intentos: ${intentos}`;
+
+    const datosDelNivel = configuracionNiveles[indice];
+
+    // NUEVO: como el power-up siempre "renace" al cargar el nivel (se
+    // reconstruye desde datosDelNivel.poderes), reseteamos la habilidad
+    // acá — si morís, tenés que volver a agarrarlo, igual que cualquier
+    // otro coleccionable.
+    tieneDobleSalto = false;
+    saltosUsadosEnElAire = 0;
+
+    // NUEVO: aplicamos el tema visual del nivel (cielo degradado + qué texturas usar)
+    temaActual = datosDelNivel.tema;
+    const colores = coloresPorTema[temaActual];
+    escena.background = crearFondoDegradado(colores.arriba, colores.abajo);
+    escena.fog.color = new THREE.Color(colores.niebla);
+
+    // NUEVO: estado del "trigger" de transición de zona. Si el nivel
+    // tiene un campo "transicion" (ver más abajo, en la configuración
+    // del Nivel 1), lo guardamos acá para revisarlo cada frame en el
+    // bucle principal.
+    transicionActiva = false;
+    transicionProgreso = 0;
+    transicionDatos = datosDelNivel.transicion || null;
+
+    personaje.position.set(datosDelNivel.inicioPersonaje.x, datosDelNivel.inicioPersonaje.y, 0);
+    velocidadY = 0;
+    velocidadX = 0;
+
+    camara.position.x = datosDelNivel.inicioPersonaje.x;
+    camara.position.y = Math.max(3, datosDelNivel.inicioPersonaje.y + 1);
+
+    // NUEVO: si hay transición, cada plataforma "decide" su propio tema
+    // según si nace antes o después del punto de corte (p.x >= umbral).
+    for (const p of datosDelNivel.plataformas) {
+      const temaDeEstaPlataforma =
+        (transicionDatos && p.x >= transicionDatos.x) ? transicionDatos.temaDestino : null;
+      crearPlataforma(p.x, p.y, p.ancho, p.alto, temaDeEstaPlataforma);
+    }
+    for (const o of datosDelNivel.obstaculos) crearObstaculo(o.x, o.y, o.ancho, o.alto, o.mueve, o.rango, o.tipo);
+    for (const pw of (datosDelNivel.poderes || [])) crearPoder(pw.x, pw.y, pw.tipo);
+
+    meta = crearPerro();
+    meta.position.set(datosDelNivel.meta.x, datosDelNivel.meta.y, 0);
+    meta.userData.yBase = datosDelNivel.meta.y; // NUEVO: altura de referencia para el "flote"
+    escena.add(meta);
+
+    document.getElementById('indicador-nivel').textContent = `Nivel ${indice + 1} / ${configuracionNiveles.length}`;
+    nivelCompletado = false;
+  }
+
+  function moverPersonaje() {
+    if (nivelCompletado) return;
+    if (teclas['ArrowLeft']  || teclas['a']) velocidadX -= aceleracion;
+    if (teclas['ArrowRight'] || teclas['d']) velocidadX += aceleracion;
+
+    velocidadX *= friccion; // frena de a poco si no se aprieta nada
+    velocidadX = Math.max(-velocidadMaxima, Math.min(velocidadMaxima, velocidadX)); // límite de velocidad
+
+    personaje.position.x += velocidadX;
+
+    // NUEVO: el personaje "mira" hacia el lado en el que se mueve
+    if (velocidadX > 0.01) personaje.rotation.y = 0;
+    if (velocidadX < -0.01) personaje.rotation.y = Math.PI;
+  }
+
+  function reiniciarNivel() {
+    reproducirSonidoGolpe();
+    cargarNivel(nivelActual, true); // true = es un reinicio, no un nivel nuevo
+    const mensajeGolpe = document.getElementById('mensaje-golpe');
+    mensajeGolpe.style.display = 'block';
+    setTimeout(() => { mensajeGolpe.style.display = 'none'; }, 1000);
+  }
+
+  function seEstanTocando(objA, objB) {
+    const mitadA = 0.5;
+    const mitadAnchoB = objB.ancho / 2;
+    const mitadAltoB  = objB.alto / 2;
+    const seTocanEnX = objA.position.x + mitadA > objB.x - mitadAnchoB && objA.position.x - mitadA < objB.x + mitadAnchoB;
+    const seTocanEnY = objA.position.y + mitadA > objB.y - mitadAltoB && objA.position.y - mitadA < objB.y + mitadAltoB;
+    return seTocanEnX && seTocanEnY;
+  }
+
+  function revisarObstaculos() {
+    if (nivelCompletado) return;
+    for (const obstaculo of obstaculos) {
+      if (seEstanTocando(personaje, obstaculo)) { reiniciarNivel(); return; }
+    }
+  }
+
+  // NUEVO: mueve de un lado a otro (patrulla) a los obstáculos marcados
+  // con "mueve: true", usando una onda seno — va y vuelve suavemente,
+  // sin trabas ni saltos bruscos.
+  function actualizarObstaculosQueSeMueven() {
+    for (const obstaculo of obstaculos) {
+      if (!obstaculo.mueve) continue;
+      obstaculo.tiempo += 0.02;
+      const nuevoX = obstaculo.xInicial + Math.sin(obstaculo.tiempo) * obstaculo.rango;
+      obstaculo.x = nuevoX;          // actualizamos el dato usado por las colisiones
+      obstaculo.malla.position.x = nuevoX; // y la posición visual
+    }
+  }
+
+  function revisarSiLlegoALaMeta() {
+    if (nivelCompletado) return;
+    const distancia = personaje.position.distanceTo(meta.position);
+    if (distancia < 1) {
+      nivelCompletado = true;
+      const hayMasNiveles = nivelActual + 1 < configuracionNiveles.length;
+
+      // NUEVO: desbloqueamos el siguiente nivel si todavía no lo estaba
+      if (hayMasNiveles && nivelActual + 2 > nivelesDesbloqueados) {
+        nivelesDesbloqueados = nivelActual + 2;
+      }
+
+      const mensaje = document.getElementById('mensaje-victoria');
+      if (hayMasNiveles) {
+        mensaje.textContent = `¡Nivel ${nivelActual + 1} Completado! 🐾`;
+        mensaje.style.display = 'flex';
+        setTimeout(() => { mensaje.style.display = 'none'; cargarNivel(nivelActual + 1); }, 1500);
+      } else {
+        // NUEVO: al terminar el nivel 10, en vez de seguir automáticamente,
+        // mostramos un botón para volver a jugar desde cero.
+        mensaje.innerHTML = `
+          ¡Encontraste a tu perro! 🐾🎉<br>¡Juego Completado!<br>
+          <button id="boton-jugar-de-nuevo" style="
+              margin-top:24px; background:#ffd700; color:#333; border:none;
+              font-size:20px; font-weight:bold; padding:12px 36px;
+              border-radius:30px; cursor:pointer; box-shadow:0 4px 0 #c9a600;
+            ">Jugar de nuevo</button>`;
+        mensaje.style.display = 'flex';
+        mensaje.style.flexDirection = 'column';
+        document.getElementById('boton-jugar-de-nuevo').addEventListener('click', () => {
+          mensaje.style.display = 'none';
+          cargarNivel(0);
+        });
+      }
+    }
+  }
+
+  // ============================================================
+  // NUEVO: SISTEMA DE PARTÍCULAS DE POLVO AL ATERRIZAR
+  // ============================================================
+  // Un sistema de partículas súper simple: un array de objetos, cada uno
+  // con su malla (un cubito), una velocidad propia, y cuánta "vida" le
+  // queda. Cada frame las movemos, las encogemos, y cuando su vida llega
+  // a 0 las sacamos de la escena y del array.
+  const particulas = [];
+
+  function crearParticulasGenericas(x, y, color, cantidad, velocidadExtra = 0) {
+    const material = new THREE.MeshStandardMaterial({ color });
+
+    for (let i = 0; i < cantidad; i++) {
+      const geometria = new THREE.BoxGeometry(0.08, 0.08, 0.08);
+      const cubito = new THREE.Mesh(geometria, material);
+      cubito.position.set(x, y, 0);
+      escena.add(cubito);
+
+      // Cada partícula sale disparada en una dirección aleatoria (más
+      // hacia los costados que hacia arriba, como polvo real al pisar).
+      const anguloAleatorio = Math.random() * Math.PI * 2; // NUEVO: 360°, para que las chispas salgan en cualquier dirección
+      const velocidad = {
+        x: Math.cos(anguloAleatorio) * (0.03 + velocidadExtra * Math.random()),
+        y: Math.sin(anguloAleatorio) * (0.03 + velocidadExtra * Math.random()) + 0.02,
+        z: (Math.random() - 0.5) * 0.05,
+      };
+
+      particulas.push({ malla: cubito, velocidad, vida: 1.0 }); // vida: de 1.0 (recién nacida) a 0 (muerta)
+    }
+  }
+
+  // Polvo al aterrizar: color tierra, pocas partículas, movimiento sutil.
+  function crearParticulasDePolvo(x, y) {
+    crearParticulasGenericas(x, y, 0xcabb99, 6, 0);
+  }
+
+  // NUEVO: chispas al agarrar un power-up: color brillante, más
+  // partículas, y con más impulso (velocidadExtra) para que se note
+  // como una "explosión" de celebración, no como polvo.
+  function crearChispas(x, y, color) {
+    crearParticulasGenericas(x, y, color, 12, 0.08);
+  }
+
+  function actualizarParticulas() {
+    // Recorremos el array DE ATRÁS PARA ADELANTE porque vamos a ir
+    // eliminando elementos con splice() mientras recorremos — si
+    // fuéramos de adelante hacia atrás, nos "saltaríamos" partículas
+    // después de cada eliminación.
+    for (let i = particulas.length - 1; i >= 0; i--) {
+      const p = particulas[i];
+
+      p.malla.position.x += p.velocidad.x;
+      p.malla.position.y += p.velocidad.y;
+      p.malla.position.z += p.velocidad.z;
+      p.velocidad.y -= 0.002; // una gravedad chiquita, para que también caigan un poco
+
+      p.vida -= 0.04; // se "consumen" de a poco
+      p.malla.scale.setScalar(Math.max(0, p.vida)); // se encogen a medida que mueren
+
+      if (p.vida <= 0) {
+        escena.remove(p.malla);
+        particulas.splice(i, 1); // la sacamos del array
+      }
+    }
+  }
+
+  function aplicarFisicas() {
+    velocidadY += gravedad;
+    personaje.position.y += velocidadY;
+
+    const estabaEnElAireAntes = !enElSuelo; // NUEVO: guardamos el estado ANTES de recalcularlo
+    enElSuelo = false;
+    const mitadPersonaje = 0.5;
+
+    for (const plataforma of plataformas) {
+      const mitadAnchoPlat = plataforma.ancho / 2;
+      const mitadAltoPlat  = plataforma.alto / 2;
+      const alineadoEnX = personaje.position.x + mitadPersonaje > plataforma.x - mitadAnchoPlat &&
+                           personaje.position.x - mitadPersonaje < plataforma.x + mitadAnchoPlat;
+      const baseDelPersonaje = personaje.position.y - mitadPersonaje;
+      const topeDeLaPlataforma = plataforma.y + mitadAltoPlat;
+      const tocandoDesdeArriba = velocidadY <= 0 && baseDelPersonaje <= topeDeLaPlataforma && baseDelPersonaje > topeDeLaPlataforma - 0.3;
+      if (alineadoEnX && tocandoDesdeArriba) {
+        personaje.position.y = topeDeLaPlataforma + mitadPersonaje;
+
+        // NUEVO: si ANTES estaba en el aire y AHORA está en el suelo,
+        // es el instante exacto del aterrizaje — ahí nace el polvo.
+        if (estabaEnElAireAntes) {
+          crearParticulasDePolvo(personaje.position.x, personaje.position.y - mitadPersonaje);
+        }
+
+        velocidadY = 0;
+        enElSuelo = true;
+        saltosUsadosEnElAire = 0; // NUEVO: al tocar el suelo, "recarga" el doble salto
+      }
+    }
+    if (personaje.position.y < -8) reiniciarNivel();
+  }
+
+  // NUEVO: saltar() ahora distingue tres casos:
+  // 1) Salto normal (está en el suelo).
+  // 2) Doble salto (está en el aire, tiene la habilidad, y no la gastó todavía).
+  // 3) No hace nada (está en el aire sin la habilidad, o ya la gastó).
+  //
+  // "soltoLaTecla" evita que, con solo mantener apretado el botón, se
+  // gasten los dos saltos de un tirón sin que el jugador suelte y vuelva
+  // a apretar — igual que en la mayoría de los juegos de plataformas.
+  let saltoAnterior = false;
+  function saltar() {
+    if (nivelCompletado) return;
+    const teclaSaltoPresionada = teclas[' '] || teclas['ArrowUp'] || teclas['w'];
+    const soltoLaTecla = !saltoAnterior; // recién la apretó este frame, no la venía manteniendo
+
+    if (teclaSaltoPresionada && soltoLaTecla) {
+      if (enElSuelo) {
+        velocidadY = fuerzaDeSalto;
+        reproducirSonidoSalto();
+      } else if (tieneDobleSalto && saltosUsadosEnElAire < 1) {
+        velocidadY = fuerzaDeSalto * 0.85; // un poco más débil que el salto normal
+        saltosUsadosEnElAire++;
+        reproducirSonidoSalto();
+        crearChispas(personaje.position.x, personaje.position.y, 0x40e0ff); // NUEVO: efecto visual al usar el doble salto
+      }
+    }
+    saltoAnterior = teclaSaltoPresionada;
+  }
+
+  // NUEVO: animación de "squash & stretch" — el personaje se estira un
+  // poco al saltar y se achata un poco al aterrizar, como en los juegos
+  // clásicos de plataformas. Es puramente visual, no afecta colisiones
+  // (las colisiones siguen usando el tamaño real de 1x1).
+  // NUEVO: un "reloj" que avanza más rápido cuanto más rápido camina el
+  // personaje, y no avanza si está quieto — así el ciclo de caminata se
+  // sincroniza naturalmente con la velocidad real.
+  let relojDeCaminata = 0;
+
+  function animarPersonaje() {
+    let escalaObjetivoY = 1;
+    let escalaObjetivoX = 1;
+
+    if (!enElSuelo) {
+      if (velocidadY > 0) { escalaObjetivoY = 1.15; escalaObjetivoX = 0.9; }  // subiendo: estirado
+      else { escalaObjetivoY = 0.9; escalaObjetivoX = 1.1; }                  // cayendo: un poco achatado
+    }
+
+    personaje.scale.y += (escalaObjetivoY - personaje.scale.y) * 0.2;
+    personaje.scale.x += (escalaObjetivoX - personaje.scale.x) * 0.2;
+    personaje.scale.z = personaje.scale.x;
+
+    // NUEVO: si hay un modelo 3D real con animaciones cargado, avanzamos
+    // el Mixer (necesita el delta de tiempo real, no un número fijo) y
+    // elegimos qué animación reproducir según el estado del personaje.
+    if (mixerPersonaje) {
+      mixerPersonaje.update(relojGlobal.getDelta());
+
+      if (!enElSuelo) {
+        reproducirAnimacion(NOMBRES_DE_ANIMACION.saltar);
+      } else if (Math.abs(velocidadX) > 0.01) {
+        reproducirAnimacion(NOMBRES_DE_ANIMACION.caminar);
+      } else {
+        reproducirAnimacion(NOMBRES_DE_ANIMACION.quieto);
+      }
+    }
+
+    // NUEVO: balanceo de piernas y brazos al caminar — SOLO aplica al
+    // modelo de bloques (modeloDeReserva). Si ya se cargó un modelo 3D
+    // real, este bloque no hace nada visible porque modeloDeReserva
+    // está oculto, pero no rompe nada dejarlo corriendo.
+    const estaCaminando = Math.abs(velocidadX) > 0.01 && enElSuelo;
+
+    if (estaCaminando) {
+      relojDeCaminata += Math.abs(velocidadX) * 1.8;
+    }
+
+    const angulo = estaCaminando ? Math.sin(relojDeCaminata) * 0.6 : 0;
+    // Se suaviza el regreso a la posición neutral (0) cuando se detiene,
+    // en vez de cortar de golpe.
+    personaje.piernaIzq.rotation.x += (angulo - personaje.piernaIzq.rotation.x) * 0.3;
+    personaje.piernaDer.rotation.x += (-angulo - personaje.piernaDer.rotation.x) * 0.3;
+    personaje.brazoIzq.rotation.x += (-angulo - personaje.brazoIzq.rotation.x) * 0.3;
+    personaje.brazoDer.rotation.x += (angulo - personaje.brazoDer.rotation.x) * 0.3;
+  }
+
+  // NUEVO: hace que el perro "flote" suavemente arriba/abajo y menee la
+  // cola todo el tiempo, para que se note vivo y llame la atención desde
+  // lejos (es el objetivo del nivel, conviene que resalte).
+  let relojDelPerro = 0;
+  function animarPerro() {
+    if (!meta) return;
+    relojDelPerro += 0.05;
+    meta.position.y = meta.userData.yBase + Math.sin(relojDelPerro) * 0.15;
+    meta.rotation.y = Math.sin(relojDelPerro * 0.5) * 0.3; // gira un poco, como mirando alrededor
+    if (meta.cola) meta.cola.rotation.y = Math.sin(relojDelPerro * 4) * 0.5;
+  }
+
+  function actualizarCamara() {
+    const objetivoX = personaje.position.x;
+    const objetivoY = Math.max(3, personaje.position.y + 1);
+    const suavizado = 0.08;
+    camara.position.x += (objetivoX - camara.position.x) * suavizado;
+    camara.position.y += (objetivoY - camara.position.y) * suavizado;
+
+    // NUEVO: la luz puntual sigue al personaje en cada frame — no hace
+    // falta suavizado acá porque queremos que esté SIEMPRE pegada a él,
+    // a diferencia de la cámara que se queda un poco atrás a propósito.
+    luzDelPersonaje.position.x = personaje.position.x;
+    luzDelPersonaje.position.y = personaje.position.y + 1.5;
+  }
+
+  function bucleDelJuego() {
+    requestAnimationFrame(bucleDelJuego);
+
+    if (juegoIniciado) {
+      moverPersonaje();
+      saltar();
+      if (!nivelCompletado) aplicarFisicas();
+      animarPersonaje();
+      animarPerro();
+      actualizarObstaculosQueSeMueven();
+      actualizarParticulas();
+      actualizarPoderes();
+      actualizarTransicionDeZona();
+      revisarObstaculos();
+      revisarPoderes();
+      revisarSiLlegoALaMeta();
+      actualizarCamara();
+    }
+
+    renderizador.render(escena, camara); // esto se sigue dibujando siempre, para ver el fondo detrás del menú
+  }
+
+  cargarNivel(0);
+  bucleDelJuego();
+
+  // ============================================================
+  // NUEVO: ACCESO DIRECTO POR URL (para probar más rápido)
+  // ============================================================
+  // Mientras estás desarrollando, no hace falta pasar por el menú cada
+  // vez. Agregá "?nivel=5" al final de la dirección en el navegador
+  // (ej: file:///.../index.html?nivel=5) y arranca directo en ese nivel,
+  // saltando la pantalla de inicio. Si el número no es válido, no hace
+  // nada y el juego sigue mostrando el menú normal.
+  const parametrosURL = new URLSearchParams(window.location.search);
+  const nivelPedido = parseInt(parametrosURL.get('nivel'), 10);
+
+  if (!isNaN(nivelPedido) && nivelPedido >= 1 && nivelPedido <= configuracionNiveles.length) {
+    document.getElementById('pantalla-inicio').style.display = 'none';
+    cargarNivel(nivelPedido - 1); // -1 porque en el código los niveles empiezan en índice 0
+    juegoIniciado = true;
+    audioActivado = true;
+    if (contextoAudio.state === 'suspended') contextoAudio.resume();
+    document.getElementById('boton-sonido').textContent = '🔊 Sonido activado';
+    actualizarVolumenMusica();
+  }
+
+  window.addEventListener('resize', () => {
+    camara.aspect = window.innerWidth / window.innerHeight;
+    camara.updateProjectionMatrix();
+    renderizador.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ============================================================
+  // TAREA PARA VOS (opcional, cuando tengas tus propias imágenes/sonidos):
+  //
+  // AHORA MISMO, las texturas de pasto/tierra/cemento se generan con
+  // <canvas> (funciones crearTextura...()). Cuando tengas archivos de
+  // imagen reales, usá esta función en su lugar:
+  //
+  function cargarTexturaDesdeArchivo(ruta, repeticionesX = 1, repeticionesY = 1) {
+    // 1) TextureLoader es el "cargador" de imágenes de Three.js — lee
+    //    un archivo .png/.jpg del disco (o de una URL) y lo convierte
+    //    en una Textura que un material puede usar.
+    const cargador = new THREE.TextureLoader();
+
+    // 2) .load(ruta) empieza la descarga y devuelve la textura DE
+    //    INMEDIATO (todavía vacía) — la imagen se rellena sola cuando
+    //    termina de cargar, en segundo plano. Por eso no hace falta
+    //    "esperar": simplemente usás la textura ya, y aparece sola.
+    const textura = cargador.load(ruta);
+
+    // 3) Igual que con las texturas de canvas: RepeatWrapping permite
+    //    que la imagen se "repita en mosaico" en vez de estirarse.
+    textura.wrapS = THREE.RepeatWrapping; // repetición horizontal
+    textura.wrapT = THREE.RepeatWrapping; // repetición vertical
+    textura.repeat.set(repeticionesX, repeticionesY);
+
+    // 4) Importante para que los colores no se vean "lavados":
+    textura.colorSpace = THREE.SRGBColorSpace;
+
+    return textura;
+  }
+  //
+  // EJEMPLO DE USO (reemplazando una textura de canvas por una real):
+  //
+  //   const texturaPasto = cargarTexturaDesdeArchivo('imagenes/pasto.png', 6, 1);
+  //   const material = new THREE.MeshStandardMaterial({ map: texturaPasto });
+  //
+  // El "6" en repeticionesX es cuántas veces se repite la imagen a lo
+  // ancho de la plataforma — subilo si tu plataforma es muy larga y la
+  // imagen se ve muy estirada, bajalo si se ve muy "picada" en cuadraditos.
+  //
+  // 1) Carpeta /imagenes junto a este index.html con tus archivos PNG.
+  // 2) Música: const musica = new Audio('sonidos/musica.mp3'); musica.loop = true;
+  // ============================================================
+</script>
