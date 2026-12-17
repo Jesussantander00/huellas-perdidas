@@ -236,3 +236,14 @@ Responde en español y explícame cada paso de forma sencilla, soy principiante.
 * Bloque "v52": reemplaza `animarMixamo41` (misma mezcla por pesos más 5 estados). Prioridad: golpe > victoria > espada > voltereta > dash > aire (planea si `A38.planeo > 0,5`, cae si `velocidadY < -0,06`, si no salto) > aterriza (0,42 s tras caer con vy < -0,12) > quieto. Se apagaron las poses de código de v38 para planear y aterrizar (`G.mix52`).
 * No había nada que "empujar" en el juego (solo viento), así que no se bajó esa animación.
 * Probado: en juego real salto, cae, voltereta, planea, dash y aterriza llegan a peso ~1; vistas fijas de planea (pose de paracaidista), voltereta (recogido), aterriza (agachado) y cae; sin errores. No probado en celular.
+
+## 33. v53 · El camino es parte del paisaje
+
+* Problema: el camino (cajas de 2 de fondo, pasto verde intenso) y el campo de atrás (`crearSueloDecorado`, plano a y = -1,2 que empieza en z = -1,2, pasto aclarado y estirado ×5) se veían como dos piezas, con un corte recto y vacío celeste bajo cada tramo.
+* Bloque "v53" (`codigo-por-version/bloque_terreno.js`), solo decorado (no toca colisiones):
+  1. El campo usa el mismo material que la capa de pasto del camino (`PASTO53`: leafy_grass 0x9fd88a, dry_ground_01, forest_leaves_02 o snow_02 según bioma; UV a 2,2 unidades como el camino).
+  2. Ladera trasera por tramo de suelo (`geoLadera53`): curva suave de (z=-1, y=top) a (z=-1-L, y=campo), L = 1,6 + 1,3·altura (entre 2,2 y 9), con matas de pasto/trébol/flores encima (InstancedMesh con las piezas de v49).
+  3. Cada tramo de suelo sigue hacia abajo hasta y = -26 con su mismo material (se pierde en la niebla).
+  4. Pozos y bordes del nivel: pared de tierra oscura (material del tramo ×0,55) en z = -1,15, para que se lean como zanjas.
+* Se arma al final de `alIniciarNivel`, esperando a que carguen las texturas (`tex40Listas`). En ciudad y cueva solo se ponen la tierra hacia abajo y las paredes de zanja.
+* Probado en Chromium: niveles 1, 3, 6 y 10 sin errores; 144 fps igual que v52 (tope de la pantalla).
