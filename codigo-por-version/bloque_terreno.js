@@ -25,27 +25,43 @@
   }
   function matPasto53(est) {
     if (TER53.mats[est]) return TER53.mats[est];
-    const e = PASTO53[est]; const m = new THREE.MeshStandardMaterial({ roughness: 1 });
+    const e = PASTO53[est]; const m = new THREE.MeshStandardMaterial({ roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); // por encima de la capa del camino donde se tocan
     vestirMaterial40(m, e[0], e[1], 0.7); if (m.map) m.map.anisotropy = 8;
     return (TER53.mats[est] = m);
   }
-  // perfil de la ladera: de (z=-1, y=top) a (z=-1-L, y=campo), en curva suave
+  // ladera: de (z=-1, y=top) a (z=-1-L, y=campo) en curva suave; en los costados también
+  // baja hasta el campo (si no, se ve el corte como una raya). UV con la posición del mundo
+  // (x, -z): así el pasto sigue sin cortes del camino a la ladera y de la ladera al campo.
   function geoLadera53(x0, x1, top, campo, L, pasos = 7) {
-    const pos = [], uv = [], idx = [];
-    let largo = 0, prev = null;
+    const xs = [x0 - 1.8, x0 - 0.9, x0, x1, x1 + 0.9, x1 + 1.8], fx = [0, 0.55, 1, 1, 0.55, 0];
+    const pos = [], uv = [], idx = [], nx = xs.length;
     for (let i = 0; i <= pasos; i++) {
-      const u = i / pasos, k = u * u * (3 - 2 * u);   // empieza plano, baja, termina plano
-      const z = -1 - u * L, y = top + (campo - top) * k - 0.02 * Math.sin(u * Math.PI);
-      if (prev) largo += Math.hypot(z - prev[0], y - prev[1]); prev = [z, y];
-      pos.push(x0, y, z, x1, y, z);
-      uv.push(x0 / 2.2, largo / 2.2, x1 / 2.2, largo / 2.2);
-      if (i > 0) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      const u = i / pasos, k = u * u * (3 - 2 * u);
+      const z = -0.55 - u * (L + 0.45), yPerfil = top + (campo - top) * k; // empieza 0,45 sobre el camino: no queda borde a la vista
+      for (let c = 0; c < nx; c++) {
+        const f = fx[c] * fx[c] * (3 - 2 * fx[c]);
+        pos.push(xs[c], campo + (yPerfil - campo) * f, z);
+        uv.push(xs[c] / 2.2, -z / 2.2);
+      }
+      if (i > 0) for (let c = 0; c < nx - 1; c++) { const a = (i - 1) * nx + c, b = i * nx + c; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
     return g;
+  }
+  // UV de las caras de arriba según la posición del mundo (x, -z)
+  function uvMundo53(malla) {
+    malla.updateMatrixWorld(true);
+    const g = malla.geometry, p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, v = new THREE.Vector3(), nn = new THREE.Vector3();
+    const mn = new THREE.Matrix3().getNormalMatrix(malla.matrixWorld);
+    for (let i = 0; i < p.count; i++) {
+      nn.fromBufferAttribute(n, i).applyMatrix3(mn).normalize(); if (nn.y < 0.5) continue;
+      v.fromBufferAttribute(p, i).applyMatrix4(malla.matrixWorld);
+      uv.setXY(i, v.x / 2.2, -v.z / 2.2);
+    }
+    uv.needsUpdate = true;
   }
   function tramosSuelo53() {
     return plataformas.filter((p) => p.tema40 && p.alto >= 1 && !p.mueve && !p.cae && p.y > -900 && p.malla);
@@ -85,20 +101,18 @@
     // 1) el campo de fondo con el mismo pasto (mismo color y tamaño de textura)
     for (const d of decorados) {
       if (!d.userData || !d.userData.suelo40 || d.userData.campo53) continue;
-      if (d.userData.vestido40) {
-        const uv = d.geometry.attributes.uv, f = 5 / 2.2; // v40 lo puso a 5 unidades por repetición
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * f, uv.getY(i) * f);
-        uv.needsUpdate = true;
-      }
-      d.material = mat; d.receiveShadow = true; d.userData.campo53 = true;
+      d.material = mat; uvMundo53(d); d.receiveShadow = true; d.userData.campo53 = true;
     }
+    // la capa de pasto de arriba del camino: mismo material y UV continuas con la ladera
+    if (typeof capas40 !== 'undefined') for (const cap of capas40) { if (!cap.parent || cap.userData.capa53) continue; cap.material = mat; uvMundo53(cap); cap.userData.capa53 = true;
+      cap.parent.children.forEach((o) => { if (o.isMesh && o.geometry.type === 'CylinderGeometry') o.material = mat; }); } // los rodillos de los costados, del mismo pasto (no más oscuros)
     // 2) laderas traseras y matas sobre ellas
     const tmp = new THREE.Object3D(), mats = (typeof P49 !== 'undefined' && P49.piezas.length) ? P49.piezas.map(() => []) : null;
     for (const p of tramos) {
       const top = p.y + p.alto / 2, alto = top - campo;
       if (alto < 0.05) continue;
       const L = Math.max(2.2, Math.min(9, 1.6 + alto * 1.3));
-      const ladera = new THREE.Mesh(geoLadera53(p.x - p.ancho / 2 - 0.25, p.x + p.ancho / 2 + 0.25, top - 0.03, campo, L), mat);
+      const ladera = new THREE.Mesh(geoLadera53(p.x - p.ancho / 2 - 0.05, p.x + p.ancho / 2 + 0.05, top + 0.041, campo, L), mat);
       ladera.receiveShadow = true; agregarMejora(ladera);
       if (!mats) continue;
       const azar = crearGenerador(Math.floor(Math.abs(p.x) * 53 + top * 17) + 9);
