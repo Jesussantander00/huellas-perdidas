@@ -375,12 +375,12 @@
       if (SEC.gallinas === 1) { { const n = SEC.gallinasSueltas.length; decir('Don Ramón', 'Todavía ' + (n === 1 ? 'falta una' : 'faltan ' + n) + '. Mirá en el mapa: andan por toda la granja.'); } return; }
       if (SEC.gallinas === 2) {
         SEC.gallinas = 3; misiones.dar('huevos');
-        decir('Don Ramón', '¡Todas en casa! Tomá, una docena de huevos frescos. Y si te gusta manejar: en la bajada al desierto dejé una bandera. Mi sobrino hizo el cañón en 0:40. A ver si le ganás.', 9);
+        decir('Don Ramón', '¡Todas en casa! Tomá, una docena de huevos frescos. Y si te gusta manejar: en la bajada al desierto dejé una bandera. Mi sobrino hizo el cañón en ' + fmt(RECORD_SOBRINO).replace(/\.0$/, '') + '. A ver si le ganás.', 9);
         HP.guardado.guardar(); return;
       }
       const frases = [
         noche ? 'Ya es de noche… las gallinas se meten solas al gallinero. Andá con cuidado por el bosque, que salen los jabalíes.' : 'Linda tarde para recorrer el valle.',
-        SEC.carrera ? 'Tu mejor tiempo en el cañón es ' + fmt(SEC.carrera) + '. ' + (SEC.carrera <= 40 ? '¡Le ganaste a mi sobrino!' : 'Mi sobrino lo hizo en 0:40…') : 'La bandera de la carrera está en la bajada al desierto, junto al buggy.',
+        SEC.carrera ? 'Tu mejor tiempo en el cañón es ' + fmt(SEC.carrera) + '. ' + (SEC.carrera <= RECORD_SOBRINO ? '¡Le ganaste a mi sobrino!' : 'Mi sobrino lo hizo en ' + fmt(RECORD_SOBRINO).replace(/\.0$/, '') + '…') : 'La bandera de la carrera está en la bajada al desierto, junto al buggy.',
         'Dicen que hay piedras con huellas por todo el mundo. Cada una guarda un desafío. Llevás ' + D.clasicos.completados.length + ' de 10.',
         'Ese perro tuyo no se te despega más, ¿eh?',
       ];
@@ -402,7 +402,7 @@
     const AROS = [];
     for (let s = s0 + 25; s < sFin; s += 45) AROS.push(puntoEn(s));
     AROS.push(puntoEn(sFin));
-    const LARGO = sFin - s0 - 25, RECORD_SOBRINO = 40;
+    const LARGO = sFin - s0 - 25, RECORD_SOBRINO = 21; // medido: piloto automático a fondo 17,6 s, manejando con cuidado 20 a 23 s
     const geoAro = new THREE.TorusGeometry(4.6, 0.22, 8, 40);
     const matAro = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.85, fog: false });
     const matAro2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, fog: false });
@@ -546,6 +546,47 @@
     // cada cuadro
     // =====================================================================
     const cerca = (x, z, r) => Math.abs(jugador.pos.x - x) < r && Math.abs(jugador.pos.z - z) < r;
+    // ---------- sonidos de animales y agua, y el perro que reacciona ----------
+    const S = () => HP.sonido;
+    function sonar(nombre, x, z, alcance) {
+      const s = S(); if (!s || !s[nombre]) return;
+      const dx = x - jugador.pos.x, dz = z - jugador.pos.z, d = Math.hypot(dx, dz); if (d > alcance) return;
+      const a = Math.atan2(dx, dz) - (jugador.rumbo || 0);
+      s[nombre](Math.pow(1 - d / alcance, 1.5), Math.max(-0.8, Math.min(0.8, -Math.sin(a))));
+    }
+    let tGallina = 2, tJabali = 4, tRana = 3, tOrilla = 1, tLadra = 0, tPerroGallinas = 20;
+    function sonidosYPerro(dt, noche) {
+      // gallinas: cacarean de día cuando estás cerca de la granja
+      if ((tGallina -= dt) <= 0) {
+        tGallina = 1.5 + Math.random() * 4;
+        const cerc = gallinas.filter((ga) => cerca(ga.x, ga.z, 35)); if (cerc.length && !noche) { const ga = cerc[Math.floor(Math.random() * cerc.length)]; sonar('gallina', ga.x, ga.z, 35); }
+      }
+      // jabalíes: gruñen de vez en cuando
+      if ((tJabali -= dt) <= 0) {
+        tJabali = 3 + Math.random() * 6;
+        const j = jabalies.find((j) => j.g.visible && cerca(j.x, j.z, 40)); if (j) sonar('jabali', j.x, j.z, 40);
+      }
+      // laguna: el agua de la orilla siempre; las ranas, de noche
+      for (const L of (M.LAGOS || [])) {
+        const d = Math.hypot(jugador.pos.x - L.x, jugador.pos.z - L.z); if (d > L.r + 30) continue;
+        if ((tOrilla -= dt) <= 0) { tOrilla = 1.2 + Math.random() * 2; const a = Math.atan2(jugador.pos.z - L.z, jugador.pos.x - L.x) + (Math.random() - 0.5); sonar('orilla', L.x + Math.cos(a) * L.r, L.z + Math.sin(a) * L.r, 26); }
+        if (noche && (tRana -= dt) <= 0) { tRana = 0.6 + Math.random() * 2.5; const a = Math.random() * Math.PI * 2; sonar('rana', L.x + Math.cos(a) * L.r * 0.9, L.z + Math.sin(a) * L.r * 0.9, 45); }
+      }
+      // el perro, cuando ya está con vos y no va en un auto
+      if (!perro || perro.estado !== 'sigue' || perro.montado) return;
+      tLadra -= dt; tPerroGallinas -= dt;
+      if (!perro.foco) {
+        // un jabalí cerca: corre, se planta delante y le ladra
+        const j = jabalies.find((j) => j.g.visible && Math.hypot(j.x - perro.pos.x, j.z - perro.pos.z) < 14);
+        if (j) { perro.foco = { obj: j, hasta: 4, distancia: 4 }; if (tLadra <= 0 && S()) { S().ladrido(3, 8); tLadra = 6; } }
+        // las gallinas del patio le dan curiosidad (las sueltas no: no te arruina la misión)
+        else if (tPerroGallinas <= 0) {
+          const ga = gallinas.find((ga) => !(ga.suelta >= 0) && Math.hypot(ga.x - perro.pos.x, ga.z - perro.pos.z) < 12);
+          if (ga) { perro.foco = { obj: ga, hasta: 3, distancia: 2.5 }; tPerroGallinas = 25; if (S()) S().ladrido(1, 10); }
+        }
+      }
+    }
+
     function actualizar(dt, t) {
       const dn = HP.diaNoche, dia = dn ? dn.dia : 1, noche = dn ? dn.esNoche : false;
       if (cerca(CASA_GALLINAS.x, CASA_GALLINAS.z, 160)) for (const ga of gallinas) actualizarGallina(ga, dt, t, noche);
@@ -570,6 +611,7 @@
       if (BANDERA.g) { BANDERA.g.visible = carreraLista(); BANDERA.g.userData.tela.rotation.y = Math.sin(t * 3) * 0.25; }
       for (const d of desafios) if (d.luz.visible) d.luz.material.opacity = 0.25 + Math.sin(t * 2.5 + d.i) * 0.12;
       actualizarCarrera(dt);
+      sonidosYPerro(dt, noche);
       if (tDialogo > 0 && (tDialogo -= dt) <= 0) dialogo.classList.remove('visible');
     }
     return { actualizar, TOMAS, tomas, hablarTomas, gallinas, jabalies, desafios, ramon, carrera, AROS, BANDERA, RAMON, jugarDesafio, decir, get jugandoDesafio() { return jugandoDesafio; } };

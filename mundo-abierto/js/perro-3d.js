@@ -69,6 +69,8 @@
       perro.montado = false; perro.montadoEn = null; escena.add(grupo);
       pos.set(x, M.alturaEn(x, z), z); grupo.position.copy(pos); perro.rapidez = 0;
     };
+    let perroEnAgua = false, tSacudon = 0;
+    perro.foco = null; // { obj: { x, z }, hasta: segundos, distancia } — algo que le llama la atención
     perro.actualizar = function (dt, jugador) {
       if (perro.montado) { grupo.getWorldPosition(pos); if (mixer) mixer.update(dt); return; }
       tEstado += dt;
@@ -82,6 +84,14 @@
         // salta de alegría un momento y después corre hacia vos
         perro.rumboObj = Math.atan2(jugador.pos.x - pos.x, jugador.pos.z - pos.z);
         if (tEstado < 1.4) poner('Gallop_Jump', 0.15); else perro.estado = 'sigue';
+      } else if (perro.foco && perro.foco.hasta > 0 && dJ < 30) {
+        // algo le llamó la atención (un jabalí, las gallinas): corre hasta ahí y se queda mirando
+        const f = perro.foco.obj, fx = f.x - pos.x, fz = f.z - pos.z, df = Math.hypot(fx, fz) || 1;
+        const cerca = perro.foco.distancia || 3.5;
+        objX = f.x - fx / df * cerca; objZ = f.z - fz / df * cerca;
+        vMax = df > cerca + 0.5 ? 7.5 : 0;
+        if (!vMax) perro.rumboObj = Math.atan2(fx, fz);
+        if ((perro.foco.hasta -= dt) <= 0) perro.foco = null;
       } else {
         // te sigue: un poco atrás y al costado
         const r = jugador.rumbo;
@@ -108,6 +118,11 @@
       }
       if (perro.rumboObj != null) { let d = perro.rumboObj - perro.rumbo; d = Math.atan2(Math.sin(d), Math.cos(d)); perro.rumbo += d * (1 - Math.exp(-6 * dt)); }
       grupo.position.copy(pos); grupo.rotation.y = perro.rumbo;
+      // al salir del agua se sacude
+      const mojado = M.agua ? M.agua(pos.x, pos.z) > 0.15 : false;
+      if (perroEnAgua && !mojado && perro.estado === 'sigue') { tSacudon = 0.8; HP.sonido && HP.sonido.sacudon && HP.sonido.sacudon(); }
+      perroEnAgua = mojado;
+      if (tSacudon > 0) { tSacudon -= dt; grupo.rotation.z = Math.sin(tSacudon * 45) * 0.3 * (tSacudon / 0.8); vMax = 0; } else grupo.rotation.z = 0;
       // se inclina con la pendiente
       const n = M.normalEn(pos.x, pos.z);
       tmp.set(n.x, n.y, n.z);

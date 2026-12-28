@@ -88,6 +88,48 @@
       escena.add(m); lagos.push({ L, m, nv });
     }
 
+    // ---------- orilla: juncos con totoras, piedras y camalotes ----------
+    function azar(semilla) { let a = semilla >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
+    for (const { L, nv } of lagos) {
+      const r = azar(4242 + Math.round(L.x)), hojas = [], totoras = [], piedras = [], hojitas = [];
+      // grupos de juncos en la orilla (algunos con los pies en el agua), salteados
+      for (let k = 0; k < 34; k++) {
+        const a = r() * Math.PI * 2; if (Math.sin(a * 3 + 1) > 0.55) continue; // claros para llegar al agua
+        const d = L.r * (0.84 + r() * 0.2), cx = L.x + Math.cos(a) * d, cz = L.z + Math.sin(a) * d;
+        for (let j = 0; j < 7; j++) {
+          const x = cx + (r() - 0.5) * 1.3, z = cz + (r() - 0.5) * 1.3, alto = 0.9 + r() * 0.8;
+          const y = Math.max(M.alturaEn(x, z), nv - 0.3);
+          hojas.push([x, y, z, alto, (r() - 0.5) * 0.35, (r() - 0.5) * 0.35]);
+          if (r() < 0.35) totoras.push([x, y + alto * 0.82, z]);
+        }
+      }
+      for (let k = 0; k < 22; k++) {
+        const a = r() * Math.PI * 2, d = L.r * (0.93 + r() * 0.25), x = L.x + Math.cos(a) * d, z = L.z + Math.sin(a) * d;
+        piedras.push([x, M.alturaEn(x, z) - 0.1, z, 0.25 + r() * 0.5, r() * 6]);
+      }
+      for (let k = 0; k < 14; k++) {
+        const a = r() * Math.PI * 2, d = L.r * (0.3 + r() * 0.45);
+        hojitas.push([L.x + Math.cos(a) * d, nv + 0.015, L.z + Math.sin(a) * d, 0.25 + r() * 0.25, r() * 6]);
+      }
+      const geoHoja = new THREE.ConeGeometry(0.05, 1, 4); geoHoja.translate(0, 0.5, 0);
+      const mHoja = new THREE.InstancedMesh(geoHoja, new THREE.MeshStandardMaterial({ color: 0x4f7a2a, roughness: 0.9 }), hojas.length);
+      hojas.forEach(([x, y, z, al, rx, rz], i) => { e.set(rx, 0, rz); q.setFromEuler(e); mtx.compose(v3.set(x, y, z), q, sc.set(1, al, 1)); mHoja.setMatrixAt(i, mtx); });
+      const geoTot = new THREE.CylinderGeometry(0.05, 0.05, 0.22, 6);
+      const mTot = new THREE.InstancedMesh(geoTot, new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: 1 }), Math.max(1, totoras.length));
+      totoras.forEach(([x, y, z], i) => { mtx.compose(v3.set(x, y, z), q.identity(), sc.set(1, 1, 1)); mTot.setMatrixAt(i, mtx); });
+      mTot.count = totoras.length;
+      const geoPie = new THREE.DodecahedronGeometry(1, 0); geoPie.scale(1, 0.55, 0.8);
+      const mPie = new THREE.InstancedMesh(geoPie, new THREE.MeshStandardMaterial({ color: 0x4a4741, roughness: 0.95, flatShading: true, envMapIntensity: 0.4 }), piedras.length);
+      piedras.forEach(([x, y, z, t, g], i) => { e.set(0, g, 0); q.setFromEuler(e); mtx.compose(v3.set(x, y, z), q, sc.set(t, t, t)); mPie.setMatrixAt(i, mtx); });
+      const geoCam = new THREE.CircleGeometry(1, 10, 0.4, Math.PI * 2 - 0.5); geoCam.rotateX(-Math.PI / 2);
+      const mCam = new THREE.InstancedMesh(geoCam, new THREE.MeshStandardMaterial({ color: 0x3f6b2a, roughness: 0.6 }), hojitas.length);
+      hojitas.forEach(([x, y, z, t, g], i) => { e.set(0, g, 0); q.setFromEuler(e); mtx.compose(v3.set(x, y, z), q, sc.set(t, 1, t)); mCam.setMatrixAt(i, mtx); });
+      for (const m of [mHoja, mTot, mPie, mCam]) { m.castShadow = m !== mCam; m.receiveShadow = true; escena.add(m); }
+      mCam.renderOrder = 3;
+      piedras.forEach(([x, , z, t]) => { if (t > 0.5) M.colisiones.circulo(x, z, t * 0.8, t * 0.5); });
+    }
+
     // anillos al moverse dentro del agua
     const geoAnillo = new THREE.RingGeometry(0.85, 1, 32); geoAnillo.rotateX(-Math.PI / 2);
     const anillos = Array.from({ length: 10 }, () => {

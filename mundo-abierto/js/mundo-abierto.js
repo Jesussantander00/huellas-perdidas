@@ -172,7 +172,8 @@
   for (const p of PLANOS) { const [u, v] = aPx(p.x, p.z); cx.fillStyle = '#0000ff'; cx.beginPath(); cx.arc(u, v, p.r * mPx, 0, Math.PI * 2); cx.fill(); }
   // lagos: el fondo y una orilla de tierra de un par de metros (así no crecen árboles adentro)
   cx.filter = 'blur(4px)';
-  for (const L of LAGOS) { const [u, v] = aPx(L.x, L.z); cx.fillStyle = 'rgba(255,0,0,0.85)'; cx.beginPath(); cx.arc(u, v, (L.r + 2.5) * mPx, 0, Math.PI * 2); cx.fill(); }
+  // (la tierra llega apenas hasta el borde del agua: la orilla de afuera es pasto, juncos y piedras)
+  for (const L of LAGOS) { const [u, v] = aPx(L.x, L.z); cx.fillStyle = 'rgba(255,0,0,0.8)'; cx.beginPath(); cx.arc(u, v, L.r * 0.97 * mPx, 0, Math.PI * 2); cx.fill(); }
   cx.filter = 'none'; cx.globalCompositeOperation = 'source-over';
   const pix = cx.getImageData(0, 0, MAPA.res, MAPA.res).data;
 

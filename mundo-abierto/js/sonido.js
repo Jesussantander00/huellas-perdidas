@@ -131,6 +131,33 @@
     // golpe al chocar y portazo al subir o bajar
     ef.golpe = function (fuerza) { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.3, 180, 'lowpass', 0.35 * fuerza); tono(t, 0.2, 90, 45, 0.2 * fuerza); };
     ef.puerta = function () { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.12, 600, 'bandpass', 0.18, 2); tono(t, 0.08, 160, 90, 0.08); };
+    // ---- animales y agua (vol: 0..1 según la distancia; pan: -1 izquierda .. 1 derecha) ----
+    // gallina: dos o tres «coc» cortos que suben de tono
+    ef.gallina = function (vol = 1, pan = 0) {
+      if (!listo() || vol < 0.02) return; const t = ctx.currentTime, n = 2 + Math.floor(Math.random() * 3), f = 520 + Math.random() * 160;
+      for (let i = 0; i < n; i++) { const ti = t + i * 0.11; tono(ti, 0.07, f * (1 + i * 0.06), f * 0.7, 0.05 * vol, 'triangle', pan); rafaga(ti, 0.05, 1800, 'bandpass', 0.03 * vol, 4, pan); }
+    };
+    // jabalí: gruñido grave y áspero
+    ef.jabali = function (vol = 1, pan = 0) {
+      if (!listo() || vol < 0.02) return; const t = ctx.currentTime, d = 0.35 + Math.random() * 0.3;
+      tono(t, d, 95, 70, 0.09 * vol, 'sawtooth', pan); rafaga(t, d, 260, 'lowpass', 0.12 * vol, 1.5, pan);
+      if (Math.random() < 0.5) { tono(t + d + 0.08, 0.2, 110, 80, 0.06 * vol, 'sawtooth', pan); rafaga(t + d + 0.08, 0.2, 300, 'lowpass', 0.08 * vol, 1.5, pan); }
+    };
+    // rana: «croac» de noche cerca del agua
+    ef.rana = function (vol = 1, pan = 0) {
+      if (!listo() || vol < 0.02) return; const t = ctx.currentTime;
+      for (let i = 0; i < 2; i++) { const ti = t + i * 0.16; tono(ti, 0.12, 230, 180, 0.05 * vol, 'square', pan); rafaga(ti, 0.1, 700, 'bandpass', 0.04 * vol, 3, pan); }
+    };
+    // agua de la orilla: un chapoteo suave
+    ef.orilla = function (vol = 1, pan = 0) {
+      if (!listo() || vol < 0.02) return; const t = ctx.currentTime;
+      rafaga(t, 0.5 + Math.random() * 0.4, 900 + Math.random() * 500, 'bandpass', 0.05 * vol, 0.8, pan);
+    };
+    // sacudirse (el perro al salir del agua)
+    ef.sacudon = function () {
+      if (!listo()) return; const t = ctx.currentTime;
+      for (let i = 0; i < 6; i++) rafaga(t + i * 0.07, 0.08, 2500 + Math.random() * 1500, 'highpass', 0.07, 1);
+    };
     // pausa todo el sonido del mundo (mientras jugás un desafío clásico encima)
     ef.pausar = function (si) { if (!ctx) return; if (si) ctx.suspend(); else ctx.resume(); };
     return ef;
