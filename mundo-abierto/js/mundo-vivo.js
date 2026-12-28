@@ -42,13 +42,13 @@
     // ---------- diálogos (cuadro con el nombre de quien habla) ----------
     const css = document.createElement('style');
     css.textContent = `
-      #dialogo{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(12px);max-width:min(620px,88vw);padding:12px 18px;border-radius:14px;
+      #dialogo{position:fixed;left:50%;bottom:150px;transform:translateX(-50%) translateY(12px);max-width:min(620px,88vw);padding:12px 18px;border-radius:14px;
         background:rgba(18,24,18,.78);color:#fff;font-size:16px;line-height:1.4;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:8}
       #dialogo.visible{opacity:1;transform:translateX(-50%)}
       #dialogo b{display:block;color:#ffd36b;font-size:13px;letter-spacing:.04em;margin-bottom:2px}
       #secundaria{position:fixed;top:80px;left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:14px;background:rgba(20,28,20,.42);color:#fff;font-size:13px;z-index:5;white-space:nowrap}
       #secundaria[hidden]{display:none}
-      @media (max-height:450px){#dialogo{bottom:70px;font-size:14px}#secundaria{top:68px}}`;
+      @media (max-height:450px){#dialogo{bottom:118px;font-size:14px}#secundaria{top:68px}}`;
     document.head.appendChild(css);
     const dialogo = document.createElement('div'); dialogo.id = 'dialogo'; dialogo.innerHTML = '<b></b><span></span>'; document.body.appendChild(dialogo);
     const linea2 = document.createElement('div'); linea2.id = 'secundaria'; linea2.hidden = true; document.body.appendChild(linea2);
@@ -125,20 +125,43 @@
     }
     if (SEC.gallinas === 1) soltar();
 
+    // ¿se puede ir en línea recta de a a b sin chocar?
+    function tramoLibre(a, b) {
+      const d = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let s = 0.6; s < d; s += 0.6) if (bloqueado(a.x + (b.x - a.x) * s / d, a.z + (b.z - a.z) * s / d, 0.3)) return false;
+      return true;
+    }
+    // ruta al patio: recta si se puede; si no, por el camino de tierra (que pasa entre las cercas)
+    function rutaAlPatio(desde) {
+      if (tramoLibre(desde, PATIO)) return [PATIO];
+      const C2 = M.CAMINO.map(([x, z]) => ({ x, z }));
+      let i0 = -1, iF = -1, d0 = Infinity, dF = Infinity;
+      C2.forEach((p, i) => {
+        const a = Math.hypot(p.x - desde.x, p.z - desde.z), b = Math.hypot(p.x - PATIO.x, p.z - PATIO.z);
+        if (a < d0 && a < 45 && tramoLibre(desde, p)) { d0 = a; i0 = i; }
+        if (b < dF && b < 45 && tramoLibre(p, PATIO)) { dF = b; iF = i; }
+      });
+      if (i0 < 0 || iF < 0) return [PATIO];
+      const r = [], paso = i0 <= iF ? 1 : -1;
+      for (let i = i0; i !== iF; i += paso) if ((i - i0) % 3 === 0) r.push(C2[i]);
+      r.push(C2[iF], PATIO);
+      return r;
+    }
     function actualizarGallina(ga, dt, t, noche) {
       const jx = jugador.pos.x - ga.x, jz = jugador.pos.z - ga.z, dj = Math.hypot(jx, jz);
       let vel = 0, objetivo = null;
       if (ga.suelta >= 0) {
         // suelta: picotea cerca de donde está; si te acercás sale corriendo al gallinero
         if (ga.modo !== 'volver' && dj < 3.2 && !(V() && V().conduciendo)) {
-          ga.modo = 'volver'; ga.tVolver = 0; HP.sonido && HP.sonido.objeto && HP.sonido.objeto();
+          ga.modo = 'volver'; ga.tVolver = 0; ga.ruta = rutaAlPatio(ga); HP.sonido && HP.sonido.objeto && HP.sonido.objeto();
           mensaje('¡La gallina vuelve corriendo al gallinero!');
         }
         if (ga.modo === 'volver') {
-          ga.tVolver += dt; vel = 4.2;
-          objetivo = PATIO;
-          if (Math.hypot(ga.x - PATIO.x, ga.z - PATIO.z) < 2 || ga.tVolver > 12) {
-            if (ga.tVolver > 12) { ga.x = PATIO.x; ga.z = PATIO.z; } // trabada: llega igual
+          ga.tVolver += dt; vel = ga.ruta.length > 1 ? 5.5 : 4.2; // por el camino largo corren más
+          while (ga.ruta.length > 1 && Math.hypot(ga.x - ga.ruta[0].x, ga.z - ga.ruta[0].z) < 1.5) ga.ruta.shift();
+          objetivo = ga.ruta[0];
+          if (Math.hypot(ga.x - PATIO.x, ga.z - PATIO.z) < 2 || ga.tVolver > 25) {
+            if (ga.tVolver > 25) { ga.x = PATIO.x; ga.z = PATIO.z; } // trabada igual: llega de todos modos
             const quedan = SEC.gallinasSueltas; quedan.splice(quedan.indexOf(ga.suelta), 1); ga.suelta = -1; ga.modo = 'picar';
             if (!quedan.length) { SEC.gallinas = 2; mensaje('¡Volvieron todas las gallinas! Avisale a Don Ramón.'); }
             else mensaje('Gallinas en el gallinero: ' + (SUELTAS.length - quedan.length) + ' de ' + SUELTAS.length);
@@ -290,6 +313,53 @@
     C.circulo(RAMON.x, RAMON.z, 0.45, 1.9);
     const presente = () => misiones.terminada;
     let charla = 0;
+
+    // ---------- Tomás, el vecino de la pradera: está desde el principio y da pistas ----------
+    const TOMAS = lugar(9, 55, 1);
+    const tomas = { g: new THREE.Group(), mixer: null, h: Math.PI, listo: false };
+    tomas.g.position.set(TOMAS.x, M.alturaEn(TOMAS.x, TOMAS.z), TOMAS.z); escena.add(tomas.g);
+    HP.cargarGLB('GRANJERO_GLB', '../modelos/granjero.glb').then((gltf) => {
+      const m = gltf.scene;
+      const ROPA = { Red: [0.02, 0.09, 0.035], LightBlue: [0.09, 0.05, 0.025], Beige: [0.12, 0.08, 0.04], Brown: [0.1, 0.1, 0.1] }; // camisa verde, pantalón marrón, pelo gris
+      m.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false;
+        o.material = (Array.isArray(o.material) ? o.material : [o.material]).map((mt) => {
+          const c = mt.clone(); c.metalness = 0; c.roughness = Math.max(c.roughness, 0.75);
+          if (ROPA[mt.name]) c.color.setRGB(...ROPA[mt.name]);
+          return c;
+        });
+        if (o.material.length === 1) o.material = o.material[0];
+      });
+      m.scale.setScalar(0.97); tomas.g.add(m);
+      tomas.mixer = new THREE.AnimationMixer(m);
+      const clip = gltf.animations.find((a) => a.name === 'Idle') || gltf.animations[0];
+      if (clip) tomas.mixer.clipAction(clip).play();
+      tomas.listo = true;
+    }).catch(() => console.warn('[mundo vivo] sin Tomás'));
+    C.circulo(TOMAS.x, TOMAS.z, 0.45, 1.9);
+    let charlaT = 0;
+    function hablarTomas() {
+      const p = misiones.estado.paso, F = misiones.FIN;
+      let t;
+      if (p === 0) t = '¡Buen día! ¿Buscás a tu perro? Anoche lo escuché ladrar un rato y después nada. Fijate en su casita, ahí al lado de tu casa.';
+      else if (p <= 2) t = 'Las huellas se metían en el bosque, para el lado de la granja. Seguí el camino de tierra, no tiene pérdida.';
+      else if (p <= 4) t = '¿Un auto negro? Sí… pasó despacito ayer a la tarde, mirando los patios. No me gustó nada. Iba para el oeste, por la zona de la búsqueda.';
+      else if (p < 10) t = 'Don Ramón salió temprano para el pueblo, pero siempre deja la camioneta en la granja. Si es por tu perro, seguro que te la presta.';
+      else if (p < F) t = '¡Corré, abrí esa jaula!';
+      else {
+        const frases = [
+          '¡Lo encontraste! Ya volvió Don Ramón a la granja: pasá a saludarlo, que te anda buscando.',
+          '¿Viste la laguna, acá nomás al este? Con este calor da gusto mojarse los pies.',
+          'Dicen que hay piedras con huellas por todo el valle. Hay una acá cerquita, junto al camino.',
+          'De noche salen las luciérnagas por la pradera. Linda cosa.',
+        ];
+        t = frases[charlaT++ % frases.length];
+      }
+      decir('Tomás, el vecino', t);
+    }
+    HP.puntos.push({ extra: true, x: TOMAS.x, z: TOMAS.z, r: 2.8, aviso: 'Hablar con Tomás', al: hablarTomas });
+    marcas.push(() => [{ x: TOMAS.x, z: TOMAS.z, icono: '🧑‍🌾' }]);
     function hablarRamon() {
       const noche = HP.diaNoche && HP.diaNoche.esNoche;
       if (!SEC.saludo) {
@@ -302,7 +372,7 @@
         decir('Don Ramón', 'Ahora tengo otro lío: con tanto alboroto se me escaparon seis gallinas. ¿Me ayudás? Acercate a cada una y va a volver corriendo al gallinero.', 8);
         HP.guardado.guardar(); return;
       }
-      if (SEC.gallinas === 1) { decir('Don Ramón', 'Todavía faltan ' + SEC.gallinasSueltas.length + '. Mirá en el mapa: andan por toda la granja.'); return; }
+      if (SEC.gallinas === 1) { { const n = SEC.gallinasSueltas.length; decir('Don Ramón', 'Todavía ' + (n === 1 ? 'falta una' : 'faltan ' + n) + '. Mirá en el mapa: andan por toda la granja.'); } return; }
       if (SEC.gallinas === 2) {
         SEC.gallinas = 3; misiones.dar('huevos');
         decir('Don Ramón', '¡Todas en casa! Tomá, una docena de huevos frescos. Y si te gusta manejar: en la bajada al desierto dejé una bandera. Mi sobrino hizo el cañón en 0:40. A ver si le ganás.', 9);
@@ -467,7 +537,10 @@
       aviso: () => 'Desafío ' + (d.i + 1) + (hecho(d.i) ? ' · superado ✔ (jugar otra vez)' : abierto(d.i) ? ' · nivel clásico' : ' · 🔒 primero el ' + d.i),
       al: () => jugarDesafio(d.i),
     }));
-    marcas.push(() => desafios.map((d) => ({ x: d.x, z: d.z, icono: hecho(d.i) ? '🏆' : abierto(d.i) ? '🐾' : '🔒' })));
+    // en el mapa solo aparecen los de las regiones que ya descubriste
+    const REGION_DESAFIO = (i) => i < 7 ? 'valle' : i === 7 ? 'paso' : 'canon';
+    const descubierta = (id) => { const R = D.regiones; return id === 'valle' || !!(R && R.descubiertas && R.descubiertas.includes(id)); };
+    marcas.push(() => desafios.filter((d) => descubierta(REGION_DESAFIO(d.i))).map((d) => ({ x: d.x, z: d.z, icono: hecho(d.i) ? '🏆' : abierto(d.i) ? '🐾' : '🔒' })));
 
     // =====================================================================
     // cada cuadro
@@ -481,6 +554,12 @@
       const L = luciernagas.material.uniforms; L.uT.value = t; L.uCentro.value.copy(jugador.pos); L.uFuerza.value = Math.max(0, 1 - dia * 2.2) * (1 - (HP.clima ? HP.clima.actual.lluvia : 0)) * (jugador.pos.x < 300 ? 1 : 0);
       luciernagas.visible = L.uFuerza.value > 0.01;
       // Don Ramón: mira al jugador cuando está cerca
+      if (tomas.mixer && cerca(TOMAS.x, TOMAS.z, 60)) {
+        tomas.mixer.update(dt);
+        const dx = jugador.pos.x - TOMAS.x, dz = jugador.pos.z - TOMAS.z;
+        const meta = Math.hypot(dx, dz) < 10 ? Math.atan2(dx, dz) : Math.PI;
+        tomas.h += angulo(meta - tomas.h) * Math.min(1, dt * 3); tomas.g.rotation.y = tomas.h;
+      }
       ramon.g.visible = presente();
       if (ramon.g.visible && ramon.mixer && cerca(RAMON.x, RAMON.z, 60)) {
         ramon.mixer.update(dt);
@@ -493,6 +572,6 @@
       actualizarCarrera(dt);
       if (tDialogo > 0 && (tDialogo -= dt) <= 0) dialogo.classList.remove('visible');
     }
-    return { actualizar, gallinas, jabalies, desafios, ramon, carrera, AROS, BANDERA, RAMON, jugarDesafio, decir, get jugandoDesafio() { return jugandoDesafio; } };
+    return { actualizar, TOMAS, tomas, hablarTomas, gallinas, jabalies, desafios, ramon, carrera, AROS, BANDERA, RAMON, jugarDesafio, decir, get jugandoDesafio() { return jugandoDesafio; } };
   };
 })();

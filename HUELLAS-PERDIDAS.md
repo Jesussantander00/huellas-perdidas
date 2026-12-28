@@ -204,23 +204,24 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 
 ### Día y noche
 
-- **Un día dura unos 14 minutos** (40 s por hora de día y 20 s por hora de noche). El sol sale por el este a las 6 y se pone por el oeste a las 18. Arriba, junto a la brújula, se ve la hora (☀️ o 🌙).
-- **Atardecer naranja** del lado del sol, con nubes doradas. **De noche:** cielo casi negro con estrellas y luna, luz azulada de luna con sombras suaves, y luciérnagas en el valle.
+- **Un día dura unos 13 minutos** (40 s por hora de día y 20 s por hora de noche). El sol sale por el este a las 6 y se pone por el oeste a las 19:30, con una tarde dorada larga. Arriba, junto a la brújula, se ve la hora (☀️ o 🌙).
+- **Atardecer naranja** del lado del sol, con nubes doradas. **De noche:** cielo azul muy oscuro con estrellas y luna, luz azulada de luna (se ve el camino sin linterna) y luciérnagas en el valle.
 - **Faros:** de noche se prenden los faros del vehículo que manejás y alumbran el camino.
 - La hora se guarda con la partida. Con `?hora=21` se fija la hora para probar.
 
 ### Mundo vivo: Don Ramón, animales y misiones secundarias
 
+- **Tomás, el vecino**, está en la pradera desde el principio, junto al camino. Da pistas según por dónde vas de la historia (las huellas, el auto negro que vio pasar, que Don Ramón salió al pueblo y deja la camioneta en la granja) y, al final, te cuenta de la laguna y las piedras de desafío. En el mapa: 🧑‍🌾.
 - **Don Ramón**, el granjero, aparece en la granja cuando terminás la historia. Hablás con él con E o ✋, te agradece el rescate, te da misiones y después charla de lo que hiciste (tu récord, los desafíos que llevás, la noche). En el mapa: 👨‍🌾.
 - **Gallinas** que picotean en el patio, junto a su gallinero, y se corren si las pisás. De noche se meten solas en el gallinero.
 - **Jabalíes** en el bosque y en la zona de búsqueda: pasean y salen corriendo si te acercás (de más lejos si vas manejando).
 - **Pájaros** que cruzan el cielo en bandada durante el día.
-- **Misión «Las gallinas de Don Ramón»:** se le escaparon seis gallinas por la granja (🐔 en el mapa). Te acercás a cada una y vuelve corriendo al gallinero. Cuando están todas, Don Ramón te da una docena de huevos 🥚.
+- **Misión «Las gallinas de Don Ramón»:** se le escaparon seis gallinas por la granja (🐔 en el mapa). Te acercás a cada una y vuelve corriendo al gallinero: en línea recta si se puede y, si hay cercas en el medio, por el camino de tierra. Cuando están todas, Don Ramón te da una docena de huevos 🥚.
 - **Misión «Carrera del cañón»:** una bandera a cuadros 🏁 en la bajada al desierto, junto al buggy, después de la historia. Con E (o llegando con un vehículo) aparecen 14 aros por la carretera, del desierto al final del cañón. El reloj arranca en el primer aro. Medalla 🥇 si bajás de 0:40 (el récord del sobrino de Don Ramón), 🥈 hasta 0:50 y si no 🥉. Se guarda tu mejor tiempo. Si te bajás o te alejás mucho de los aros, se cancela.
 
 ### Desafíos: los niveles clásicos dentro del mundo
 
-- **Diez piedras con una huella** 🐾 repartidas por el mundo: cinco en el valle, dos en la zona de búsqueda, una en el paso y dos en el desierto. Cada una es uno de los 10 niveles clásicos. En el mapa: 🐾 abierto, 🏆 superado, 🔒 cerrado.
+- **Diez piedras con una huella** 🐾 repartidas por el mundo: cinco en el valle, dos en la zona de búsqueda, una en el paso y dos en el desierto. Cada una es uno de los 10 niveles clásicos. En el mapa: 🐾 abierto, 🏆 superado, 🔒 cerrado; solo aparecen los de las regiones que ya descubriste.
 - Van en orden: el 1 está abierto desde el principio y cada uno abre el siguiente.
 - Con E o ✋ el nivel se abre **encima del mundo**. El mundo queda en pausa (también el sonido). Al llegar a la meta aparece «¡Desafío superado!» y a los 3 s volvés al **mismo lugar** donde estabas. Con «← Volver al mundo» arriba, o con «Volver al inicio» del menú de pausa, salís sin terminarlo.
 - Los desafíos superados se guardan con la partida. Funcionan dentro del juego completo («Jugar ▶»). Si el mundo se abre suelto, la piedra avisa que hay que abrirlo desde el juego.
@@ -364,6 +365,13 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - **Pruebas:** historia completa, misiones de Don Ramón y carrera, celular simulado y menú sin errores. Se simuló un equipo lento (20 fps) y el juego bajó en el orden esperado.
 - **Falta:** medir los fps en tu PC y en un celular de verdad. El navegador de prueba no tiene placa de video y dibuja a ~1 fps, así que no sirve para eso.
 
+**Mejoras después de la partida de prueba:**
+- Los mensajes ya no se enciman con el cartel grande de la región: esperan a que se vaya. El primer aviso sale cuando ya se puede jugar, no durante la carga.
+- Tomás, el vecino de la pradera, con pistas desde el principio.
+- El mapa no muestra los desafíos de regiones sin descubrir.
+- Tarde más larga (el sol se pone a las 19:30) y noche más clara.
+- Las gallinas ya no se traban en las cercas: en la prueba, las seis volvieron solas al gallinero.
+
 ## 8. Gráficos de los niveles: los 12 pasos
 
 Están en el archivo `graficos.js`, que se carga encima del juego sin cambiar la cámara, los niveles ni los controles.
@@ -424,6 +432,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Mejoras 1 a 5 | Textos sin encimarse, Tomás el vecino, mapa sin spoilers, noche más clara y gallinas sin trabarse |
 | Etapa 6 del mundo unificado | Laguna con agua, brillo y corrección de color, ajustes ⚙️ y gobernador de calidad que baja primero los efectos |
 
 ## 11. Pendiente

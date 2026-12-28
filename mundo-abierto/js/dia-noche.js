@@ -9,7 +9,7 @@
 // ?hora=21 fija la hora (para probar).
 (function () {
   const HP = window.HP = window.HP || {};
-  const DIA = new THREE.Color(0xc9dbe6), ORO = new THREE.Color(0xe9a878), NOCHE = new THREE.Color(0x0d1524);
+  const DIA = new THREE.Color(0xc9dbe6), ORO = new THREE.Color(0xe9a878), NOCHE = new THREE.Color(0x1b2a44);
   const LUZ_DIA = new THREE.Color(0xfff1dc), LUZ_ORO = new THREE.Color(0xffa860), LUZ_LUNA = new THREE.Color(0x8ea8e0);
   const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -26,9 +26,9 @@
       get esNoche() { return dn.dia < 0.35; },
     };
     function actualizar(dt) {
-      if (fija == null) hora = (hora + dt / ((hora >= 6 && hora < 20) ? 40 : 20)) % 24; // 40 s por hora de día, 20 s de noche
-      // sol: 6 h sale por el este (+X), 12 h arriba, 18 h se pone por el oeste
-      const th = (hora - 6) / 12 * Math.PI;
+      if (fija == null) hora = (hora + dt / ((hora >= 6 && hora < 20.5) ? 40 : 20)) % 24; // 40 s por hora de día, 20 s de noche
+      // sol: 6 h sale por el este (+X), 12:45 arriba, 19:30 se pone por el oeste
+      const th = (hora - 6) / 13.5 * Math.PI; // sale a las 6 y se pone a las 19:30
       sol.set(Math.cos(th), Math.sin(th) * 0.9, -0.42).normalize();
       luna.set(-Math.cos(th), Math.max(0.25, -Math.sin(th) * 0.8), 0.3).normalize();
       dn.dia = suave(-0.1, 0.18, sol.y);
@@ -40,9 +40,9 @@
       entorno.SOL_DIR.copy(sol);
       entorno.LUZ_DIR.copy(deDia ? sol : luna);
       if (deDia) { dn.colorLuz.copy(LUZ_DIA).lerp(LUZ_ORO, dn.atardecer); dn.intensidad = 2.4 * suave(-0.02, 0.22, sol.y); }
-      else { dn.colorLuz.copy(LUZ_LUNA); dn.intensidad = 0.55 * suave(-0.02, -0.2, sol.y); }
-      dn.ambiente = 0.3 + 0.7 * dn.dia;
-      dn.exposicion = 0.6 + 0.4 * dn.dia;
+      else { dn.colorLuz.copy(LUZ_LUNA); dn.intensidad = 0.85 * suave(-0.02, -0.2, sol.y); }
+      dn.ambiente = 0.45 + 0.55 * dn.dia;
+      dn.exposicion = 0.72 + 0.28 * dn.dia;
       const U = entorno.cielo.material.uniforms;
       U.uDia.value = dn.dia; U.uAtardecer.value = dn.atardecer; U.uLuna.value.copy(luna);
       entorno.sol.color.copy(dn.colorLuz);
@@ -56,7 +56,7 @@
         escena.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.envMapIntensity !== undefined && !vistos.has(m)) { vistos.add(m); if (!base.has(m)) base.set(m, m.envMapIntensity); lista.push(m); } });
         ultimo = -1;
       }
-      const f = 0.12 + 0.88 * dn.dia;
+      const f = 0.24 + 0.76 * dn.dia;
       if (Math.abs(f - ultimo) < 0.004) return;
       ultimo = f; for (const m of lista) m.envMapIntensity = base.get(m) * f;
     }

@@ -25,7 +25,7 @@
           vec3 d = normalize(vDir);
           float alt = max(d.y, 0.0);
           vec3 cenit = mix(vec3(0.22, 0.45, 0.80), vec3(0.42, 0.46, 0.50), uNubes);
-          cenit = mix(mix(vec3(0.012, 0.02, 0.05), vec3(0.04, 0.045, 0.06), uNubes), cenit, uDia);   // de noche, casi negro
+          cenit = mix(mix(vec3(0.03, 0.05, 0.11), vec3(0.06, 0.065, 0.08), uNubes), cenit, uDia);   // de noche, azul muy oscuro
           vec3 col = mix(uHorizonte, cenit, pow(alt, 0.55));
           // atardecer: resplandor naranja del lado del sol, pegado al horizonte
           vec2 hs = normalize(uSol.xz + 1e-4), hd = normalize(d.xz + 1e-4);

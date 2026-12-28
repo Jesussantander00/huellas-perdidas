@@ -74,7 +74,13 @@
 
     // ---------- mensajes en pantalla ----------
     let tMensaje = 0;
-    function mensaje(t) { $('mensaje').textContent = t; $('mensaje').classList.add('visible'); tMensaje = 5; }
+    // si está el cartel grande de una región, el mensaje espera a que se vaya (si no, se enciman)
+    let pendiente = null;
+    const hayCartel = () => { const c = $('cartel'); return c && c.classList.contains('visible'); };
+    function mensaje(t) {
+      if (hayCartel()) { pendiente = t; return; }
+      pendiente = null; $('mensaje').textContent = t; $('mensaje').classList.add('visible'); tMensaje = 5;
+    }
     function dar(id) { if (!estado.items.includes(id)) estado.items.push(id); pintarInventario(); HP.sonido && HP.sonido.objeto(); }
 
     // ---------- huellas del perro (calcomanías en el suelo) ----------
@@ -386,12 +392,13 @@
     }
 
     pintarObjetivo(); pintarInventario();
-    if (estado.paso === 0) setTimeout(() => mensaje('Tu perro no volvió anoche. Empezá por su casita, al lado de la casa.'), 5200);
+    let tInicio = estado.paso === 0 ? 1.5 : -1; // segundos de juego antes del primer aviso
 
     // ---------- cada cuadro ----------
     let tGuardar = 5;
     function actualizar(dt, t) {
       const p = PASOS[estado.paso];
+      if (tInicio > 0 && (tInicio -= dt) <= 0) mensaje('Tu perro no volvió anoche. Empezá por su casita, al lado de la casa. Tomás, el vecino, quizás vio algo.');
       // huesos: giran y se juntan al pasar cerca
       for (const hu of huesos) {
         if (!hu.h.visible) continue;
@@ -428,6 +435,8 @@
       $('aviso').hidden = !cercaDe; $('b-accion').hidden = !cercaDe;
       if (cercaDe) $('aviso').textContent = (HP.esTactil ? '✋ ' : 'E · ') + (typeof cercaDe.aviso === 'function' ? cercaDe.aviso() : cercaDe.aviso);
       if (tMensaje > 0 && (tMensaje -= dt) <= 0) $('mensaje').classList.remove('visible');
+      if (pendiente && !hayCartel()) mensaje(pendiente);
+      if (hayCartel() && $('mensaje').classList.contains('visible') && tMensaje > 0) { pendiente = $('mensaje').textContent; tMensaje = 0; $('mensaje').classList.remove('visible'); }
       if (!$('panel-mapa').hidden && (Math.floor(t * 4) % 2 === 0)) pintarMapa();
       if ((tGuardar -= dt) <= 0) { tGuardar = 5; guardar(); }
     }
