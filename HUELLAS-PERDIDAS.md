@@ -1,18 +1,48 @@
 # Huellas Perdidas
 
-Juego de plataformas en 3D para el navegador. Un chico con bufanda recorre 10 niveles para encontrar a su perro perdido. Además hay un mundo extra: una carrera en el desierto donde maneja un auto para rescatar al perro de un secuestrador.
+Aventura en 3D para el navegador, para computadora y celular. Un chico sale a buscar a su perro, que no volvió anoche. El juego tiene tres partes:
 
-- **Enlace para jugar:** https://claude.ai/artifact/KeU8QsKofoWmn9TFoEQr3d
-- **Tecnología:** Three.js r128, HTML y JavaScript, sin servidor. Funciona en computadora y en celular (con botones táctiles).
+1. **Mundo abierto: Valle del Despertar** 🌄 (el juego principal). Explorás libremente un valle en 3D siguiendo las pistas del perro, con misión, clima y sonido.
+2. **Niveles clásicos** 🐾. Los 10 niveles de plataformas originales, con jefe final.
+3. **Mundo extra: Cañón del desierto** 🏜️. Una carrera en auto para rescatar al perro de un secuestrador.
+
+- **Tecnología:** Three.js r128, HTML y JavaScript, sin servidor propio. Funciona con teclado, mouse, mando y pantalla táctil.
 - **Idiomas:** español e inglés.
+- **Repositorio:** `Jesussantander00/huellas-perdidas`, rama `claude/mundo-carrera-y-graficos`.
 
 ---
 
-## 1. Historia y objetivo
+## 0. Cómo abrir el juego
+
+**En tu PC** (carpeta `C:\Users\USUARIO\Desktop\PROYECTOS JESUS SANTANDER\huellas-perdidas`):
+
+1. Abrí una terminal en esa carpeta y prendé el servidor local. Tiene que quedar abierto mientras jugás:
+   ```
+   npx http-server -p 8055 -c-1
+   ```
+2. Entrá en el navegador a `http://localhost:8055/index.html`.
+3. Si ya estaba abierto, recargá con **Ctrl+F5** para ver los últimos cambios.
+
+El juego no se puede abrir con doble clic en `index.html`: el navegador bloquea los modelos y las texturas si no pasan por un servidor.
+
+**Menú de inicio:**
+
+| Botón | Qué abre |
+|---|---|
+| **Jugar ▶** (amarillo, arriba) | El mundo abierto, Valle del Despertar |
+| **🐾 Niveles clásicos ▶** | Los 10 niveles de plataformas, desde el nivel 1 |
+| **🗺️ Elegir nivel** | Un nivel clásico a elección |
+| **🏜️ Mundo extra: Cañón del desierto** | La carrera |
+
+Las opciones de dificultad y el color de la bufanda que están en el menú son de los niveles clásicos.
+
+---
+
+## 1. Niveles clásicos: historia y objetivo
 
 El perro se perdió. En cada nivel, el personaje corre, salta y esquiva peligros siguiendo sus huellas hasta alcanzarlo en la meta. En el último nivel hay que vencer a un jefe, el **Gran Jabalí**, para liberar el paso hacia el perro.
 
-## 2. Controles
+## 2. Controles de los niveles clásicos
 
 | Acción | Teclado | Celular |
 |---|---|---|
@@ -111,40 +141,101 @@ Se abre con el botón **"🏜️ Mundo extra: Cañón del desierto"** en la pant
 
 **Gráficos de la carrera:** arena con ruido procedural, rocas con relieve, autos con pintura, cromo y óxido, sombras suaves, charcos con reflejo, polvo volumétrico, fuego del escape con bloom y color ACES.
 
-## 7b. Mundo abierto (prueba): Valle del Despertar 🌄
+## 7b. Mundo abierto: Valle del Despertar 🌄 (juego principal)
 
-El nuevo rumbo del juego: una aventura 3D de mundo abierto, con realismo cinematográfico, para PC y celular. Se construye por sectores. Se abre desde el menú con **"🌄 Mundo abierto (prueba)"** y vive en `mundo-abierto/`, separado de los 10 niveles clásicos y de la carrera.
+Es el nuevo rumbo del juego: una aventura 3D de mundo abierto, con aspecto cinematográfico, para PC y celular. Se abre con **"Jugar ▶"** y vive en la carpeta `mundo-abierto/`, separado de los niveles clásicos y de la carrera. Con **"← Menú"** se vuelve al inicio.
 
-**Hecho (pasos 1 a 3 del plan):**
-- Estructura nueva en módulos: `calidad-grafica.js`, `mundo-abierto.js` (mapa y terreno), `entorno-3d.js` (cielo, sol, luz HDRI y niebla), `controles.js`, `jugador-3d.js`, `camara-3d.js` y `main.js`.
-- Movimiento libre en X y Z relativo a la cámara: caminar (4,2 m/s), correr con Shift (8,5 m/s) y saltar (1,1 m). No se pueden trepar pendientes de más de ~47° ni salir del valle.
-- Cámara de tercera persona amortiguada: mouse (clic para bloquearlo, Esc lo suelta) o dedo, rueda para zoom, vuelve sola detrás del jugador y se acerca si una loma lo tapa.
-- Terreno de unos 1,9 km de lado, más denso cerca del valle: pradera, colina del mirador (41 m), anillo de montañas con nieve en las cumbres y un camino de tierra que une los 5 sectores (pradera → bosque → zona rural → colina → zona de búsqueda). También tiene campos arados y lugares ya aplanados para la casa, la granja, el mirador y el claro de búsqueda.
-- Suelo con texturas reales de Poly Haven mezcladas a dos escalas, más roca en lo empinado, suelo de hojas en el bosque y camino pintado.
-- Al entrar a cada sector aparece su nombre. Arriba se ven la brújula y las coordenadas.
-- Calidad alta (PC) o media (celular), o forzada con `?calidad=alta|media|baja`. Si los fps caen, baja sola la nitidez y después las sombras.
-- Controles táctiles: palanca, arrastrar para mirar, botones de saltar y correr.
+### Historia y misión: "Huellas en el valle"
 
-**Hecho (pasos 4 a 9):**
-- **Vegetación y rocas** (`entorno-3d.js`, `streaming-mundo.js`): unas 16.900 plantas y rocas del paquete de naturaleza (2.000 árboles, 265 rocas, 400 arbustos y 14.000 matas de pasto), repartidas según la zona: bosque espeso, árboles sueltos en la pradera, rocas en la colina y nada sobre el camino ni los campos. Se dibujan con instancias y se cargan por trozos alrededor del jugador. Los árboles lejanos pasan a siluetas simples, así el valle se ve lleno hasta las montañas.
-- **Construcciones** (`construcciones.js`): la casa con la casita del perro, el granero rojo con galpón, fardos y bebedero, cercas en los campos y el corral (se pueden saltar), el mirador de la colina con catalejo, el campamento abandonado (carpa, fogón y tronco) y carteles en los cruces.
-- **Colisiones** contra árboles, rocas, paredes y cercas, con altura: lo bajo se salta.
-- **El niño y el perro** (`jugador-3d.js`, `perro-3d.js`): el jugador es el niño del juego con sus animaciones (corre más lento al caminar, salta, cae y aterriza). El Shiba Inu empieza perdido en el campamento: olfatea, mira y come. Al encontrarlo salta de alegría y después te sigue caminando o galopando, y se queda mirándote cuando parás.
-- **Primera misión, "Huellas en el valle"** (`misiones.js`): 1) revisar la casita del perro (plato lleno), 2) seguir sus huellas hasta el collar en el bosque, 3) seguirlas hasta la pelota en el granero, 4) mirar por el catalejo del mirador (la cámara gira sola hacia el campamento) y 5) llegar al campamento y encontrarlo. Una columna de luz y una flecha marcan el objetivo y muestran la distancia. Al terminar aparece un cartel y el perro queda como compañero.
-- **12 huesos escondidos** por el valle, con contador arriba a la derecha.
-- **Mochila** (I o 🎒) con lo que encontraste, **mapa** (M o 🗺️) dibujado del terreno real con sectores, camino, objetivo ⭐, huesos y perro, y **guardado automático** (cada 5 s y en cada logro). "Empezar de nuevo" está en el mapa.
-- **Celular:** palanca, arrastrar para mirar, dos dedos para zoom, botones de saltar, correr, usar ✋, mapa y mochila. Ajustado para pantallas bajas en horizontal.
-- **Rendimiento:** pantalla de carga (mientras carga no se dibuja nada, así los modelos se leen sin competir con el dibujado: de ~18 s a ~1,3 s en la prueba), compilación previa de materiales (sin tirones la primera vez que aparece cada árbol), sombras solo cerca y un ajuste automático que, si bajan los fps, baja primero la nitidez, después acerca el detalle de la vegetación y por último achica las sombras. Medido: alta ≈ 1,3 M triángulos y 390 dibujos, media ≈ 0,8 M y 270, baja ≈ 0,75 M y 240.
+Tu perro no volvió anoche. Una flecha dorada y una columna de luz marcan cada objetivo y muestran la distancia.
 
-- **Clima** (`clima.js`): el tiempo cambia solo (sol → nublado → lluvia → tormenta → nublado). Las nubes tapan el sol y bajan las sombras, llueve alrededor del jugador, el suelo se moja (más oscuro, con brillo y charcos en el camino) y se seca despacio, la niebla se cierra y en tormenta hay relámpagos con trueno. El ícono del tiempo aparece junto a la brújula. Para fijarlo: `?clima=despejado|nublado|lluvia|tormenta`.
-- **Viento:** el pasto, las flores y las copas de los árboles se mueven, más fuerte con mal tiempo y en ráfagas.
-- **Sonido** (`sonido.js`, sintetizado, sin archivos): viento, lluvia, pájaros cuando hay sol (más en el bosque), pasos distintos en pasto, tierra, charcos y madera, aterrizaje, truenos, sonidos al juntar huesos y objetos y una música corta al final. **El perro perdido ladra cada tanto: si estás cerca lo escuchás**, y suena más fuerte cuanto más cerca está. Botón 🔊 para silenciar (se recuerda).
+1. **La casita del perro**, al lado de la casa: está vacía y el plato, lleno. Hay huellas hacia el bosque.
+2. **Las huellas** llevan al bosque, donde está su **collar** enganchado en una rama.
+3. Siguen hasta la **granja**: en la puerta del granero está su **pelota mordida**.
+4. Desde el **mirador de la colina**, el **catalejo** muestra algo que se mueve en el oeste (la cámara gira sola hacia allá).
+5. En el **campamento abandonado** está el perro. Salta de alegría y desde ahí te acompaña por todo el valle.
 
-**Sin probar todavía:** los fps reales en una PC y en un celular (las pruebas se hicieron en un navegador sin placa de video), y el tacto en un teléfono de verdad.
+Mientras está perdido, **el perro ladra cada tanto**: si estás cerca lo escuchás, y más fuerte cuanto más cerca estás.
 
-**Nota:** el niño y el perro se cargan desde los datos del juego principal, así que se ven cuando el mundo se abre desde el menú. Si se abre `mundo-abierto/index.html` suelto, el perro se carga del archivo `modelos/` y el jugador queda como muñeco de cajas.
+Además hay **12 huesos escondidos** por el valle, con contador arriba a la derecha.
 
-**Siguiente:** nuevas zonas y más misiones.
+### Controles del mundo abierto
+
+| Acción | Teclado y mouse | Celular |
+|---|---|---|
+| Moverse | WASD o flechas | Palanca (lado izquierdo) |
+| Correr | Shift | Botón » |
+| Saltar | Espacio | Botón ⤒ |
+| Mirar alrededor | Clic en la imagen y mover el mouse (Esc lo suelta) | Arrastrar el dedo en el lado derecho |
+| Acercar o alejar la cámara | Rueda del mouse | Dos dedos |
+| Usar o recoger | E | Botón ✋ (aparece cuando hay algo cerca) |
+| Mapa | M | Botón 🗺️ |
+| Mochila | I o Tab | Botón 🎒 |
+| Silenciar | Botón 🔊 | Botón 🔊 |
+
+### El valle
+
+- **Terreno** de unos 1,9 km de lado, con 5 sectores unidos por un camino de tierra: **pradera inicial** (la casa), **el bosque**, **zona rural** (granja), **la colina** (mirador, 41 m) y **zona de búsqueda** (campamento). Lo rodea un anillo de montañas con nieve en las cumbres. Al entrar a cada sector aparece su nombre.
+- **Suelo** con texturas reales de Poly Haven: pasto, hojas en el bosque, campos arados, camino, roca en lo empinado y nieve.
+- **Vegetación:** unas 16.900 plantas y rocas (2.000 árboles, 265 rocas, 400 arbustos y 14.000 matas de pasto), repartidas según la zona. Cerca se ven con detalle y lejos pasan a siluetas simples, así el valle se ve lleno hasta las montañas.
+- **Construcciones:** la casa con la casita del perro, el granero rojo con galpón, fardos y bebedero, cercas en los campos y el corral, el mirador con catalejo, el campamento (carpa, fogón y tronco) y carteles en los cruces.
+- **Colisiones** con árboles, rocas, paredes y cercas. Lo bajo, como las cercas, se puede saltar. No se pueden trepar pendientes de más de unos 47° ni salir del valle.
+
+### Personajes
+
+- **El niño:** el mismo modelo del juego, con animaciones de correr (más lento al caminar), quieto, salto, caída y aterrizaje. Camina a 4,2 m/s, corre a 8,5 m/s y salta 1,1 m.
+- **El perro (Shiba Inu):** perdido, olfatea, mira y come. Después de encontrarlo camina o galopa detrás tuyo y se sienta a mirarte cuando parás. Si queda muy lejos, aparece atrás tuyo.
+- **Cámara** en tercera persona, suave: vuelve sola detrás del jugador al caminar y se acerca si una loma lo tapa.
+
+### Clima, viento y sonido
+
+- **Clima que cambia solo:** sol (unos 2,5 min) → nublado → lluvia → tormenta → lluvia → nublado. Con nubes se apaga el sol y las sombras se suavizan. Con lluvia el suelo se moja (más oscuro, con brillo y charcos en el camino) y se seca despacio, y la niebla se cierra. En tormenta hay relámpagos y, unos segundos después, el trueno. El ícono del tiempo (☀️ ⛅ 🌧️ ⛈️) aparece junto a la brújula.
+- **Viento:** el pasto, las flores y las copas de los árboles se mueven en ráfagas, más fuerte con mal tiempo.
+- **Sonido** sintetizado, sin archivos: viento, lluvia, pájaros cuando hay sol (más en el bosque), pasos distintos en pasto, tierra, charcos y madera, aterrizaje, truenos, ladridos, sonidos al juntar huesos y objetos y una melodía al final. Empieza con el primer clic o tecla.
+
+### Mapa, mochila y guardado
+
+- **Mapa** dibujado del terreno real, con sectores, camino, objetivo ⭐, huesos que faltan, el perro y tu posición. Abajo tiene el botón **"Empezar de nuevo"**.
+- **Mochila** con lo que encontraste (plato, collar, pelota) y los huesos.
+- **Guardado automático** cada 5 segundos y en cada logro: al volver seguís donde estabas.
+
+### Calidad y rendimiento
+
+- Calidad **alta** en PC y **media** en celular. Si los fps bajan, el juego baja solo la nitidez, después acerca el detalle de la vegetación y por último achica las sombras.
+- **Carga rápida:** mientras está la pantalla de carga no se dibuja nada, así los modelos se leen sin competir con el dibujado. En la prueba pasó de ~18 s a ~1,3 s.
+- Sombras solo cerca del jugador y materiales preparados de antemano, para que no haya tirones.
+- Medido en la prueba: alta ≈ 1,3 millones de triángulos y 390 dibujos por imagen, media ≈ 0,8 M y 270, baja ≈ 0,75 M y 240.
+
+### Opciones en la dirección (para probar)
+
+| Opción | Qué hace |
+|---|---|
+| `?calidad=alta`, `media` o `baja` | Fija la calidad |
+| `?clima=despejado`, `nublado`, `lluvia` o `tormenta` | Fija el tiempo |
+| `?nuevo` | Empieza la misión de cero, sin el guardado |
+| `?x=…&z=…&rumbo=…` | Empieza en otra posición del valle |
+| `?perro=sigue` | El perro ya te sigue desde el principio |
+
+Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si el mundo se abre así, suelto, el niño aparece como un muñeco de cajas: el modelo del niño se toma del juego principal, así que se ve completo cuando entrás con "Jugar ▶".
+
+### Módulos (`mundo-abierto/js/`)
+
+| Archivo | Qué hace |
+|---|---|
+| `calidad-grafica.js` | Calidades y ajuste automático por fps |
+| `clima.js` | Ciclo del tiempo, lluvia, suelo mojado, viento y relámpagos |
+| `recursos.js` | Carga los modelos 3D desde el juego principal o desde `modelos/` |
+| `mundo-abierto.js` | Mapa del valle, terreno, alturas, suelo y colisiones |
+| `streaming-mundo.js` | Carga y descarga por trozos alrededor del jugador |
+| `entorno-3d.js` | Cielo, sol, luz HDRI, niebla y vegetación |
+| `construcciones.js` | Casa, granja, cercas, mirador, campamento y carteles |
+| `controles.js` | Teclado, mouse, palanca y botones táctiles |
+| `jugador-3d.js` | Movimiento, física y animaciones del niño |
+| `perro-3d.js` | El perro: perdido, feliz y compañero |
+| `camara-3d.js` | Cámara en tercera persona |
+| `misiones.js` | Misión, huellas, huesos, mochila, mapa y guardado |
+| `sonido.js` | Ambiente y efectos de sonido |
+| `main.js` | Arranque, pantalla de carga, interfaz y bucle principal |
 
 ## 8. Gráficos de los niveles: los 12 pasos
 
@@ -175,18 +266,44 @@ Están en el archivo `graficos.js`, que se carga encima del juego sin cambiar la
 
 ```
 huellas-perdidas/
-├── index.html        Juego completo (incluye el modelo 3D del personaje)
-├── graficos.js       Los 12 pasos gráficos
-├── huellas.html      Versión en un solo archivo (sin la carrera)
-├── carrera/          Mundo extra "Cañón del desierto"
+├── index.html              Juego completo: menú, niveles clásicos y los modelos 3D
+├── graficos.js             Los 12 pasos gráficos de los niveles clásicos
+├── HUELLAS-PERDIDAS.md     Este documento
+├── mundo-abierto/          Juego principal: Valle del Despertar
 │   ├── index.html
-│   └── js/           main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
-├── modelos/          Animación y texturas del personaje
-├── captura.mjs       Script de capturas para pruebas
-└── prueba.mjs        Prueba de abrir y cerrar la carrera desde el menú
+│   └── js/                 Los 14 módulos de la sección 7b
+├── carrera/                Mundo extra "Cañón del desierto"
+│   ├── index.html
+│   └── js/                 main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
+├── modelos/                Personaje, perro, naturaleza, hueso y estrella
+├── texturas-polyhaven/     Texturas del suelo y luz del cielo (HDRI)
+├── codigo-por-version/     Bloques de código de versiones anteriores
+└── herramientas/           Conversor de modelos
 ```
 
-## 10. Pendiente
+## 10. Historial de versiones recientes
 
-- Probar el juego en un celular real para confirmar los 50 imágenes por segundo. Las pruebas se hicieron en un navegador sin tarjeta gráfica, que no sirve para medir eso.
-- El botón de guardar foto no descarga nada dentro del visor de Claude. Funcionaría con el permiso de descargas del visor.
+| Versión | Qué agregó |
+|---|---|
+| v54 | Juego base con los 10 niveles clásicos |
+| v55 | Cañón del desierto y los 12 pasos gráficos |
+| v56 | Mundo abierto, pasos 1 a 3: terreno, movimiento libre y cámara |
+| Pasos 4 a 9 | Vegetación, construcciones, niño y perro, misión, huesos, mapa, mochila, guardado, controles de celular y rendimiento |
+| Clima y sonido | Clima que cambia, lluvia, viento en las plantas y sonido |
+| Carga rápida | De ~18 s a ~1,3 s en la prueba |
+| Menú nuevo | "Jugar ▶" abre el mundo abierto; los niveles clásicos van aparte |
+
+## 11. Pendiente
+
+**Sin probar todavía:**
+- Los fps reales en una PC y en un celular. Las pruebas se hicieron en un navegador sin placa de video, que no sirve para medir eso.
+- El tacto en un teléfono de verdad (se probó con un celular simulado).
+- El sonido con parlantes de verdad (se comprobó que funciona sin errores, pero no se escuchó).
+
+**Ideas para seguir:**
+- Nuevas zonas del valle y más misiones después de encontrar al perro.
+- Más cosas para hacer con el perro (que busque huesos, jugar con la pelota).
+- Ciclo de día y noche.
+
+**Otros:**
+- El botón de guardar foto de los niveles clásicos no descarga nada dentro del visor de Claude. Funcionaría con el permiso de descargas del visor.
