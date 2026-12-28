@@ -53,7 +53,7 @@
     function luzDeCielo(dt) {
       if ((tRevisar -= dt) <= 0) {
         tRevisar = 2; lista = []; const vistos = new Set();
-        escena.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.envMapIntensity !== undefined && !vistos.has(m)) { vistos.add(m); if (!base.has(m)) base.set(m, m.envMapIntensity); lista.push(m); } });
+        escena.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.envMapIntensity !== undefined && !vistos.has(m)) { vistos.add(m); if (!base.has(m)) base.set(m, (m.envMapIntensity === 1 && m.roughness >= 0.6 && m.metalness < 0.5) ? 0.45 : m.envMapIntensity); /* lo mate que quedó con el reflejo por defecto (1) se veía blanco al sol */ lista.push(m); } });
         ultimo = -1;
       }
       const f = 0.24 + 0.76 * dn.dia;

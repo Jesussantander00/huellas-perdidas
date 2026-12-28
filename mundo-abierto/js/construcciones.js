@@ -175,7 +175,7 @@
     {
       const g = new THREE.Group();
       const carpa = new THREE.CylinderGeometry(0, 1.9, 1.9, 4, 1); carpa.rotateY(Math.PI / 4); carpa.scale(1.25, 1, 0.8);
-      const mc = new THREE.Mesh(carpa, new THREE.MeshStandardMaterial({ color: 0x4f6b3c, roughness: 0.95, side: THREE.DoubleSide }));
+      const mc = new THREE.Mesh(carpa, new THREE.MeshStandardMaterial({ color: 0x3a4d2c, roughness: 1, envMapIntensity: 0.25, side: THREE.DoubleSide }));
       mc.position.set(0, 0.95, 0); mc.rotation.z = 0.08; mc.castShadow = mc.receiveShadow = true; g.add(mc);
       // fogata apagada: piedras en ronda y leña
       const piedra = new THREE.DodecahedronGeometry(0.22, 0), mp = new THREE.MeshStandardMaterial({ color: 0x6d6a66, roughness: 1 });

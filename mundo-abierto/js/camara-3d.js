@@ -9,7 +9,7 @@
   const HP = window.HP = window.HP || {};
   HP.crearCamara = function (camara, jugador) {
     const M = HP.mundo;
-    let yaw = jugador.rumbo + Math.PI, pitch = 0.3, dist = 5.5, distReal = 5.5, quieto = 0;
+    let yaw = jugador.rumbo + Math.PI, pitch = 0.3, dist = 5.5, distReal = 5.5, quieto = 0, pitchExtra = 0;
     const foco = jugador.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
     const deseada = new THREE.Vector3(), tmp = new THREE.Vector3();
     const SENS = 0.0032;
@@ -44,14 +44,22 @@
       foco.z += (tmp.z - foco.z) * (1 - Math.exp(-14 * dt));
       foco.y += (tmp.y - foco.y) * (1 - Math.exp(-7 * dt));
 
-      // si el terreno se interpone, acercar la cámara
-      let lim = dist;
-      const dirX = Math.sin(yaw) * Math.cos(pitch), dirY = Math.sin(pitch), dirZ = Math.cos(yaw) * Math.cos(pitch);
-      for (let i = 1; i <= 10; i++) {
-        const t = dist * i / 10;
-        const px = foco.x + dirX * t, py = foco.y + dirY * t, pz = foco.z + dirZ * t;
-        if (M.alturaEn(px, pz) + 0.35 > py) { lim = Math.max(1.2, t - dist / 10); break; }
-      }
+      // si el terreno se interpone (una loma atrás), primero se eleva la cámara;
+      // solo si ni así se ve, se acerca
+      const libreHasta = (p) => {
+        const dx = Math.sin(yaw) * Math.cos(p), dy = Math.sin(p), dz = Math.cos(yaw) * Math.cos(p);
+        for (let i = 1; i <= 10; i++) {
+          const t = dist * i / 10;
+          if (M.alturaEn(foco.x + dx * t, foco.z + dz * t) + 0.35 > foco.y + dy * t) return Math.max(1.2, t - dist / 10);
+        }
+        return dist;
+      };
+      let extraObj = 0, lim = libreHasta(pitch);
+      for (let k = 1; k <= 6 && lim < dist * 0.85; k++) { const l2 = libreHasta(Math.min(1.25, pitch + k * 0.1)); if (l2 > lim) { lim = l2; extraObj = Math.min(1.25, pitch + k * 0.1) - pitch; } }
+      pitchExtra += (extraObj - pitchExtra) * (1 - Math.exp(-(extraObj > pitchExtra ? 8 : 2) * dt));
+      const pf = pitch + pitchExtra;
+      if (pitchExtra > 0.01) lim = Math.min(dist, Math.max(lim, libreHasta(pf)));
+      const dirX = Math.sin(yaw) * Math.cos(pf), dirY = Math.sin(pf), dirZ = Math.cos(yaw) * Math.cos(pf);
       // acercarse rápido, alejarse despacio (no rebota)
       distReal += (lim - distReal) * (1 - Math.exp(-(lim < distReal ? 20 : 3) * dt));
 
