@@ -111,6 +111,26 @@
         if (a.nubes < 0.55 && a.lluvia < 0.1 && !mudo) ef.pajaro();
       }
     };
+    // motor: dos osciladores (zumbido + aspereza) que suben con las vueltas; 0 = apagado
+    let motorN = null;
+    ef.motor = function (vueltas, encendido, gas) {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime;
+      if (!motorN) {
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square';
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 2;
+        const g = ctx.createGain(); g.gain.value = 0; const g2 = ctx.createGain(); g2.gain.value = 0.35;
+        o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master); o1.start(); o2.start();
+        motorN = { o1, o2, f, g };
+      }
+      const fr = 38 + vueltas * 95;
+      motorN.o1.frequency.setTargetAtTime(fr, t, 0.08); motorN.o2.frequency.setTargetAtTime(fr * 0.5, t, 0.08);
+      motorN.f.frequency.setTargetAtTime(300 + vueltas * 900 + (gas ? 500 : 0), t, 0.1);
+      motorN.g.gain.setTargetAtTime(encendido && !mudo ? 0.05 + vueltas * 0.05 + (gas ? 0.025 : 0) : 0, t, encendido ? 0.15 : 0.4);
+    };
+    // golpe al chocar y portazo al subir o bajar
+    ef.golpe = function (fuerza) { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.3, 180, 'lowpass', 0.35 * fuerza); tono(t, 0.2, 90, 45, 0.2 * fuerza); };
+    ef.puerta = function () { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.12, 600, 'bandpass', 0.18, 2); tono(t, 0.08, 160, 90, 0.08); };
     return ef;
   };
 })();

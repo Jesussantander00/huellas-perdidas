@@ -57,7 +57,18 @@
     perro.encontrar = function () { if (perro.estado === 'perdido') { perro.estado = 'feliz'; tEstado = 0; } };
 
     const tmp = new THREE.Vector3();
+    // arriba de un vehículo: va sentado en su lugar (sigue mirando hacia adelante)
+    perro.montado = false;
+    perro.montar = function (padre, asiento) {
+      perro.montado = true; padre.add(grupo);
+      grupo.position.copy(asiento); grupo.rotation.set(0, Math.PI, 0); poner('Idle', 0.2);
+    };
+    perro.bajar = function (x, z) {
+      perro.montado = false; escena.add(grupo);
+      pos.set(x, M.alturaEn(x, z), z); grupo.position.copy(pos); perro.rapidez = 0;
+    };
     perro.actualizar = function (dt, jugador) {
+      if (perro.montado) { grupo.getWorldPosition(pos); if (mixer) mixer.update(dt); return; }
       tEstado += dt;
       let objX = pos.x, objZ = pos.z, vMax = 0;
       const dJ = Math.hypot(jugador.pos.x - pos.x, jugador.pos.z - pos.z);

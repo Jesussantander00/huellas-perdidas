@@ -109,7 +109,19 @@
     const vel = new THREE.Vector3();
     let vy = 0, enSuelo = true, rumbo = inicio.rumbo || Math.PI, fase = 0, coyote = 0;
 
+    // ---- arriba de un vehículo: el cuerpo va en el asiento y la física la hace el vehículo ----
+    let montado = null;
+    function montar(padre, asiento, verCuerpo) {
+      montado = padre; padre.add(cuerpo.g);
+      cuerpo.g.position.copy(asiento); cuerpo.g.rotation.set(0, Math.PI, 0); cuerpo.g.visible = verCuerpo;
+      vel.set(0, 0, 0); vy = 0;
+    }
+    function desmontar(x, z, r) {
+      montado = null; escena.add(cuerpo.g); cuerpo.g.visible = true; cuerpo.g.rotation.set(0, r, 0);
+      pos.set(x, M.alturaEn(x, z), z); vel.set(0, 0, 0); vy = 0; enSuelo = true; rumbo = r;
+    }
     function actualizar(dt, E, yawCamara) {
+      if (montado) { if (cuerpo.nino) animarNino(cuerpo.nino, dt, 0, true, 0, false, false); return; }
       // dirección deseada relativa a la cámara
       const s = Math.sin(yawCamara), c = Math.cos(yawCamara);
       const dx = E.mx * c + E.mz * s, dz = -E.mx * s + E.mz * c;
@@ -180,6 +192,6 @@
       cuerpo.cola.rotation.x = 0.2 + rapidez * 0.06 + Math.sin(fase * 2) * 0.1;
       cuerpo.g.position.y += enSuelo ? Math.abs(Math.cos(fase)) * 0.05 * amp : 0;
     }
-    return { pos, vel, actualizar, get enSuelo() { return enSuelo; }, get rumbo() { return rumbo; }, objeto: cuerpo.g };
+    return { pos, vel, actualizar, montar, desmontar, fijarRumbo(r) { rumbo = r; }, get montado() { return !!montado; }, get enSuelo() { return enSuelo; }, get rumbo() { return rumbo; }, objeto: cuerpo.g };
   };
 })();

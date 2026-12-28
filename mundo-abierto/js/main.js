@@ -60,6 +60,7 @@
   const perro = HP.crearPerro(escena, { x: -149, z: -86, rumbo: 2.2 });
   if (params.get('perro') === 'sigue') perro.estado = 'sigue';
   const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
+  const vehiculos = HP.vehiculos = HP.crearVehiculos(escena, jugador, perro, camaraTP);
 
   // ---- clima y sonido ----
   const clima = HP.crearClima(escena, entorno, renderizador, Q);
@@ -77,9 +78,9 @@
     return m[0] > 0.35 || m[1] > 0.3 ? 'tierra' : 'pasto';
   }
   function sonidos(dt) {
-    // pasos según lo recorrido; al correr suenan más fuerte
+    // pasos según lo recorrido; al correr suenan más fuerte (manejando suena el motor, no los pasos)
     const v = Math.hypot(jugador.vel.x, jugador.vel.z);
-    if (jugador.enSuelo && v > 0.8) {
+    if (jugador.enSuelo && v > 0.8 && !vehiculos.conduciendo) {
       distPaso += v * dt;
       if (distPaso > (v > 6 ? 1.25 : 0.75)) { distPaso = 0; sonido.paso(superficie(), v > 6 ? 1.3 : 1); }
     }
@@ -144,6 +145,7 @@
     jugador.actualizar(dt, E, camaraTP.yaw);
     perro.actualizar(dt, jugador);
     misiones.actualizar(dt, ahora / 1000);
+    vehiculos.actualizar(dt, E);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
     clima.actualizar(dt, ahora / 1000, camara.position);
@@ -166,5 +168,5 @@
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos };
 })();

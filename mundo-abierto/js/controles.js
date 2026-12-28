@@ -93,6 +93,7 @@
       E.mz = (t('KeyS') || t('ArrowDown') ? 1 : 0) - (t('KeyW') || t('ArrowUp') ? 1 : 0);
       const l = Math.hypot(E.mx, E.mz); if (l > 1) { E.mx /= l; E.mz /= l; }
       E.correr = t('ShiftLeft') || t('ShiftRight');
+      E.frenoMano = t('Space');
     } else E.correr = !!E.correrTactil;
     return E;
   };

@@ -172,6 +172,9 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 | Mapa | M | Botón 🗺️ |
 | Mochila | I o Tab | Botón 🎒 |
 | Silenciar | Botón 🔊 | Botón 🔊 |
+| Subir o bajar de un vehículo | E (cerca de la puerta) | Botón ✋ |
+| Manejar | W/S acelerar, frenar y marcha atrás · A/D doblar | Palanca |
+| Freno de mano | Espacio | Botón ⤒ |
 
 ### El valle
 
@@ -198,6 +201,15 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 - **Clima que cambia solo:** sol (unos 2,5 min) → nublado → lluvia → tormenta → lluvia → nublado. Con nubes se apaga el sol y las sombras se suavizan. Con lluvia el suelo se moja (más oscuro, con brillo y charcos en el camino) y se seca despacio, y la niebla se cierra. En tormenta hay relámpagos y, unos segundos después, el trueno. El ícono del tiempo (☀️ ⛅ 🌧️ ⛈️) aparece junto a la brújula.
 - **Viento:** el pasto, las flores y las copas de los árboles se mueven en ráfagas, más fuerte con mal tiempo.
 - **Sonido** sintetizado, sin archivos: viento, lluvia, pájaros cuando hay sol (más en el bosque), pasos distintos en pasto, tierra, charcos y madera, aterrizaje, truenos, ladridos, sonidos al juntar huesos y objetos y una melodía al final. Empieza con el primer clic o tecla.
+
+### Vehículos
+
+- **La camioneta** está estacionada en la granja, junto al camino. Es azul, con cabina cerrada y caja de carga atrás. El perro viaja en la caja. Llega a unos 94 km/h.
+- **El buggy** es el coche de la carrera, abierto y con jaula. Está a la entrada del desierto, al bajar del paso, y llega a unos 119 km/h. El niño se ve al volante y el perro va al lado.
+- **Manejo:** acelera, frena, va marcha atrás y tiene freno de mano. Sube y baja lomas, y la pendiente lo ayuda o lo frena. Fuera del camino va más lento (la camioneta más que el buggy) y en las crestas de los médanos puede saltar. Choca con árboles, rocas, casas, cercas y el otro vehículo, y no sube paredes muy empinadas.
+- **El perro se sube solo** si te está siguiendo y está a menos de 30 m. Al bajar, baja con vos.
+- Para bajar hay que ir a menos de 15 km/h. Manejando, la cámara va más lejos y más alta y se pone sola detrás del vehículo. Abajo a la derecha se ve la velocidad y suena el motor.
+- En el mapa aparecen los vehículos 🛻 y se guarda dónde los dejaste.
 
 ### Mapa, mochila y guardado
 
@@ -240,6 +252,7 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `construcciones.js` | Casa, granja, cercas, mirador, campamento y carteles |
 | `controles.js` | Teclado, mouse, palanca y botones táctiles |
 | `jugador-3d.js` | Movimiento, física y animaciones del niño |
+| `vehiculos.js` | La camioneta y el buggy: modelos, manejo, subir y bajar |
 | `perro-3d.js` | El perro: perdido, feliz y compañero |
 | `camara-3d.js` | Cámara en tercera persona |
 | `misiones.js` | Misión, huellas, huesos, mochila, mapa y guardado |
@@ -261,7 +274,7 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 |---|---|---|
 | 1. Base unificada | El mundo carga sus modelos solo, guardado general, sistema de regiones y mapa de regiones | ✅ Hecha |
 | 2. Mapa continuo | Terreno por baldosas, Paso de la Montaña, carretera y región del Cañón del desierto | ✅ Hecha |
-| 3. Vehículos | Subir y bajar, manejar por todo el mapa, choques, cámara de manejo y el perro de acompañante | Pendiente |
+| 3. Vehículos | Subir y bajar, manejar por todo el mapa, choques, cámara de manejo y el perro de acompañante | ✅ Hecha |
 | 4. Historia completa | Secuestro, viaje al cañón, persecución y rescate | Pendiente |
 | 5. Mundo vivo | Día y noche, personajes, animales, misiones secundarias y niveles clásicos como desafíos | Pendiente |
 | 6. Pulido | Efectos de `graficos.js`, agua y rendimiento en PC y celular reales | Pendiente |
@@ -278,6 +291,12 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - **Cañón del desierto:** arena, roca con vetas, mesetas, paredes del cañón, cactus, rocas y árboles secos. El borde del desierto es irregular y se mezcla con las montañas.
 - **Límite del mundo:** ya no es un círculo alrededor del valle. Se puede andar por el valle, la carretera (con sus banquinas) y el desierto. Si chocás con el borde, te deslizás a lo largo.
 - **Mapa del mundo** con niebla sobre lo no descubierto, y las tres regiones se pueden descubrir.
+
+**Etapa 3, lo que cambió:**
+- **Vehículos** (`vehiculos.js`): el coche de la carrera usaba otra versión de three.js, así que se rehízo con las mismas formas (carrocería de una pieza con pasos de rueda, neumáticos, llantas con rayos, paragolpes cromados, jaula y fuego en los escapes). Con esas piezas se armó también la camioneta de la granja.
+- **Manejo de arcade** pasado de la carrera y adaptado al terreno: las cuatro ruedas siguen el suelo, la carrocería se inclina y puede saltar. En la prueba, un piloto automático recorrió la carretera entera, de la granja al final del cañón, en 39 s sin chocar.
+- **Subir y bajar** con E o ✋, con el niño y el perro en sus asientos. Cámara de manejo, velocímetro y sonido del motor, golpes y puertas.
+- Probado también en un celular simulado: subir con ✋, manejar con la palanca y bajar.
 
 ## 8. Gráficos de los niveles: los 12 pasos
 
@@ -313,7 +332,7 @@ huellas-perdidas/
 ├── HUELLAS-PERDIDAS.md     Este documento
 ├── mundo-abierto/          Juego principal: Valle del Despertar
 │   ├── index.html
-│   └── js/                 Los 17 módulos de la sección 7b
+│   └── js/                 Los 18 módulos de la sección 7b
 ├── carrera/                Mundo extra "Cañón del desierto"
 │   ├── index.html
 │   └── js/                 main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
@@ -336,6 +355,7 @@ huellas-perdidas/
 | Menú nuevo | "Jugar ▶" abre el mundo abierto; los niveles clásicos van aparte |
 | Etapa 1 del mundo unificado | El mundo carga sus modelos solo, guardado general y regiones |
 | Etapa 2 del mundo unificado | Terreno por baldosas, carretera, Paso de la Montaña, Cañón del desierto y mapa del mundo |
+| Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 
 ## 11. Pendiente
 
@@ -344,7 +364,7 @@ huellas-perdidas/
 - El tacto en un teléfono de verdad (se probó con un celular simulado).
 - El sonido con parlantes de verdad (se comprobó que funciona sin errores, pero no se escuchó).
 
-**Ideas para seguir:** (además de las etapas 3 a 6 de la sección 7c)
+**Ideas para seguir:** (además de las etapas 4 a 6 de la sección 7c)
 - Más cosas para hacer con el perro (que busque huesos, jugar con la pelota).
 
 **Otros:**

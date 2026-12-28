@@ -116,13 +116,20 @@
       const p = PASOS[estado.paso];
       if (p && p.tipo === 'usar') { p.al(); avanzar(); }
     }
+    // E / ✋: manejando, baja del vehículo; si no, primero la misión y después subir a un vehículo
+    function accion() {
+      const V = HP.vehiculos;
+      if (V && V.conduciendo) return V.usar();
+      if (cercaDe) return usar();
+      if (V) V.usar();
+    }
     addEventListener('keydown', (e) => {
-      if (e.code === 'KeyE') usar();
+      if (e.code === 'KeyE') accion();
       if (e.code === 'KeyM') alternar('panel-mapa');
       if (e.code === 'KeyI' || e.code === 'Tab') { alternar('panel-inv'); e.preventDefault(); }
       if (e.code === 'Escape') { $('panel-mapa').hidden = $('panel-inv').hidden = true; }
     });
-    $('b-accion').addEventListener('click', usar);
+    $('b-accion').addEventListener('click', accion);
     $('b-mapa').addEventListener('click', () => alternar('panel-mapa'));
     $('b-inv').addEventListener('click', () => alternar('panel-inv'));
     for (const b of document.querySelectorAll('.cerrar-panel')) b.addEventListener('click', () => { b.closest('.panel').hidden = true; });
@@ -242,6 +249,7 @@
       for (const hu of huesos) if (hu.h.visible) { const [u, v] = aMapa(hu.x, hu.z, W); x.fillStyle = '#f4ecd8'; x.beginPath(); x.arc(u, v, 2.5, 0, 7); x.fill(); }
       const p = PASOS[estado.paso];
       if (p.donde) { const [u, v] = aMapa(p.donde.x, p.donde.z, W); x.font = '20px system-ui'; x.fillText('⭐', u, v + 7); }
+      if (HP.vehiculos) for (const ve of HP.vehiculos.lista) if (ve !== HP.vehiculos.conduciendo) { const [u, v] = aMapa(ve.x, ve.z, W); x.font = '16px system-ui'; x.fillText(ve.tipo === 'buggy' ? '🏎️' : '🛻', u, v + 6); }
       if (estado.perro || perro.estado !== 'perdido') { const [u, v] = aMapa(perro.pos.x, perro.pos.z, W); x.font = '16px system-ui'; x.fillText('🐕', u, v + 6); }
       const [u, v] = aMapa(jugador.pos.x, jugador.pos.z, W);
       x.save(); x.translate(u, v); x.rotate(-jugador.rumbo + Math.PI); x.fillStyle = '#ff4a3d'; x.strokeStyle = '#fff'; x.lineWidth = 2;

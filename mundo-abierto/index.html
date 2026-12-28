@@ -29,6 +29,9 @@
   #cont-huesos { top: 18px; right: 110px; font-size: 14px; }
   #aviso { bottom: 120px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 22px; background: rgba(255, 211, 107, .9); color: #2a2010; text-shadow: none; font-weight: 600; }
   #aviso[hidden] { display: none; }
+  #velocimetro { bottom: 28px; right: 28px; padding: 8px 14px; border-radius: 14px; background: rgba(20,24,30,.6); font: 700 22px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  #velocimetro[hidden] { display: none; }
+  body.tactil #velocimetro { bottom: auto; top: 64px; right: 16px; font-size: 18px; }
   #mensaje { top: 92px; left: 50%; transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 19px; line-height: 1.4; padding: 12px 20px; border-radius: 14px; background: rgba(20, 28, 20, .55); opacity: 0; transition: opacity .6s; }
   #mensaje.visible { opacity: 1; }
   .b-hud { position: fixed; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(20, 28, 20, .5); color: #fff; font-size: 21px; cursor: pointer; }
@@ -79,12 +82,13 @@
 <div id="objetivo" class="hud"><span id="flecha">▲</span><span id="texto-objetivo"></span><em></em></div>
 <div id="cont-huesos" class="hud"></div>
 <div id="aviso" class="hud" hidden></div>
+<div id="velocimetro" class="hud" hidden></div>
 <div id="mensaje" class="hud"></div>
 <button id="b-mapa" class="b-hud" aria-label="Mapa (M)" title="Mapa (M)">🗺️</button>
 <button id="b-sonido" class="b-hud" aria-label="Sonido">🔊</button>
 <button id="b-inv" class="b-hud" aria-label="Mochila (I)" title="Mochila (I)">🎒</button>
 <button id="b-accion" class="b-hud" aria-label="Usar (E)" hidden>✋</button>
-<div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
+<div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro · 🛻 vehículos · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
 <div id="panel-inv" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Mochila</h2><ul id="lista-inv"></ul><p>🦴 Huesos: <b id="inv-huesos"></b></p></div>
 <div id="final" class="panel" hidden><h2>¡Lo encontraste! 🐕</h2><p>Tu perro estaba en el campamento abandonado. Ahora te va a acompañar por todo el valle.</p><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small>Primera misión completada. La siguiente zona llega pronto.</small></p><button id="b-seguir">Seguir explorando</button></div>
 
@@ -111,6 +115,7 @@
 <script src="js/controles.js"></script>
 <script src="js/jugador-3d.js"></script>
 <script src="js/perro-3d.js"></script>
+<script src="js/vehiculos.js"></script>
 <script src="js/camara-3d.js"></script>
 <script src="js/misiones.js"></script>
 <script src="js/sonido.js"></script>

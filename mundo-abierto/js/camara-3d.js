@@ -13,7 +13,7 @@
     const foco = jugador.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
     const deseada = new THREE.Vector3(), tmp = new THREE.Vector3();
     const SENS = 0.0032;
-    let guia = null;
+    let guia = null, obj = jugador, distPie = dist;
 
     function actualizar(dt, E) {
       // giro guiado (por ejemplo, al mirar por el catalejo)
@@ -29,17 +29,17 @@
         pitch = Math.min(1.25, Math.max(-0.35, pitch));
         E.camDx = E.camDy = 0; quieto = 0;
       } else quieto += dt;
-      if (E.zoom) { dist = Math.min(14, Math.max(2.8, dist + E.zoom * 0.8)); E.zoom = 0; }
+      if (E.zoom) { dist = Math.min(obj === jugador ? 14 : 20, Math.max(2.8, dist + E.zoom * 0.8)); E.zoom = 0; }
 
       // vuelta automática detrás del jugador al caminar, si hace rato no se toca
-      const rapidez = Math.hypot(jugador.vel.x, jugador.vel.z);
-      if (quieto > 1.6 && rapidez > 1.5) {
-        let d = (jugador.rumbo + Math.PI) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        yaw += d * (1 - Math.exp(-1.2 * dt)) * Math.min(1, rapidez / 4);
+      const rapidez = Math.hypot(obj.vel.x, obj.vel.z), auto = obj !== jugador;
+      if (quieto > (auto ? 0.7 : 1.6) && rapidez > 1.5) {
+        let d = (obj.rumbo + Math.PI) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        yaw += d * (1 - Math.exp(-(auto ? 2.6 : 1.2) * dt)) * Math.min(1, rapidez / 4);
       }
 
       // el foco sigue al jugador con suavidad (más rápido en vertical al aterrizar)
-      tmp.set(jugador.pos.x, jugador.pos.y + 1.3, jugador.pos.z);
+      tmp.set(obj.pos.x, obj.pos.y + (obj.alto || 1.3), obj.pos.z);
       foco.x += (tmp.x - foco.x) * (1 - Math.exp(-14 * dt));
       foco.z += (tmp.z - foco.z) * (1 - Math.exp(-14 * dt));
       foco.y += (tmp.y - foco.y) * (1 - Math.exp(-7 * dt));
@@ -61,6 +61,11 @@
       camara.position.copy(deseada);
       camara.lookAt(foco);
     }
-    return { actualizar, mirarHacia(y, seg) { guia = { yaw: y, t: seg }; }, get yaw() { return yaw; } };
+    // seguir otro objetivo (un vehículo: más lejos y más alto); null = volver al jugador
+    function seguir(o) {
+      if (o) { if (obj === jugador) distPie = dist; obj = o; dist = o.dist || dist; pitch = Math.max(pitch, 0.22); }
+      else { obj = jugador; dist = distPie; }
+    }
+    return { actualizar, seguir, get objetivo() { return obj; }, mirarHacia(y, seg) { guia = { yaw: y, t: seg }; }, get yaw() { return yaw; } };
   };
 })();
