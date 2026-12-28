@@ -32,6 +32,15 @@
   const jugador = HP.crearJugador(escena, inicio);
   // vegetación y rocas: se cargan aparte (el valle ya se puede recorrer mientras tanto)
   const streaming = HP.crearStreaming();
+  // mientras carga no se dibuja nada (la pantalla de carga lo tapa): si se dibujara,
+  // el navegador repartiría su tiempo entre dibujar y leer los modelos, y tardaría mucho más
+  let cargando = true;
+  const terminarCarga = () => {
+    if (!cargando) return; cargando = false;
+    const c = document.getElementById('carga'); if (!c) return;
+    c.classList.add('oculta'); setTimeout(() => c.remove(), 900);
+  };
+  setTimeout(terminarCarga, 15000); // por las dudas: nunca más de 15 s de pantalla de carga
   HP.crearVegetacion(escena, streaming, Q)
     .then((r) => {
       console.info('[vegetacion] ' + r.cantidad + ' plantas y rocas ' + JSON.stringify(r.porCapa));
@@ -42,7 +51,7 @@
       vis.forEach((o) => { o.visible = false; }); streaming.actualizar(0, jugador.pos, true);
     })
     .catch((e) => console.warn('[vegetacion] no se pudo cargar', e))
-    .finally(() => { const c = document.getElementById('carga'); c.classList.add('oculta'); setTimeout(() => c.remove(), 900); });
+    .finally(terminarCarga);
   const camaraTP = HP.crearCamara(camara, jugador);
   // el perro empieza perdido en el campamento de la zona de búsqueda
   const perro = HP.crearPerro(escena, { x: -149, z: -86, rumbo: 2.2 });
@@ -123,6 +132,7 @@
   function cuadro(ahora) {
     requestAnimationFrame(cuadro);
     const dt = Math.min(0.05, (ahora - anterior) / 1000); anterior = ahora;
+    if (cargando) return;
     const E = HP.leerEntrada();
     jugador.actualizar(dt, E, camaraTP.yaw);
     perro.actualizar(dt, jugador);
