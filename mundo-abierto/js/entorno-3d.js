@@ -1,7 +1,7 @@
 // ============================================================
 // Mundo abierto · entorno: cielo, sol, luz de ambiente y niebla
 // ============================================================
-// (La vegetación, las rocas y las construcciones se suman acá en los pasos 4 y 5.)
+// y la vegetación: árboles, arbustos, pasto, flores y rocas (paso 4).
 (function () {
   const HP = window.HP = window.HP || {};
 
@@ -43,6 +43,160 @@
     m.frustumCulled = false; m.renderOrder = -1;
     return m;
   }
+
+
+  // ============================================================
+  // Vegetación y rocas (Stylized Nature MegaKit de Quaternius, CC0)
+  // ============================================================
+  // Se reparten con reglas por zona (bosque espeso, arboledas, pinos al pie de
+  // las montañas, pradera abierta, árboles secos en la zona de búsqueda) y nunca
+  // sobre el camino, los cultivos ni los lugares para construir. Todo se dibuja
+  // con instancias (una llamada por tipo y trozo) y con LOD: lejos, siluetas.
+  function azar(semilla) { let a = semilla >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  // reglas: qué tipos, cuántos por celda de 4x4 m, tamaño
+  const ARBOLES_HOJA = ['CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5'];
+  const PINOS = ['Pine_1', 'Pine_4', 'Pine_5'];
+  const PASTOS = ['Grass_Wispy_Short', 'Grass_Wispy_Short', 'Grass_Common_Tall', 'Clover_1', 'Plant_7_Big'];
+  const FLORES = ['Flower_3_Group', 'Flower_4_Group'];
+
+  function repartir(M) {
+    const r = azar(20261228), lista = [];
+    const B = M.SECTORES[1], BUS = M.SECTORES[4], C = M.COLINA;
+    const elegir = (arr) => arr[Math.floor(r() * arr.length)];
+    const poner = (tipo, x, z, esc, capa, col) => lista.push({ tipo, x, z, y: M.alturaEn(x, z), giro: r() * Math.PI * 2, esc, capa, col });
+    const PASO = 4;
+    for (let x = M.CENTRO.x - 340; x < M.CENTRO.x + 340; x += PASO) for (let z = M.CENTRO.z - 340; z < M.CENTRO.z + 340; z += PASO) {
+      const px = x + r() * PASO, pz = z + r() * PASO;
+      const rr = Math.hypot(px - M.CENTRO.x, pz - M.CENTRO.z);
+      if (rr > 345) continue;
+      const h = M.alturaEn(px, pz), n = M.normalEn(px, pz);
+      if (n.y < 0.8 || h > 95) continue;          // ni en lo empinado ni en las cumbres
+      if (!M.libre(px, pz, 2.5)) continue;
+      const ruido = HP.fbm(px * 0.02, pz * 0.02, 2);
+      const dB = Math.hypot(px - B.x, pz - B.z) + ruido * 18;
+      const bosque = 1 - HP.suave(B.r * 0.55, B.r * 1.05, dB);
+      const arboleda = HP.suave(0.18, 0.34, ruido) * HP.suave(40, 70, Math.hypot(px - 0, pz - 50)) * HP.suave(40, 60, Math.hypot(px - 88, pz - 158));
+      const pie = HP.suave(195, 225, rr);          // pie de las montañas
+      const dBus = Math.hypot(px - BUS.x, pz - BUS.z);
+      const busqueda = 1 - HP.suave(BUS.r * 0.6, BUS.r * 1.1, dBus);
+      const dC = Math.hypot(px - C.x, pz - C.z);
+      const u = r();
+      // árboles
+      const pArbol = 0.3 * bosque + 0.13 * arboleda + 0.16 * pie + 0.006;
+      if (u < pArbol) {
+        if (busqueda > 0.4 && r() < 0.5) poner(r() < 0.5 ? 'DeadTree_3' : 'DeadTree_4', px, pz, 0.55 + r() * 0.3, 'arbol', 0.6);
+        else if (pie > 0.5 || (bosque > 0.3 && r() < 0.35)) poner(elegir(PINOS), px, pz, 1.0 + r() * 0.6, 'arbol', 0.45);
+        else if (r() < 0.03) poner('TwistedTree_1', px, pz, 0.8 + r() * 0.3, 'arbol', 0.7);
+        else poner(elegir(ARBOLES_HOJA), px, pz, 0.9 + r() * 0.5, 'arbol', 0.45);
+        continue;
+      }
+      // rocas: más en la colina, al pie de las montañas y en la búsqueda
+      const pRoca = 0.004 + 0.02 * (1 - HP.suave(30, 75, dC)) + 0.02 * pie + 0.015 * busqueda;
+      if (u < pArbol + pRoca) { const g = r() < 0.12; poner(elegir(['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3']), px, pz, g ? 2.2 + r() * 2 : 0.5 + r() * 0.9, 'roca', g ? 1.5 : 0.9); continue; }
+      if (rr > 250) continue; // lo chico solo dentro del valle
+      // arbustos y helechos (más en el bosque y su borde)
+      const pArbusto = 0.03 + 0.1 * bosque * (1 - bosque * 0.5) + 0.04 * arboleda;
+      if (u < pArbol + pRoca + pArbusto) { poner(bosque > 0.4 && r() < 0.5 ? 'Fern_1' : (r() < 0.15 ? 'Bush_Common_Flowers' : 'Bush_Common'), px, pz, bosque > 0.4 ? 0.3 + r() * 0.25 : 0.5 + r() * 0.4, 'arbusto', 0); continue; }
+      // pasto, tréboles y flores (pradera llena de flores, bosque con hongos)
+      for (let k = 0; k < 2; k++) {
+        const qx = px + (r() - 0.5) * PASO, qz = pz + (r() - 0.5) * PASO, v = r();
+        if (bosque > 0.5) { if (v < 0.25) poner(v < 0.05 ? 'Mushroom_Common' : 'Fern_1', qx, qz, 0.25 + r() * 0.25, 'pasto', 0); continue; }
+        if (v < 0.75) poner(elegir(PASTOS), qx, qz, 0.35 + r() * 0.35, 'pasto', 0);
+        else if (v < 0.72 + 0.08 * (1 - HP.suave(20, 80, Math.hypot(qx, qz - 45)))) poner(elegir(FLORES), qx, qz, 0.22 + r() * 0.15, 'pasto', 0);
+      }
+    }
+    return lista;
+  }
+
+  HP.crearVegetacion = async function (escena, streaming, calidad) {
+    const M = HP.mundo;
+    const gltf = await HP.cargarGLB('NATURALEZA_GLB', '../modelos/naturaleza.glb');
+    // plantillas: cada modelo → sus partes (geometría + material + matriz local) y su caja
+    const plantillas = {};
+    gltf.scene.updateMatrixWorld(true);
+    let hojaVerde = null;
+    gltf.scene.traverse((o) => { if (o.isMesh && /^Leaves_NormalTree/.test(o.material.name)) hojaVerde = o.material.map; });
+    for (const nodo of gltf.scene.children) {
+      const partes = [], caja = new THREE.Box3().setFromObject(nodo);
+      const inv = new THREE.Matrix4().copy(nodo.matrixWorld).invert();
+      nodo.traverse((o) => {
+        if (!o.isMesh) return;
+        const m = o.material;
+        m.metalness = 0; m.envMapIntensity = 0.6;
+        // el árbol retorcido y el arbusto traen hojas rojas: en el valle son verdes de verano
+        if (/Leaves_TwistedTree/.test(m.name) && hojaVerde) m.map = hojaVerde;
+        if (/Leaves|Grass|Flowers|Leaf/i.test(m.name) || m.transparent) {
+          m.transparent = false; m.alphaTest = 0.35; m.side = THREE.DoubleSide; m.depthWrite = true;
+        }
+        partes.push({ geo: o.geometry, mat: m, local: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld) });
+      });
+      // los modelos no siempre tienen la base en y = 0: se apoya en el piso
+      const pl = { partes, base: caja.min.y, ancho: Math.max(caja.max.x - caja.min.x, caja.max.z - caja.min.z), alto: caja.max.y - caja.min.y };
+      // se registra con todos los nombres del modelo (el archivo trae nombres en varios niveles)
+      nodo.traverse((o) => { if (o.name) plantillas[o.name] = pl; });
+    }
+    const lista = repartir(M).filter((p) => plantillas[p.tipo]);
+
+    // colisiones: troncos y rocas
+    for (const p of lista) {
+      if (p.capa === 'arbol') M.colisiones.circulo(p.x, p.z, p.col * Math.min(1.6, p.esc));
+      else if (p.capa === 'roca' && p.esc > 0.7) M.colisiones.circulo(p.x, p.z, 1.25 * p.esc);
+    }
+
+    const radios = { arbol: calidad.radioArboles, roca: calidad.radioArboles, arbusto: calidad.radioPasto * 1.5, pasto: calidad.radioPasto };
+    const tams = { arbol: 64, roca: 96, arbusto: 48, pasto: 32 };
+    const sombras = { arbol: 45, roca: 30, arbusto: 15, pasto: 0 };
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+    const matriz = (p) => { e.set(0, p.giro, 0); q.setFromEuler(e); s.setScalar(p.esc); v.set(p.x, p.y - plantillas[p.tipo].base * p.esc - 0.05, p.z); return m4.compose(v, q, s); };
+
+    // impostores (siluetas lejanas de los árboles): copa + tronco, una llamada cada uno
+    const arboles = lista.filter((p) => p.capa === 'arbol');
+    const copaHoja = new THREE.IcosahedronGeometry(0.5, 0); copaHoja.translate(0, 0.62, 0);
+    const copaPino = new THREE.ConeGeometry(0.5, 0.8, 7); copaPino.translate(0, 0.58, 0);
+    const tronco = new THREE.CylinderGeometry(0.06, 0.09, 0.4, 5); tronco.translate(0, 0.2, 0);
+    const imp = {
+      hoja: new THREE.InstancedMesh(copaHoja, new THREE.MeshStandardMaterial({ color: 0x2e4a22, roughness: 1, envMapIntensity: 0.15 }), arboles.length),
+      pino: new THREE.InstancedMesh(copaPino, new THREE.MeshStandardMaterial({ color: 0x1d3321, roughness: 1, envMapIntensity: 0.15 }), arboles.length),
+      tronco: new THREE.InstancedMesh(tronco, new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), arboles.length),
+    };
+    for (const k in imp) { imp[k].frustumCulled = false; imp[k].receiveShadow = false; escena.add(imp[k]); }
+    const cero = new THREE.Matrix4().makeScale(0, 0, 0);
+    function rehacerImpostores(trozos) {
+      const tam = tams.arbol;
+      for (let i = 0; i < arboles.length; i++) {
+        const p = arboles[i], t = trozos.get(Math.floor(p.x / tam) + ',' + Math.floor(p.z / tam));
+        if (t && t.cerca) { imp.hoja.setMatrixAt(i, cero); imp.pino.setMatrixAt(i, cero); imp.tronco.setMatrixAt(i, cero); continue; }
+        const P = plantillas[p.tipo], an = P.ancho * p.esc * 0.8, al = P.alto * p.esc;
+        e.set(0, p.giro, 0); q.setFromEuler(e); v.set(p.x, p.y - 0.1, p.z); s.set(an, al, an);
+        m4.compose(v, q, s);
+        const esPino = /Pine/.test(p.tipo), seco = /Dead/.test(p.tipo);
+        imp.hoja.setMatrixAt(i, esPino || seco ? cero : m4); imp.pino.setMatrixAt(i, esPino ? m4 : cero); imp.tronco.setMatrixAt(i, m4);
+      }
+      for (const k in imp) imp[k].instanceMatrix.needsUpdate = true;
+    }
+
+    // capas con detalle por trozos
+    for (const nombre of ['arbol', 'roca', 'arbusto', 'pasto']) {
+      const capa = streaming.agregar(HP.crearCapa(escena, { tam: tams[nombre], radio: radios[nombre], sombra: Math.min(sombras[nombre], radios[nombre]), alCambiar: nombre === 'arbol' ? rehacerImpostores : null }));
+      const porTrozo = new Map();
+      for (const p of lista) if (p.capa === nombre) {
+        const k = Math.floor(p.x / capa.tam) + ',' + Math.floor(p.z / capa.tam);
+        if (!porTrozo.has(k)) porTrozo.set(k, new Map());
+        const t = porTrozo.get(k); if (!t.has(p.tipo)) t.set(p.tipo, []); t.get(p.tipo).push(p);
+      }
+      for (const [k, tipos] of porTrozo) {
+        const [i, j] = k.split(',').map(Number);
+        for (const [tipo, items] of tipos) for (const parte of plantillas[tipo].partes) {
+          const im = new THREE.InstancedMesh(parte.geo, parte.mat, items.length);
+          items.forEach((p, n) => { im.setMatrixAt(n, new THREE.Matrix4().multiplyMatrices(matriz(p), parte.local)); });
+          im.receiveShadow = nombre !== 'pasto';
+          capa.agregar(i, j, im);
+        }
+      }
+    }
+    return { cantidad: lista.length, porCapa: lista.reduce((a, p) => (a[p.capa] = (a[p.capa] || 0) + 1, a), {}), plantillas };
+  };
 
   HP.crearEntorno = function (escena, renderizador, calidad) {
     escena.fog = new THREE.FogExp2(HORIZONTE.getHex(), calidad.niebla);

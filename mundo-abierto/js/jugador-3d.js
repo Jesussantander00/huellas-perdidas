@@ -67,6 +67,12 @@
       const rx = nx - M.CENTRO.x, rz = nz - M.CENTRO.z, r = Math.hypot(rx, rz);
       if (r > M.LIMITE) { nx = M.CENTRO.x + rx / r * M.LIMITE; nz = M.CENTRO.z + rz / r * M.LIMITE; }
       pos.x = nx; pos.z = nz;
+      // árboles, rocas, casas y cercas
+      if (M.colisiones.resolver(pos, 0.35, pos.y)) {
+        // si chocó, la velocidad que iba contra el obstáculo se pierde (no "empuja" para siempre)
+        const dx = pos.x - (nx), dz = pos.z - (nz), l = Math.hypot(dx, dz);
+        if (l > 1e-4) { const ux = dx / l, uz = dz / l, c = vel.x * ux + vel.z * uz; if (c < 0) { vel.x -= ux * c; vel.z -= uz * c; } }
+      }
 
       // vertical: salto y gravedad
       const suelo = M.alturaEn(pos.x, pos.z);

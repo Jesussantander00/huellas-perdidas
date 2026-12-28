@@ -29,6 +29,11 @@
   if (params.get('x')) { inicio.x = +params.get('x'); inicio.z = +params.get('z') || 0; }
   if (params.get('rumbo')) inicio.rumbo = +params.get('rumbo');
   const jugador = HP.crearJugador(escena, inicio);
+  // vegetación y rocas: se cargan aparte (el valle ya se puede recorrer mientras tanto)
+  const streaming = HP.crearStreaming();
+  HP.crearVegetacion(escena, streaming, Q)
+    .then((r) => { console.info('[vegetacion] ' + r.cantidad + ' plantas y rocas ' + JSON.stringify(r.porCapa)); streaming.actualizar(0, jugador.pos, true); })
+    .catch((e) => console.warn('[vegetacion] no se pudo cargar', e));
   const camaraTP = HP.crearCamara(camara, jugador);
 
   // ---- HUD: nombre del sector al entrar ----
@@ -75,6 +80,7 @@
     jugador.actualizar(dt, E, camaraTP.yaw);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
+    streaming.actualizar(dt, jugador.pos);
     renderizador.render(escena, camara);
     HP.gobernarCalidad(ahora, renderizador, entorno.sol);
 
@@ -91,5 +97,5 @@
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming };
 })();

@@ -202,7 +202,7 @@
       return t;
     };
     const mapaTex = new THREE.CanvasTexture(lienzo);
-    mapaTex.minFilter = THREE.LinearFilter; mapaTex.generateMipmaps = false;
+    mapaTex.minFilter = THREE.LinearFilter; mapaTex.generateMipmaps = false; mapaTex.flipY = false; // filas del lienzo = +Z, igual que leerMapa
     const U = {
       tPasto: { value: tex('leafy_grass_diff.jpg') },
       tBosque: { value: tex('forest_ground_04_diff.jpg') },
@@ -273,5 +273,61 @@
     return m;
   }
 
-  HP.mundo = { CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo };
+  // ---------- colisiones (árboles, rocas, casas, cercas) ----------
+  // Grilla de 16 m: cada obstáculo se anota en las celdas que toca y el
+  // jugador solo revisa las 9 celdas que tiene alrededor.
+  const CELDA = 16, celdas = new Map();
+  const clave = (i, j) => i * 100003 + j;
+  function anotar(o, x0, z0, x1, z1) {
+    for (let i = Math.floor(x0 / CELDA); i <= Math.floor(x1 / CELDA); i++)
+      for (let j = Math.floor(z0 / CELDA); j <= Math.floor(z1 / CELDA); j++) {
+        const k = clave(i, j); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(o);
+      }
+  }
+  const colisiones = {
+    circulo(x, z, r, alto = 99) { anotar({ c: true, x, z, r, alto }, x - r, z - r, x + r, z + r); },
+    // caja girada: ancho en X local, fondo en Z local, giro en Y; alto = hasta dónde tapa
+    caja(x, z, ancho, fondo, giro = 0, alto = 99) {
+      const hw = ancho / 2, hd = fondo / 2, ext = Math.hypot(hw, hd);
+      anotar({ c: false, x, z, hw, hd, cs: Math.cos(giro), sn: Math.sin(giro), alto }, x - ext, z - ext, x + ext, z + ext);
+    },
+    // empuja p (Vector3) fuera de los obstáculos; devuelve true si chocó
+    resolver(p, radio, pies) {
+      const i0 = Math.floor(p.x / CELDA), j0 = Math.floor(p.z / CELDA); let choco = false;
+      for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
+        const lista = celdas.get(clave(i, j)); if (!lista) continue;
+        for (const o of lista) {
+          if (pies != null && pies > alturaEn(o.x, o.z) + o.alto) continue; // por encima (saltando una cerca)
+          if (o.c) {
+            const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + radio;
+            if (d < m && d > 1e-4) { p.x = o.x + dx / d * m; p.z = o.z + dz / d * m; choco = true; }
+          } else {
+            const dx = p.x - o.x, dz = p.z - o.z;
+            const lx = dx * o.cs - dz * o.sn, lz = dx * o.sn + dz * o.cs; // a coordenadas de la caja
+            const cx = Math.max(-o.hw, Math.min(o.hw, lx)), cz = Math.max(-o.hd, Math.min(o.hd, lz));
+            let ex = lx - cx, ez = lz - cz, d = Math.hypot(ex, ez);
+            if (d >= radio) continue;
+            let nx, nz;
+            if (d > 1e-4) { nx = lx + ex / d * (radio - d); nz = lz + ez / d * (radio - d); }
+            else { // adentro: sale por el lado más cercano
+              const px = o.hw - Math.abs(lx), pz = o.hd - Math.abs(lz);
+              if (px < pz) { nx = Math.sign(lx || 1) * (o.hw + radio); nz = lz; } else { nx = lx; nz = Math.sign(lz || 1) * (o.hd + radio); }
+            }
+            p.x = o.x + nx * o.cs + nz * o.sn; p.z = o.z - nx * o.sn + nz * o.cs; choco = true;
+          }
+        }
+      }
+      return choco;
+    },
+  };
+  // ¿se puede poner algo en (x, z)? (fuera del camino, cultivos, lugares aplanados y lo muy empinado)
+  function libre(x, z, margen = 2) {
+    for (const [ox, oz] of [[0, 0], [margen, 0], [-margen, 0], [0, margen], [0, -margen]]) {
+      const m = leerMapa(x + ox, z + oz);
+      if (m[0] > 0.03 || m[1] > 0.03 || m[2] > 0.03) return false;
+    }
+    return true;
+  }
+
+  HP.mundo = { colisiones, libre, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo };
 })();
