@@ -181,7 +181,7 @@
         if (gas) a += v.acel * gas * (1 - Math.max(v.v, 0) / v.vmax) + 2 * gas;
         if (freno) a -= v.v > 0.5 ? 30 * freno : 7 * freno;
         if (mano) a -= Math.sign(v.v) * Math.min(Math.abs(v.v) / dt, 26);
-        a -= v.v * (0.04 + (enCamino ? 0 : v.fueraCamino)) + Math.sign(v.v) * 1.2;
+        a -= v.v * (0.04 + (enCamino ? 0 : v.fueraCamino) + Math.min(0.9, (M.agua ? M.agua(v.x, v.z) : 0) * 0.8)) + Math.sign(v.v) * 1.2; // el agua frena mucho
         a -= 9.8 * Math.sin(v.pitch) * 0.9;                         // la pendiente ayuda o frena
       }
       v.v = Math.max(-v.atras, Math.min(v.vmax, v.v + a * dt));

@@ -126,7 +126,8 @@
       const s = Math.sin(yawCamara), c = Math.cos(yawCamara);
       const dx = E.mx * c + E.mz * s, dz = -E.mx * s + E.mz * c;
       const fuerza = Math.min(1, Math.hypot(E.mx, E.mz));
-      const vMax = (E.correr ? CORRER : CAMINAR) * fuerza;
+      const prof = M.agua ? M.agua(pos.x, pos.z) : 0;           // en el agua se camina más lento
+      const vMax = (E.correr ? CORRER : CAMINAR) * fuerza * (prof > 0.2 ? Math.max(0.4, 1 - prof * 0.5) : 1);
       const l = Math.hypot(dx, dz) || 1;
       const objX = dx / l * vMax, objZ = dz / l * vMax;
       const k = 1 - Math.exp(-(enSuelo ? ACEL : ACEL * 0.3) * dt); // en el aire se controla menos

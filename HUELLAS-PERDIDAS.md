@@ -225,6 +225,12 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 - Con E o ✋ el nivel se abre **encima del mundo**. El mundo queda en pausa (también el sonido). Al llegar a la meta aparece «¡Desafío superado!» y a los 3 s volvés al **mismo lugar** donde estabas. Con «← Volver al mundo» arriba, o con «Volver al inicio» del menú de pausa, salís sin terminarlo.
 - Los desafíos superados se guardan con la partida. Funcionan dentro del juego completo («Jugar ▶»). Si el mundo se abre suelto, la piedra avisa que hay que abrirlo desde el juego.
 
+### Agua, brillo y color
+
+- **Laguna de la pradera**, al este de la casa: agua con olas que se mueven con el viento, reflejo del cielo (casi espejo mirando de costado, transparente mirando hacia abajo), brillo del sol o de la luna, color según la profundidad, espuma en la orilla y gotas cuando llueve. Tiene unos 75 cm de fondo: se puede entrar caminando (más lento) o con un vehículo (frena mucho). Al moverte adentro se abren anillos y suena el chapoteo. En el mapa se ve en azul.
+- **Brillo y color** (posprocesado, inspirado en los pasos de `graficos.js`): lo muy claro (el sol, su reflejo en el agua, los faros, las luciérnagas) tiene un halo suave; colores un poco más vivos, sombras apenas frías y luces apenas cálidas, y una viñeta suave. Con antialias de 4 muestras (alta) o FXAA (media).
+- **Ajustes ⚙️:** calidad (automática, alta, media o baja), brillo y color (automático, sí o no) y mostrar los fps. Abajo dice qué está activo y qué bajó el juego solo. La calidad se aplica al recargar el mundo; lo demás, al instante.
+
 ### Clima, viento y sonido
 
 - **Clima que cambia solo:** sol (unos 2,5 min) → nublado → lluvia → tormenta → lluvia → nublado. Con nubes se apaga el sol y las sombras se suavizan. Con lluvia el suelo se moja (más oscuro, con brillo y charcos en el camino) y se seca despacio, y la niebla se cierra. En tormenta hay relámpagos y, unos segundos después, el trueno. El ícono del tiempo (☀️ ⛅ 🌧️ ⛈️) aparece junto a la brújula.
@@ -249,7 +255,9 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 
 ### Calidad y rendimiento
 
-- Calidad **alta** en PC y **media** en celular. Si los fps bajan, el juego baja solo la nitidez, después acerca el detalle de la vegetación y por último achica las sombras.
+- Calidad **alta** en PC y **media** en celular. El brillo y color arranca prendido en PC y apagado en celular (se prende en ⚙️).
+- **Si los fps bajan de 50 (30 en celular)**, el juego baja solo, un escalón cada 3 s y en este orden: primero el brillo y color (antialias ×4 → FXAA → apagado), después la nitidez, el detalle de la vegetación y las sombras. Lo que bajó se ve en ⚙️ y en la consola.
+- **Lo que cuesta cada parte** (medido en la prueba, sin contar la placa de video): toda la lógica del mundo usa unos 0,75 ms por imagen; lo más caro es el niño (0,37 ms) y el mundo vivo (0,17 ms). Las baldosas nuevas de terreno tardan 2 a 4 ms, una por imagen. Bajar la luz del cielo de noche revisa los materiales cada 2 s (0,4 ms).
 - **Carga rápida:** mientras está la pantalla de carga no se dibuja nada, así los modelos se leen sin competir con el dibujado. En la prueba pasó de ~18 s a ~1,3 s.
 - Sombras solo cerca del jugador y materiales preparados de antemano, para que no haya tirones.
 - Medido en la prueba: alta ≈ 1,3 millones de triángulos y 390 dibujos por imagen, media ≈ 0,8 M y 270, baja ≈ 0,75 M y 240.
@@ -264,6 +272,7 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 | `?x=…&z=…&rumbo=…` | Empieza en otra posición (por ejemplo `x=330&z=-176` es el paso y `x=640&z=-243` el cañón) |
 | `?perro=sigue` | El perro ya te sigue desde el principio |
 | `?hora=21` | Fija la hora del día (de 0 a 24) |
+| `?post=0`, `1` o `2` | Brillo y color: apagado, FXAA + brillo, o antialias ×4 + brillo |
 
 Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si el mundo se abre así, suelto, carga el niño y el perro desde la carpeta `modelos/`.
 
@@ -286,6 +295,8 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `jugador-3d.js` | Movimiento, física y animaciones del niño |
 | `vehiculos.js` | La camioneta y el buggy: modelos, manejo, subir y bajar |
 | `mundo-vivo.js` | Don Ramón, gallinas, jabalíes, pájaros, luciérnagas, misiones secundarias y desafíos |
+| `agua.js` | Superficie de la laguna, anillos y chapoteo |
+| `posprocesado.js` | Brillo, corrección de color, viñeta y antialias |
 | `perro-3d.js` | El perro: perdido, feliz y compañero |
 | `camara-3d.js` | Cámara en tercera persona |
 | `misiones.js` | Misión, huellas, huesos, mochila, mapa y guardado |
@@ -310,7 +321,7 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 | 3. Vehículos | Subir y bajar, manejar por todo el mapa, choques, cámara de manejo y el perro de acompañante | ✅ Hecha |
 | 4. Historia completa | Secuestro, viaje al cañón, persecución y rescate | ✅ Hecha |
 | 5. Mundo vivo | Día y noche, personajes, animales, misiones secundarias y niveles clásicos como desafíos | ✅ Hecha |
-| 6. Pulido | Efectos de `graficos.js`, agua y rendimiento en PC y celular reales | Pendiente |
+| 6. Pulido | Efectos de `graficos.js`, agua y rendimiento en PC y celular reales | ✅ Hecha (falta medir en equipos reales) |
 
 **Etapa 1, lo que cambió:**
 - **El mundo carga sus modelos solo.** El niño, sus texturas y sus animaciones ahora también están como archivos en `modelos/` (`nino.glb`, `nino_textura_0.jpg`, `nino_textura_1.jpg` y `nino_animaciones.json`). Si el mundo se abre suelto (`mundo-abierto/index.html`), ya no aparece el muñeco de cajas.
@@ -344,7 +355,14 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - **Misiones secundarias:** las gallinas de Don Ramón y la carrera del cañón con aros y récord.
 - **Desafíos:** los 10 niveles clásicos se juegan desde piedras en el mundo y volvés al mismo lugar. El juego principal (`index.html`) ahora escucha el pedido del mundo, carga el nivel, y al llegar a la meta avisa al mundo en vez de pasar al nivel siguiente.
 - **Puntos para usar:** además del paso de la historia, ahora cualquier cosa del mundo puede tener su «E · …» (hablar, jugar un desafío, largar una carrera). El de la historia tiene prioridad.
-- **Pruebas:** la historia entera sigue pasando; Don Ramón, las seis gallinas, los huevos y la carrera se probaron con una partida automática; en el juego completo se abrió el desafío 1, se llegó a la meta, se volvió al mismo lugar con el desafío guardado, y «Volver al mundo» sale sin terminarlo.
+- **Pruebas (etapa 5):** la historia entera sigue pasando; Don Ramón, las seis gallinas, los huevos y la carrera se probaron con una partida automática; en el juego completo se abrió el desafío 1, se llegó a la meta, se volvió al mismo lugar con el desafío guardado, y «Volver al mundo» sale sin terminarlo.
+
+**Etapa 6, lo que cambió:**
+- **Agua** (`agua.js`): la Laguna de la pradera, con el terreno cavado en forma de cuenco. El nivel del agua se calcula solo, un poco por debajo del punto más bajo de la orilla, así nunca se derrama. Caminar y manejar adentro es más lento.
+- **Posprocesado** (`posprocesado.js`): la escena se dibuja en una textura y después pasa por el brillo (a 1/4 y 1/8 de la resolución), la corrección de color, la viñeta y el antialias. Tiene tres niveles y se apaga del todo si hace falta.
+- **Rendimiento:** el gobernador de calidad baja primero el posprocesado y guarda lo que fue cambiando. Panel de ajustes ⚙️ para elegir a mano. En celular el ⚙️ va arriba a la derecha, lejos de la palanca.
+- **Pruebas:** historia completa, misiones de Don Ramón y carrera, celular simulado y menú sin errores. Se simuló un equipo lento (20 fps) y el juego bajó en el orden esperado.
+- **Falta:** medir los fps en tu PC y en un celular de verdad. El navegador de prueba no tiene placa de video y dibuja a ~1 fps, así que no sirve para eso.
 
 ## 8. Gráficos de los niveles: los 12 pasos
 
@@ -380,7 +398,7 @@ huellas-perdidas/
 ├── HUELLAS-PERDIDAS.md     Este documento
 ├── mundo-abierto/          Juego principal: Valle del Despertar
 │   ├── index.html
-│   └── js/                 Los 20 módulos de la sección 7b
+│   └── js/                 Los 22 módulos de la sección 7b
 ├── carrera/                Mundo extra "Cañón del desierto"
 │   ├── index.html
 │   └── js/                 main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
@@ -406,6 +424,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Etapa 6 del mundo unificado | Laguna con agua, brillo y corrección de color, ajustes ⚙️ y gobernador de calidad que baja primero los efectos |
 
 ## 11. Pendiente
 
@@ -414,7 +433,7 @@ huellas-perdidas/
 - El tacto en un teléfono de verdad (se probó con un celular simulado).
 - El sonido con parlantes de verdad (se comprobó que funciona sin errores, pero no se escuchó).
 
-**Ideas para seguir:** (además de la etapa 6 de la sección 7c)
+**Ideas para seguir:**
 - Más cosas para hacer con el perro (que busque huesos, jugar con la pelota).
 
 **Otros:**

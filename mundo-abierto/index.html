@@ -35,7 +35,10 @@
   #mensaje { top: 92px; left: 50%; transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 19px; line-height: 1.4; padding: 12px 20px; border-radius: 14px; background: rgba(20, 28, 20, .55); opacity: 0; transition: opacity .6s; }
   #mensaje.visible { opacity: 1; }
   .b-hud { position: fixed; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(20, 28, 20, .5); color: #fff; font-size: 21px; cursor: pointer; }
-  #b-mapa { top: 60px; left: 12px; } #b-inv { top: 112px; left: 12px; } #b-sonido { top: 164px; left: 12px; font-size: 18px; }
+  .fila-aj { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; } .fila-aj b { min-width: 120px; }
+  .fila-aj button { margin: 2px; padding: 6px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+  .fila-aj button.activo { background: #ffd36b; color: #222; border-color: #ffd36b; font-weight: bold; } #aj-estado { font-size: 13px; opacity: .85; white-space: pre-line; }
+  #b-mapa { top: 60px; left: 12px; } #b-inv { top: 112px; left: 12px; } #b-sonido { top: 164px; left: 12px; font-size: 18px; } #b-ajustes { top: 216px; left: 12px; font-size: 18px; }
   #b-accion { right: 30px; bottom: 140px; width: 72px; height: 72px; font-size: 30px; background: rgba(255, 211, 107, .85); }
   #b-accion[hidden] { display: none; }
   .panel { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 20px; border-radius: 16px; background: rgba(18, 24, 18, .9); color: #fff; max-height: 90vh; overflow: auto; }
@@ -66,7 +69,7 @@
   #b-correr { right: 128px; bottom: 30px; }
   #b-correr.activo { background: rgba(240, 170, 40, .7); }
   /* celular: botones más grandes y cosas de teclado ocultas */
-  body.tactil #b-mapa, body.tactil #b-inv { width: 52px; height: 52px; } body.tactil #b-inv { top: 118px; } body.tactil #b-sonido { top: 176px; }
+  body.tactil #b-mapa, body.tactil #b-inv { width: 52px; height: 52px; } body.tactil #b-inv { top: 118px; } body.tactil #b-sonido { top: 176px; } body.tactil #b-ajustes { top: 44px; left: auto; right: 12px; width: 44px; height: 44px; }
   body.tactil #aviso { bottom: auto; top: 58%; }
   @media (max-height: 450px) { #b-accion { bottom: 130px; right: 34px; } #objetivo { top: 40px; font-size: 13px; } #cartel b { font-size: 28px; } #mensaje { font-size: 15px; top: 74px; } .panel { padding: 12px; } #lienzo-mapa { width: 70vmin; height: 70vmin; } }
   @media (max-width: 700px) { #cartel b { font-size: 32px; } #ayuda { font-size: 13px; white-space: normal; width: 80vw; text-align: center; bottom: 140px; } #coords { top: 60px; } }
@@ -87,9 +90,15 @@
 <button id="b-mapa" class="b-hud" aria-label="Mapa (M)" title="Mapa (M)">🗺️</button>
 <button id="b-sonido" class="b-hud" aria-label="Sonido">🔊</button>
 <button id="b-inv" class="b-hud" aria-label="Mochila (I)" title="Mochila (I)">🎒</button>
+<button id="b-ajustes" class="b-hud" aria-label="Ajustes" title="Ajustes">⚙️</button>
 <button id="b-accion" class="b-hud" aria-label="Usar (E)" hidden>✋</button>
 <div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro · 🛻 vehículos · 🏆 desafíos · 👨‍🌾 Don Ramón · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
 <div id="panel-inv" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Mochila</h2><ul id="lista-inv"></ul><p>🦴 Huesos: <b id="inv-huesos"></b></p></div>
+<div id="panel-ajustes" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Ajustes</h2>
+  <div class="fila-aj"><b>Calidad</b><span data-aj="calidad"><button data-v="auto">Automática</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="baja">Baja</button></span></div>
+  <div class="fila-aj"><b>Brillo y color</b><span data-aj="efectos"><button data-v="auto">Automático</button><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
+  <div class="fila-aj"><b>Mostrar fps</b><span data-aj="fps"><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
+  <p id="aj-estado"></p><p><small>La calidad se aplica al recargar el mundo (se guarda la partida antes). Si los fps bajan de 50 (30 en celular), el juego baja solo: primero el brillo y color, después la nitidez, la vegetación y las sombras.</small></p></div>
 <div id="final" class="panel" hidden><h2>¡Lo rescataste! 🐕</h2><p>Seguiste las pistas por el valle, cruzaste la montaña y alcanzaste al auto negro en el cañón. Tu perro está a salvo y ahora te acompaña a todos lados.</p><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small>Historia completada. Ya podés usar el buggy y recorrer todo el mundo libremente.</small></p><button id="b-seguir">Seguir explorando</button></div>
 
 <div id="tactil" hidden>
@@ -118,6 +127,8 @@
 <script src="js/perro-3d.js"></script>
 <script src="js/vehiculos.js"></script>
 <script src="js/mundo-vivo.js"></script>
+<script src="js/agua.js"></script>
+<script src="js/posprocesado.js"></script>
 <script src="js/camara-3d.js"></script>
 <script src="js/misiones.js"></script>
 <script src="js/sonido.js"></script>

@@ -62,6 +62,30 @@
   const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
   const vehiculos = HP.vehiculos = HP.crearVehiculos(escena, jugador, perro, camaraTP);
   const vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
+  const agua = HP.crearAgua(escena, entorno);
+
+  // ---- posprocesado (brillo, color, antialias) y ajustes ⚙️ ----
+  const post = HP.post = HP.crearPosprocesado(renderizador, escena, camara, Q.post);
+  HP.bajarEfectos = () => post.bajar();
+  (function ajustes() {
+    const AJ = HP.ajustes, panel = document.getElementById('panel-ajustes');
+    if (!AJ.calidad) AJ.calidad = 'auto'; if (!AJ.efectos) AJ.efectos = 'auto'; if (!AJ.fps) AJ.fps = 'si';
+    const fpsEl = document.getElementById('fps');
+    function pintar() {
+      for (const g of panel.querySelectorAll('[data-aj]')) for (const b of g.children) b.classList.toggle('activo', AJ[g.dataset.aj] === b.dataset.v);
+      fpsEl.style.display = AJ.fps === 'no' ? 'none' : '';
+      document.getElementById('aj-estado').textContent = 'Ahora: calidad ' + Q.nombre + ' · brillo y color: ' + post.nombre + ' · nitidez ' + renderizador.getPixelRatio().toFixed(2) +
+        (HP.cambiosCalidad.length ? '\nBajado solo: ' + HP.cambiosCalidad.join(' · ') : '');
+    }
+    for (const g of panel.querySelectorAll('[data-aj]')) for (const b of g.children) b.addEventListener('click', () => {
+      const k = g.dataset.aj, antes = AJ[k]; AJ[k] = b.dataset.v; HP.guardarAjustes();
+      if (k === 'efectos') post.poner(AJ.efectos === 'no' ? 0 : AJ.efectos === 'si' ? 2 : Q.post);
+      if (k === 'calidad' && antes !== AJ.calidad) { HP.guardado.guardar(); const u = new URL(location.href); u.searchParams.delete('calidad'); u.searchParams.delete('x'); u.searchParams.delete('z'); u.searchParams.delete('rumbo'); location.replace(u.href); return; }
+      pintar();
+    });
+    document.getElementById('b-ajustes').addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) { pintar(); if (document.pointerLockElement) document.exitPointerLock(); } });
+    pintar();
+  })();
 
   // ---- clima y sonido ----
   const diaNoche = HP.diaNoche = HP.crearDiaNoche(entorno, escena);
@@ -149,6 +173,7 @@
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
     vivo.actualizar(dt, ahora / 1000);
+    agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
     diaNoche.actualizar(dt);
@@ -156,7 +181,7 @@
     sonidos(dt);
     streaming.actualizar(dt, jugador.pos);
     terreno.actualizar(jugador.pos);
-    renderizador.render(escena, camara);
+    post.render();
     HP.gobernarCalidad(ahora, renderizador, entorno.sol, streaming);
 
     recorrido += Math.hypot(jugador.vel.x, jugador.vel.z) * dt;
@@ -172,5 +197,5 @@
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

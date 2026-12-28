@@ -141,6 +141,12 @@
   }
   let alturaRoad0 = 0; // altura natural en la salida de la granja (se calcula más abajo)
 
+  // ---------- lagos ----------
+  // Un lago en la pradera, entre la casa y el bosque. El agua es plana a una
+  // altura (nivel) que se calcula sola: un poco por debajo del punto más bajo
+  // de la orilla, así nunca se derrama. El fondo es un cuenco de prof metros.
+  const LAGOS = [{ id: 'pradera', nombre: 'Laguna de la pradera', x: 54, z: 38, r: 17, prof: 0.75, nivel: null }];
+
   // ---------- mapa de pintura (R = camino, G = cultivo, B = aplanado) ----------
   const MAPA = { mitad: 230, res: 1024 };
   const lienzo = document.createElement('canvas');
@@ -164,6 +170,9 @@
   for (const c of CULTIVOS) { const [u, v] = aPx(c.x - c.w / 2, c.z - c.h / 2); cx.fillStyle = '#00ff00'; cx.fillRect(u, v, c.w * mPx, c.h * mPx); }
   cx.filter = 'blur(6px)';
   for (const p of PLANOS) { const [u, v] = aPx(p.x, p.z); cx.fillStyle = '#0000ff'; cx.beginPath(); cx.arc(u, v, p.r * mPx, 0, Math.PI * 2); cx.fill(); }
+  // lagos: el fondo y una orilla de tierra de un par de metros (así no crecen árboles adentro)
+  cx.filter = 'blur(4px)';
+  for (const L of LAGOS) { const [u, v] = aPx(L.x, L.z); cx.fillStyle = 'rgba(255,0,0,0.85)'; cx.beginPath(); cx.arc(u, v, (L.r + 2.5) * mPx, 0, Math.PI * 2); cx.fill(); }
   cx.filter = 'none'; cx.globalCompositeOperation = 'source-over';
   const pix = cx.getImageData(0, 0, MAPA.res, MAPA.res).data;
 
@@ -228,7 +237,7 @@
   }
   // cuánto desierto hay en (x, z): 1 adentro, 0 en el valle
   const mascaraDesierto = (x, z) => 1 - suave(DESIERTO.r * 0.95, DESIERTO.r * 1.3, Math.hypot(x - DESIERTO.x, z - DESIERTO.z) + ruido(x * 0.006 + 5, z * 0.006) * 70 + ruido(x * 0.02, z * 0.02) * 15);
-  function alturaAnalitica(x, z) {
+  function alturaNatural(x, z) {
     const [cam, , plano] = leerMapa(x, z);
     const q = carretera(x, z);
     let base = alturaBase(x, z);
@@ -243,6 +252,34 @@
       h += (q.y - h) * w;
     }
     return h;
+  }
+  // el terreno con los lagos: cuenco de fondo y orilla que sube hasta el terreno natural
+  function nivelLago(L) {
+    if (L.nivel == null) {
+      let m = Infinity;
+      for (let k = 0; k < 48; k++) for (const f of [0.95, 1.15, 1.35, 1.5]) { const a = k / 48 * Math.PI * 2; m = Math.min(m, alturaNatural(L.x + Math.cos(a) * L.r * f, L.z + Math.sin(a) * L.r * f)); }
+      L.nivel = m - 0.25;
+    }
+    return L.nivel;
+  }
+  function alturaAnalitica(x, z) {
+    let h = alturaNatural(x, z);
+    for (const L of LAGOS) {
+      const d = Math.hypot(x - L.x, z - L.z);
+      if (d > L.r * 1.5) continue;
+      const nv = nivelLago(L), fondo = nv + 0.3 - (L.prof + 0.3) * Math.max(0, 1 - (d / L.r) * (d / L.r));
+      const k = suave(L.r * 0.95, L.r * 1.5, d);
+      h = fondo * (1 - k) + Math.max(h, nv + 0.3) * k;
+    }
+    return h;
+  }
+  // profundidad del agua en (x, z): 0 si no hay agua
+  function agua(x, z) {
+    for (const L of LAGOS) {
+      const dx = x - L.x, dz = z - L.z;
+      if (dx * dx + dz * dz < L.r * L.r) return Math.max(0, nivelLago(L) - alturaEn(x, z));
+    }
+    return 0;
   }
   alturaRoad0 = alturaBase(121, -100);
 
@@ -463,5 +500,5 @@
     return true;
   }
 
-  HP.mundo = { colisiones, libre, dentro, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, DESIERTO, CARRETERA, INICIO_CANON, carretera, mascaraDesierto, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo, MAPA2, lienzo2, ESP };
+  HP.mundo = { LAGOS, agua, nivelLago, colisiones, libre, dentro, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, DESIERTO, CARRETERA, INICIO_CANON, carretera, mascaraDesierto, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo, MAPA2, lienzo2, ESP };
 })();

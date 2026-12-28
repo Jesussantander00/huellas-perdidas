@@ -356,6 +356,8 @@
       }
       x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center';
       const etiquetas = vista === VISTAS.valle ? M.SECTORES : (HP.REGIONES || []).filter((r) => desc0.includes(r.id));
+      // lagos
+      for (const L of M.LAGOS || []) { const [u, v] = aMapa(L.x, L.z, W), [u2] = aMapa(L.x + L.r * 0.92, L.z, W); x.fillStyle = 'rgba(70,140,190,.9)'; x.beginPath(); x.arc(u, v, Math.max(2, u2 - u), 0, 7); x.fill(); }
       for (const s of etiquetas) { const [u, v] = aMapa(s.x, s.z, W); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(s.nombre, u + 1, v + 1); x.fillStyle = '#fff'; x.fillText(s.nombre, u, v); }
       // regiones sin descubrir: una flecha en el borde, hacia donde quedan
       const R = HP.REGIONES || [], desc = HP.guardado.datos.regiones.descubiertas;
