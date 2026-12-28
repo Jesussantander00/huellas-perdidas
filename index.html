@@ -8455,5 +8455,63 @@
     });
     window.__mundoCarrera = { abrir, cerrar };
   })();
+
+  // ============================================================
+  // MUNDO ABIERTO (prueba): VALLE DEL DESPERTAR
+  // ============================================================
+  // El nuevo rumbo del juego: exploración libre en 3D. Vive en la carpeta
+  // mundo-abierto/ y se abre dentro de un <iframe> encima del juego, como la
+  // carrera, así los 10 niveles clásicos no se tocan. Avisa con postMessage al salir.
+  (function mundoAbierto() {
+    const css = document.createElement('style');
+    css.textContent = `
+      #marco-mundo{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#c9dbe6;display:none}
+      #boton-mundo{margin-top:12px;background:linear-gradient(180deg,#6fcf7a,#2f9a4a);color:#fff;border:none;
+        font-size:17px;font-weight:bold;padding:12px 28px;border-radius:26px;cursor:pointer;box-shadow:0 4px 0 #1f6a32}
+      #fila-mundos{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+      #fila-mundos button{font-size:15px;padding:10px 20px}
+      #pantalla-inicio{overflow-y:auto;justify-content:safe center!important}`;
+    document.head.appendChild(css);
+    const marco = document.createElement('iframe');
+    marco.id = 'marco-mundo';
+    marco.title = 'Valle del Despertar';
+    marco.allow = 'fullscreen';
+    document.body.appendChild(marco);
+    const boton = document.createElement('button');
+    boton.id = 'boton-mundo';
+    boton.textContent = '🌄 Mundo abierto (prueba)';
+    // los dos mundos extra van en una fila, para que el menú entre en pantallas bajas
+    const carrera = document.getElementById('boton-carrera');
+    if (carrera) {
+      const fila = document.createElement('div'); fila.id = 'fila-mundos';
+      carrera.insertAdjacentElement('afterend', fila);
+      fila.append(carrera, boton);
+    } else {
+      const elegir = document.getElementById('boton-elegir-nivel');
+      if (elegir) elegir.insertAdjacentElement('afterend', boton);
+      else document.getElementById('pantalla-inicio').appendChild(boton);
+    }
+
+    let pausoAudio = false;
+    function abrir() {
+      marco.src = 'mundo-abierto/index.html';
+      marco.style.display = 'block';
+      marco.addEventListener('load', () => { try { marco.contentWindow.focus(); } catch (e) {} }, { once: true });
+      if (typeof contextoAudio !== 'undefined' && contextoAudio.state === 'running') { contextoAudio.suspend(); pausoAudio = true; }
+    }
+    function cerrar() {
+      marco.style.display = 'none';
+      marco.src = 'about:blank';
+      if (pausoAudio) { contextoAudio.resume(); pausoAudio = false; }
+      document.getElementById('pantalla-inicio').style.display = 'flex';
+      window.focus();
+    }
+    boton.addEventListener('click', abrir);
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (d && d.tipo === 'huellas-mundo' && d.evento === 'salir') cerrar();
+    });
+    window.__mundoAbierto = { abrir, cerrar };
+  })();
 </script>
 <script src="graficos.js"></script>

@@ -111,6 +111,24 @@ Se abre con el botón **"🏜️ Mundo extra: Cañón del desierto"** en la pant
 
 **Gráficos de la carrera:** arena con ruido procedural, rocas con relieve, autos con pintura, cromo y óxido, sombras suaves, charcos con reflejo, polvo volumétrico, fuego del escape con bloom y color ACES.
 
+## 7b. Mundo abierto (prueba): Valle del Despertar 🌄
+
+El nuevo rumbo del juego: una aventura 3D de mundo abierto, con realismo cinematográfico, para PC y celular. Se construye por sectores. Se abre desde el menú con **"🌄 Mundo abierto (prueba)"** y vive en `mundo-abierto/`, separado de los 10 niveles clásicos y de la carrera.
+
+**Hecho (pasos 1 a 3 del plan):**
+- Estructura nueva en módulos: `calidad-grafica.js`, `mundo-abierto.js` (mapa y terreno), `entorno-3d.js` (cielo, sol, luz HDRI y niebla), `controles.js`, `jugador-3d.js`, `camara-3d.js` y `main.js`.
+- Movimiento libre en X y Z relativo a la cámara: caminar (4,2 m/s), correr con Shift (8,5 m/s) y saltar (1,1 m). No se pueden trepar pendientes de más de ~47° ni salir del valle.
+- Cámara de tercera persona amortiguada: mouse (clic para bloquearlo, Esc lo suelta) o dedo, rueda para zoom, vuelve sola detrás del jugador y se acerca si una loma lo tapa.
+- Terreno de unos 1,9 km de lado, más denso cerca del valle: pradera, colina del mirador (41 m), anillo de montañas con nieve en las cumbres y un camino de tierra que une los 5 sectores (pradera → bosque → zona rural → colina → zona de búsqueda). También tiene campos arados y lugares ya aplanados para la casa, la granja, el mirador y el claro de búsqueda.
+- Suelo con texturas reales de Poly Haven mezcladas a dos escalas, más roca en lo empinado, suelo de hojas en el bosque y camino pintado.
+- Al entrar a cada sector aparece su nombre. Arriba se ven la brújula y las coordenadas.
+- Calidad alta (PC) o media (celular), o forzada con `?calidad=alta|media|baja`. Si los fps caen, baja sola la nitidez y después las sombras.
+- Controles táctiles: palanca, arrastrar para mirar, botones de saltar y correr.
+
+**Provisorio:** el personaje es un muñeco de cajas. En el paso 6 se cambia por el niño y el perro con sus animaciones.
+
+**Siguiente:** 4) vegetación, rocas y montañas con instancias y LOD; 5) casa, granja y cercas; 6) niño y perro; 7) misión de búsqueda y coleccionables; 8) pulir controles móviles; 9) optimizar y probar.
+
 ## 8. Gráficos de los niveles: los 12 pasos
 
 Están en el archivo `graficos.js`, que se carga encima del juego sin cambiar la cámara, los niveles ni los controles.

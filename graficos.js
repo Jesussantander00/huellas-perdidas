@@ -922,9 +922,11 @@
   let dentro = false;
   renderizador.render = function (s, c) {
     if (dentro || s !== escena || c !== camara || renderizador.getRenderTarget() !== null) return renderBase(s, c);
-    // con el mundo de la carrera abierto encima, el juego de fondo no se dibuja (queda tapado)
-    const marco = document.getElementById('marco-carrera');
-    if (marco && marco.style.display === 'block') return;
+    // con la carrera o el mundo abierto encima, el juego de fondo no se dibuja (queda tapado)
+    for (const id of ['marco-carrera', 'marco-mundo']) {
+      const marco = document.getElementById(id);
+      if (marco && marco.style.display === 'block') return;
+    }
     dentro = true;
     try {
       uniformesGlobales.uTiempoHP.value = performance.now() / 1000;
