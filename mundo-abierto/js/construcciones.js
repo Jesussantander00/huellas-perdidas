@@ -1,0 +1,212 @@
+// ============================================================
+// Mundo abierto · construcciones (paso 5)
+// ============================================================
+// Casa de la pradera con la casita del perro, granja con granero, galpón,
+// fardos y cercas, mirador en la cima de la colina, campamento abandonado en
+// la zona de búsqueda y carteles en el camino. Todo hecho con geometría simple
+// y las texturas de madera y cemento de Poly Haven; cada cosa tiene colisión.
+(function () {
+  const HP = window.HP = window.HP || {};
+
+  HP.crearConstrucciones = function (escena, renderizador) {
+    const M = HP.mundo, C = M.colisiones;
+    const carga = new THREE.TextureLoader();
+    const ruta = (n) => (window.TEX_VALLE && window.TEX_VALLE[n]) || '../texturas-polyhaven/juego/' + n;
+    // las copias (cada una con su repetición) reciben la imagen cuando termina de cargar
+    const copias = { tablas: [], cemento: [] };
+    const listo = (k) => (t) => { for (const c of copias[k]) { c.image = t.image; c.needsUpdate = true; } };
+    const base = {
+      tablas: carga.load(ruta('weathered_brown_planks_diff.jpg'), listo('tablas')),
+      cemento: carga.load(ruta('concrete_floor_02_diff.jpg'), listo('cemento')),
+    };
+    for (const t of Object.values(base)) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; }
+    // material con la textura repetida según el tamaño (rx, ry repeticiones)
+    const cache = new Map();
+    function mat(tex, color, rx = 1, ry = 1, rough = 0.9) {
+      const k = [tex, color, rx, ry].join('|');
+      if (cache.has(k)) return cache.get(k);
+      let map = null;
+      if (tex) {
+        map = base[tex].clone(); map.repeat.set(rx, ry);
+        if (base[tex].image) map.needsUpdate = true; else copias[tex].push(map);
+      }
+      const m = new THREE.MeshStandardMaterial({ map, color, roughness: rough, metalness: 0, envMapIntensity: 0.5 });
+      cache.set(k, m); return m;
+    }
+    const grupoTodo = new THREE.Group(); escena.add(grupoTodo);
+    function caja(g, w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0) {
+      const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+      o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; g.add(o); return o;
+    }
+    // coloca un grupo en el mundo, apoyado en el terreno (el piso más bajo de las 4 esquinas)
+    function colocar(g, x, z, giro, medio = 3) {
+      let y = Infinity;
+      for (const [a, b] of [[-medio, -medio], [medio, -medio], [-medio, medio], [medio, medio], [0, 0]]) y = Math.min(y, M.alturaEn(x + a, z + b));
+      g.position.set(x, y, z); g.rotation.y = giro; grupoTodo.add(g); return g;
+    }
+    // techo a dos aguas: dos faldones de tablas + dos hastiales triangulares
+    function techo(g, ancho, fondo, altoPared, altoTecho, color) {
+      const mT = mat('tablas', color, ancho / 2, 2);
+      const faldon = Math.hypot(ancho / 2 + 0.4, altoTecho), ang = Math.atan2(altoTecho, ancho / 2 + 0.4);
+      for (const s of [-1, 1]) caja(g, faldon, 0.14, fondo + 0.8, mT, s * (ancho / 4 + 0.2), altoPared + altoTecho / 2, 0, 0, 0, -s * ang);
+      const forma = new THREE.Shape([new THREE.Vector2(-ancho / 2, 0), new THREE.Vector2(ancho / 2, 0), new THREE.Vector2(0, altoTecho)]);
+      const geo = new THREE.ShapeGeometry(forma);
+      for (const s of [-1, 1]) {
+        const h = new THREE.Mesh(geo, mat('tablas', 0xd8cbb8, ancho / 2, 1)); h.material.side = THREE.DoubleSide;
+        h.position.set(0, altoPared, s * fondo / 2); h.castShadow = true; g.add(h);
+      }
+    }
+    function ventana(g, x, y, z, giro) {
+      const v = new THREE.Group(); v.position.set(x, y, z); v.rotation.y = giro; g.add(v);
+      caja(v, 1.1, 1.1, 0.12, mat(null, 0xf1ece2, 1, 1, 0.7), 0, 0, 0);
+      caja(v, 0.9, 0.9, 0.14, new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.15, metalness: 0.1, envMapIntensity: 1.2 }), 0, 0, 0);
+      caja(v, 0.06, 0.9, 0.16, mat(null, 0xf1ece2), 0, 0, 0); caja(v, 0.9, 0.06, 0.16, mat(null, 0xf1ece2), 0, 0, 0);
+    }
+
+    // ---------- 1) casa de la pradera ----------
+    {
+      const g = new THREE.Group(), W = 7, D = 5.6, H = 2.7;
+      caja(g, W + 0.4, 0.5, D + 0.4, mat('cemento', 0xb9b3a8, 3, 1), 0, 0.25, 0);
+      caja(g, W, H, D, mat('tablas', 0xffffff, 3, 1.5), 0, 0.5 + H / 2, 0);
+      techo(g, W, D, 0.5 + H, 2.1, 0x8a3b2e);
+      caja(g, 0.6, 1.8, 0.6, mat('cemento', 0x8c8378, 1, 2), 2.0, 0.5 + H + 1.4, 1.2);   // chimenea
+      caja(g, 1.05, 2.05, 0.12, mat('tablas', 0x5a3a24, 1, 1), 0.9, 0.5 + 1.02, -D / 2 - 0.04); // puerta (al norte)
+      caja(g, 2.6, 0.2, 1.6, mat('tablas', 0x9a7b5a, 2, 1), 0.9, 0.55, -D / 2 - 0.8);   // escalón / porche
+      ventana(g, -1.8, 1.9, -D / 2 - 0.05, 0); ventana(g, -1.8, 1.9, D / 2 + 0.05, 0); ventana(g, W / 2 + 0.05, 1.9, 0, Math.PI / 2); ventana(g, -W / 2 - 0.05, 1.9, 0, Math.PI / 2);
+      colocar(g, -24, 60, 0.15, 4);
+      C.caja(-24, 60, W + 0.4, D + 0.4, 0.15);
+      // casita del perro, al lado de la puerta
+      const p = new THREE.Group();
+      caja(p, 1.3, 1.0, 1.5, mat('tablas', 0xb2462f, 1, 1), 0, 0.5, 0);
+      techo(p, 1.3, 1.5, 1.0, 0.6, 0x47342a);
+      caja(p, 0.5, 0.6, 0.06, mat(null, 0x150f0b), 0, 0.35, -0.76);
+      colocar(p, -17.5, 55.5, 0.4, 1);
+      C.caja(-17.5, 55.5, 1.4, 1.6, 0.4, 1.6);
+      HP.lugares = HP.lugares || {};
+      HP.lugares.casitaPerro = { x: -17.5, z: 55.5 };
+      HP.lugares.puertaCasa = { x: -23, z: 56 };
+    }
+
+    // ---------- 2) granja: granero, galpón, fardos, bebedero ----------
+    {
+      const g = new THREE.Group(), W = 9, D = 13, H = 4.2;
+      caja(g, W + 0.3, 0.4, D + 0.3, mat('cemento', 0xa8a197, 3, 4), 0, 0.2, 0);
+      caja(g, W, H, D, mat('tablas', 0xff6650, 3, 2), 0, 0.4 + H / 2, 0);
+      techo(g, W, D, 0.4 + H, 3.2, 0x3e3a38);
+      for (const s of [-1, 1]) caja(g, 1.6, 3.2, 0.12, mat('tablas', 0xe9e2d6, 1, 1), s * 0.85, 0.4 + 1.6, -D / 2 - 0.05); // portón
+      caja(g, 3.4, 0.16, 0.14, mat(null, 0xe9e2d6), 0, 2.0, -D / 2 - 0.12, 0, 0, 0.75);
+      caja(g, 3.4, 0.16, 0.14, mat(null, 0xe9e2d6), 0, 2.0, -D / 2 - 0.12, 0, 0, -0.75);
+      ventana(g, 0, 0.4 + H + 1.0, -D / 2 - 0.06, 0);
+      colocar(g, 92, -165, -0.25, 6);
+      C.caja(92, -165, W + 0.3, D + 0.3, -0.25);
+      const s = new THREE.Group();
+      caja(s, 4, 2.4, 3, mat('tablas', 0x8d7357, 2, 1), 0, 1.2, 0);
+      techo(s, 4, 3, 2.4, 1.0, 0x4d4540);
+      caja(s, 1.0, 1.9, 0.08, mat('tablas', 0x4b3322), 0.8, 0.95, -1.53);
+      colocar(s, 75, -150, 0.3, 2.5);
+      C.caja(75, -150, 4, 3, 0.3);
+      // fardos de pasto
+      const fardo = new THREE.CylinderGeometry(0.75, 0.75, 1.2, 16); fardo.rotateZ(Math.PI / 2);
+      const mFardo = new THREE.MeshStandardMaterial({ color: 0xc9a85a, roughness: 1, envMapIntensity: 0.4 });
+      for (const [x, z, gi] of [[102, -150, 0.3], [103.5, -148.6, 0.2], [100.2, -151.3, 1.4], [80, -172, 2.0], [81.6, -173, 2.1]]) {
+        const f = new THREE.Mesh(fardo, mFardo); f.position.set(x, M.alturaEn(x, z) + 0.72, z); f.rotation.y = gi; f.castShadow = f.receiveShadow = true; grupoTodo.add(f);
+        C.circulo(x, z, 0.8, 1.4);
+      }
+      const b = new THREE.Group();
+      caja(b, 2.4, 0.6, 0.8, mat('tablas', 0x6b5340, 1, 1), 0, 0.3, 0);
+      caja(b, 2.2, 0.05, 0.6, new THREE.MeshStandardMaterial({ color: 0x3d5560, roughness: 0.05, metalness: 0.2, envMapIntensity: 1.5 }), 0, 0.5, 0);
+      colocar(b, 84, -158, 0.5, 1.2); C.caja(84, -158, 2.4, 0.8, 0.5, 0.6);
+      HP.lugares.granero = { x: 92, z: -165, giro: -0.25, puerta: { x: 92 + Math.sin(-0.25) * -7.5, z: -165 + Math.cos(-0.25) * -7.5 } };
+    }
+
+    // ---------- 3) cercas (alrededor de los cultivos y del corral) ----------
+    {
+      const tramos = [];
+      for (const c of M.CULTIVOS) {
+        const x0 = c.x - c.w / 2 - 1.2, x1 = c.x + c.w / 2 + 1.2, z0 = c.z - c.h / 2 - 1.2, z1 = c.z + c.h / 2 + 1.2;
+        tramos.push([[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]], [[x1, z1], [x0, z1]], [[x0, z1], [x0, z0]]);
+      }
+      // corral del granero (con abertura hacia el camino)
+      tramos.push([[104, -176], [112, -176]], [[112, -176], [112, -160]], [[112, -160], [106, -160]]);
+      const postes = [], tablas = [];
+      for (const [[ax, az], [bx, bz]] of tramos) {
+        const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 2.6)), giro = Math.atan2(bx - ax, bz - az);
+        for (let i = 0; i <= n; i++) {
+          const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+          if (M.leerMapa(x, z)[0] > 0.25) continue; // deja pasar el camino
+          postes.push([x, z]);
+          if (i < n) {
+            const x2 = ax + (bx - ax) * (i + 1) / n, z2 = az + (bz - az) * (i + 1) / n;
+            if (M.leerMapa(x2, z2)[0] > 0.25 || M.leerMapa((x + x2) / 2, (z + z2) / 2)[0] > 0.25) continue;
+            tablas.push([(x + x2) / 2, (z + z2) / 2, giro, L / n]);
+            C.caja((x + x2) / 2, (z + z2) / 2, 0.2, L / n, giro, 0.85);
+          }
+        }
+      }
+      const mPoste = mat('tablas', 0x8a6d50, 0.2, 1), mTabla = mat('tablas', 0x9c8064, 2, 0.2);
+      const ip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 1.2, 0.16), mPoste, postes.length);
+      const it = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.14, 1), mTabla, tablas.length * 2);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+      postes.forEach(([x, z], i) => { ip.setMatrixAt(i, m4.makeTranslation(x, M.alturaEn(x, z) + 0.5, z)); });
+      tablas.forEach(([x, z, giro, L], i) => {
+        const y = M.alturaEn(x, z);
+        for (const k of [0, 1]) { e.set(0, giro, 0); q.setFromEuler(e); v.set(x, y + 0.45 + k * 0.4, z); s.set(1, 1, L); it.setMatrixAt(i * 2 + k, m4.compose(v, q, s)); }
+      });
+      for (const o of [ip, it]) { o.castShadow = o.receiveShadow = true; grupoTodo.add(o); }
+    }
+
+    // ---------- 4) mirador en la cima ----------
+    {
+      const g = new THREE.Group();
+      caja(g, 5, 0.18, 4, mat('tablas', 0x8c6f52, 3, 2), 0, 0.09, 0);
+      for (const [x, z] of [[-2.4, -1.9], [2.4, -1.9], [-2.4, 1.9], [2.4, 1.9], [0, -1.9], [0, 1.9]]) caja(g, 0.14, 1.1, 0.14, mat('tablas', 0x6e553f), x, 0.6, z);
+      caja(g, 4.9, 0.1, 0.1, mat('tablas', 0x6e553f, 2, 0.1), 0, 1.1, -1.9); caja(g, 0.1, 0.1, 3.9, mat('tablas', 0x6e553f, 0.1, 2), -2.4, 1.1, 0); caja(g, 0.1, 0.1, 3.9, mat('tablas', 0x6e553f, 0.1, 2), 2.4, 1.1, 0);
+      caja(g, 1.8, 0.1, 0.45, mat('tablas', 0x9a7b5a), 0, 0.5, 1.2); caja(g, 0.1, 0.4, 0.4, mat('tablas', 0x6e553f), -0.8, 0.3, 1.2); caja(g, 0.1, 0.4, 0.4, mat('tablas', 0x6e553f), 0.8, 0.3, 1.2);
+      // catalejo en un trípode, mirando al oeste (hacia la zona de búsqueda)
+      const tel = new THREE.Group(); tel.position.set(0, 0, -1.2); g.add(tel);
+      for (let i = 0; i < 3; i++) { const a = i * 2.1; caja(tel, 0.04, 1.3, 0.04, mat(null, 0x2b2b2b), Math.sin(a) * 0.25, 0.62, Math.cos(a) * 0.25, Math.cos(a) * 0.2, 0, -Math.sin(a) * 0.2); }
+      const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0xb08d4a, metalness: 0.9, roughness: 0.3 }));
+      tubo.rotation.z = Math.PI / 2 - 0.15; tubo.position.y = 1.32; tubo.castShadow = true; tel.add(tubo);
+      colocar(g, -44, -207, 0, 2.5);
+      HP.lugares.catalejo = { x: -44, z: -208.2 };
+    }
+
+    // ---------- 5) campamento abandonado (zona de búsqueda) ----------
+    {
+      const g = new THREE.Group();
+      const carpa = new THREE.CylinderGeometry(0, 1.9, 1.9, 4, 1); carpa.rotateY(Math.PI / 4); carpa.scale(1.25, 1, 0.8);
+      const mc = new THREE.Mesh(carpa, new THREE.MeshStandardMaterial({ color: 0x4f6b3c, roughness: 0.95, side: THREE.DoubleSide }));
+      mc.position.set(0, 0.95, 0); mc.rotation.z = 0.08; mc.castShadow = mc.receiveShadow = true; g.add(mc);
+      // fogata apagada: piedras en ronda y leña
+      const piedra = new THREE.DodecahedronGeometry(0.22, 0), mp = new THREE.MeshStandardMaterial({ color: 0x6d6a66, roughness: 1 });
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, o = new THREE.Mesh(piedra, mp); o.position.set(4 + Math.cos(a) * 0.7, 0.1, 1 + Math.sin(a) * 0.7); o.castShadow = true; g.add(o); }
+      for (let i = 0; i < 3; i++) caja(g, 0.9, 0.12, 0.12, mat(null, 0x2a1d14), 4, 0.12, 1, 0, i * 1.05, 0.1);
+      caja(g, 1.4, 0.4, 0.4, mat('tablas', 0x6b5340), 3.5, 0.2, 2.6, 0, 0.3, 0); // tronco para sentarse
+      colocar(g, -146, -90, 0.6, 3);
+      C.caja(-146, -90, 2.6, 2.0, 0.6, 1.8);
+      HP.lugares.campamento = { x: -146, z: -90 };
+    }
+
+    // ---------- 6) carteles en el camino ----------
+    function cartel(x, z, giro, lineas) {
+      const lz = document.createElement('canvas'); lz.width = 256; lz.height = 128;
+      const cx = lz.getContext('2d');
+      cx.fillStyle = '#7a5a3c'; cx.fillRect(0, 0, 256, 128);
+      cx.fillStyle = '#f3ead8'; cx.font = 'bold 30px Georgia, serif'; cx.textAlign = 'center';
+      lineas.forEach((t, i) => cx.fillText(t, 128, 52 + i * 40));
+      const tex = new THREE.CanvasTexture(lz); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+      const g = new THREE.Group();
+      caja(g, 0.14, 2.2, 0.14, mat('tablas', 0x6e553f), 0, 1.1, 0);
+      const tabla = caja(g, 1.4, 0.7, 0.08, [mat('tablas', 0x7a5a3c), mat('tablas', 0x7a5a3c), mat('tablas', 0x7a5a3c), mat('tablas', 0x7a5a3c), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })], 0, 1.85, 0);
+      g.position.set(x, M.alturaEn(x, z), z); g.rotation.y = giro; grupoTodo.add(g);
+      C.circulo(x, z, 0.2);
+      return tabla;
+    }
+    cartel(6, 40, 0.6, ['← Casa', 'Bosque →']);
+    cartel(128, -62, -1.4, ['↑ Granja', '↓ Pradera']);
+    cartel(20, -181, 2.9, ['← Colina', 'Granja →']);
+    cartel(-64, -190, 1.6, ['↑ Mirador', '← Búsqueda']);
+
+    return grupoTodo;
+  };
+})();

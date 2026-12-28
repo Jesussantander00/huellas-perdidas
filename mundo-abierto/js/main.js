@@ -28,6 +28,7 @@
   const inicio = { x: -4, z: 66, rumbo: Math.PI };
   if (params.get('x')) { inicio.x = +params.get('x'); inicio.z = +params.get('z') || 0; }
   if (params.get('rumbo')) inicio.rumbo = +params.get('rumbo');
+  HP.crearConstrucciones(escena, renderizador);
   const jugador = HP.crearJugador(escena, inicio);
   // vegetación y rocas: se cargan aparte (el valle ya se puede recorrer mientras tanto)
   const streaming = HP.crearStreaming();
