@@ -1,0 +1,157 @@
+# Huellas Perdidas
+
+Juego de plataformas en 3D para el navegador. Un chico con bufanda recorre 10 niveles para encontrar a su perro perdido. Además hay un mundo extra: una carrera en el desierto donde maneja un auto para rescatar al perro de un secuestrador.
+
+- **Enlace para jugar:** https://claude.ai/artifact/KeU8QsKofoWmn9TFoEQr3d
+- **Tecnología:** Three.js r128, HTML y JavaScript, sin servidor. Funciona en computadora y en celular (con botones táctiles).
+- **Idiomas:** español e inglés.
+
+---
+
+## 1. Historia y objetivo
+
+El perro se perdió. En cada nivel, el personaje corre, salta y esquiva peligros siguiendo sus huellas hasta alcanzarlo en la meta. En el último nivel hay que vencer a un jefe, el **Gran Jabalí**, para liberar el paso hacia el perro.
+
+## 2. Controles
+
+| Acción | Teclado | Celular |
+|---|---|---|
+| Moverse | ← → (o A / D) | Palanca táctil flotante |
+| Saltar (doble salto con el poder) | Espacio, ↑ o W | Botón de salto |
+| Dash (impulso) | Shift o K | Botón ⚡ |
+| Golpe en picada (en el aire) | ↓ o S | — |
+| Ladrido de radar (señala el camino) | B | — |
+| Reiniciar nivel | R (pide confirmación) | Menú de pausa |
+| Silenciar | M | Botón de sonido |
+| Siguiente nivel en la pantalla de victoria | Enter | Botón |
+| Guardar punto de control (modo práctica) | C | — |
+
+También funciona con un mando de consola (el botón X hace el dash). Los botones táctiles se pueden mover y cambiar de tamaño.
+
+### Movimiento avanzado
+- *Coyote time*: se puede saltar un instante después de dejar el borde.
+- El salto se recuerda si apretás un poco antes de tocar el suelo.
+- El salto es más alto cuanto más tiempo mantenés el botón.
+- Deslizamiento, planeo con la bufanda, salto largo agachado e impulso después del dash.
+- Rebote perfecto en los trampolines si saltás justo a tiempo.
+
+## 3. Los 10 niveles
+
+| # | Nombre | Ambiente |
+|---|---|---|
+| 1 | El Despertar | Pradera verde (tutorial) |
+| 2 | Salto de Fe | Pradera y zona rural |
+| 3 | Peligro Estático | Otoño |
+| 4 | Gancho Emocional | Otoño |
+| 5 | La Torre | Atardecer |
+| 6 | Ciudad al Atardecer | Montaña nevada / ciudad |
+| 7 | Bajo la Tormenta | Ciudad de noche con lluvia |
+| 8 | Saltos entre Azoteas | Montaña nevada / azoteas |
+| 9 | Noche de Lluvia | Cueva de cristales |
+| 10 | La Prueba Final | Jefe: el Gran Jabalí (3 fases, se le pisa la cabeza 3 veces) |
+
+Los niveles se desbloquean en orden. Hay un **mapa del mundo** con un camino en forma de serpiente para elegir nivel.
+
+**Nivel bonus "Fiesta de huesos":** se abre al juntar 30 estrellas. También hay un **final secreto**.
+
+## 4. Elementos del juego
+
+**Para juntar**
+- Huesos (con imán de huesos como mejora), hueso dorado, cofres y cajas que se rompen.
+- Estrellas: hasta 3 por nivel según el desempeño, más estrellas secretas.
+
+**Poderes**
+- Doble salto, escudo, reloj, multiplicador x2 y alas.
+
+**Peligros y enemigos**
+- Pinchos (algunos con ritmo), trampas de oso y péndulos.
+- Escarabajos y ranas que se pueden pisar, avispas voladoras y cuervos que atacan en picada.
+- Plataformas que se caen, superficies de hielo y barro, ráfagas de viento.
+
+**Mecanismos**
+- Plataformas móviles, trampolines, rieles, tirolesa y cinta transportadora.
+- Cañón de madera que te dispara.
+- Interruptor que abre un puente y plataformas rojas y azules que se turnan.
+- Puntos de control con bandera en todos los niveles.
+
+## 5. Modos de juego
+
+- **Normal**
+- **Relajado**: más fácil.
+- **Contrarreloj**, con un fantasma de tu mejor carrera.
+- **Reto / desafío diario**, con misiones y racha diaria.
+- **Infinito**: niveles que se generan sin fin.
+- **Práctica**: guardás tus propios puntos de control con la tecla C.
+- **Modo Espejo**: los niveles invertidos.
+- **Sin HUD**: sin la información en pantalla.
+
+## 6. Progreso y extras
+
+- Récords, rangos de D a S y estadísticas.
+- Logros y un bestiario de los enemigos.
+- **Tienda de huesos**: colores de bufanda, estelas, efectos de victoria y mejoras del dash.
+- Bufanda en 5 colores (roja, azul, verde, amarilla y violeta).
+- Modo foto, tarjeta para compartir y copia de seguridad del progreso.
+- El progreso se guarda solo en el navegador.
+
+### Accesibilidad y ajustes
+- Calidad gráfica automática o manual (baja, media, alta).
+- Volumen de música y de efectos por separado, subtítulos, vibración y pantalla completa.
+- Pausa automática al cambiar de pestaña.
+
+## 7. Mundo extra: Cañón del desierto 🏜️
+
+Se abre con el botón **"🏜️ Mundo extra: Cañón del desierto"** en la pantalla de inicio.
+
+- **Qué es:** una carrera en 3D por un cañón del desierto contra 5 rivales.
+- **Historia:** el personaje maneja un auto descapotable con jaula antivuelco. Un secuestrador en un auto negro lleva al perro. Hay que alcanzarlo y quedarse a su lado un segundo: el perro salta al asiento del acompañante.
+- **Controles:** flechas en el teclado, o botones de izquierda, derecha, freno y acelerador en el celular.
+- **Pantalla:** barra de progreso 🚗 → 🐶 → 🏁, posición abajo a la izquierda y km/h abajo a la derecha.
+- **Final:** tarjeta de victoria o de derrota, con opción de reintentar. Cada rescate suma una marca ✓ en el botón del menú.
+
+**Gráficos de la carrera:** arena con ruido procedural, rocas con relieve, autos con pintura, cromo y óxido, sombras suaves, charcos con reflejo, polvo volumétrico, fuego del escape con bloom y color ACES.
+
+## 8. Gráficos de los niveles: los 12 pasos
+
+Están en el archivo `graficos.js`, que se carga encima del juego sin cambiar la cámara, los niveles ni los controles.
+
+| Paso | Efecto | Detalle |
+|---|---|---|
+| 1 | Suelo procedural | Ruido en 3 escalas (manchas, matas y grano) calculado con la posición en el mundo, sin repetirse |
+| 2 | Relieve en rocas y paredes | Capas de sedimento, grietas y desconchones, con proyección triplanar |
+| 3 | Metal PBR | Cromo (rugosidad 0,15–0,2), pintura (0,5–0,6) y óxido (0,9) con mapa de entorno |
+| 4 | Oclusión ambiental (SSAO) | Radio corto (0,45 m), sin halos negros, más antialias FXAA |
+| 5 | Sombras suaves | Sol bajo a 22°, mapa de 2048 o más que sigue al personaje, 16 muestras Poisson |
+| 6 | Tela translúcida | La luz atraviesa las banderas de control |
+| 7 | Charcos con reflejo | Reflejo plano con ondas de lluvia en los niveles de tormenta |
+| 8 | Cáusticas | Líneas de luz animadas en el fondo de los charcos |
+| 9 | Luz de borde Fresnel | Contorno del personaje y del perro cuando están a la sombra |
+| 10 | Niebla volumétrica | Más densa abajo y a lo lejos, con rayos de sol; el personaje queda nítido |
+| 11 | Luces y bloom | Farolas, cristales y sol en HDR; las farolas iluminan el suelo; bloom con umbral alto |
+| 12 | Color ACES + sRGB | Exposición 0,62, más saturación y exposición extra en los niveles oscuros |
+
+**Calidad automática:** si el juego baja de 50 imágenes por segundo, recorta los efectos en este orden: rayos de sol a 8 pasos → oclusión a ¼ de resolución → reflejo a ⅕ → bloom a ¼ → rayos apagados → oclusión apagada.
+
+**Opciones en la dirección:**
+- `?graf=N` deja activos solo los pasos 1 a N, para comparar.
+- `?calidadFija` desactiva los recortes automáticos.
+
+## 9. Archivos del proyecto
+
+```
+huellas-perdidas/
+├── index.html        Juego completo (incluye el modelo 3D del personaje)
+├── graficos.js       Los 12 pasos gráficos
+├── huellas.html      Versión en un solo archivo (sin la carrera)
+├── carrera/          Mundo extra "Cañón del desierto"
+│   ├── index.html
+│   └── js/           main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
+├── modelos/          Animación y texturas del personaje
+├── captura.mjs       Script de capturas para pruebas
+└── prueba.mjs        Prueba de abrir y cerrar la carrera desde el menú
+```
+
+## 10. Pendiente
+
+- Probar el juego en un celular real para confirmar los 50 imágenes por segundo. Las pruebas se hicieron en un navegador sin tarjeta gráfica, que no sirve para medir eso.
+- El botón de guardar foto no descarga nada dentro del visor de Claude. Funcionaría con el permiso de descargas del visor.

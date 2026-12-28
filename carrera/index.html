@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cañón del desierto · Huellas Perdidas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #5aa9f0; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .hud {
+    position: fixed; bottom: 18px; color: #fff; pointer-events: none;
+    font: 800 56px/1 'Saira Condensed', 'Arial Narrow', sans-serif;
+    text-shadow: 0 2px 0 rgba(60, 25, 5, .55), 0 0 18px rgba(60, 25, 5, .35);
+  }
+  .hud span { font-size: 24px; font-weight: 600; opacity: .9; }
+  .hud sup { font-size: 26px; }
+  #posicion { left: 22px; }
+  #velocidad { right: 22px; text-align: right; }
+  #cuenta {
+    position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none;
+    color: #fff; font: 800 120px/1 'Saira Condensed', sans-serif; text-shadow: 0 4px 0 rgba(60, 25, 5, .5);
+  }
+  #fps { position: fixed; top: 10px; right: 12px; color: #fff; font: 600 15px 'Saira Condensed', sans-serif; text-shadow: 0 1px 2px #000; }
+  #ayuda { position: fixed; top: 10px; left: 12px; color: #fff; font: 600 16px 'Saira Condensed', sans-serif; opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  @media (max-width: 600px) { .hud { font-size: 40px; } .hud span { font-size: 18px; } }
+  #ayuda { top: 58px; }
+  .boton-hud { position: fixed; top: 10px; left: 12px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: rgba(40, 20, 8, .55); color: #fff; font: 700 16px 'Saira Condensed', sans-serif; cursor: pointer; z-index: 5; }
+  #objetivo { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); color: #fff; font: 700 20px 'Saira Condensed', sans-serif; text-shadow: 0 2px 4px rgba(0,0,0,.6); white-space: nowrap; }
+  #barra { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); width: min(360px, 60vw); height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); --jugador: 0%; --perro: 0%; }
+  #barra i { position: absolute; top: -13px; font-style: normal; font-size: 18px; transform: translateX(-50%); }
+  #barra .jug { left: var(--jugador); } #barra .per { left: var(--perro); top: 4px; } #barra .meta { left: 100%; }
+  .tarjeta { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 90vw); padding: 26px 26px 22px; border-radius: 18px; background: rgba(36, 18, 8, .86); color: #fff; text-align: center; font: 16px/1.5 system-ui, sans-serif; z-index: 6; }
+  .tarjeta[hidden] { display: none; }
+  .tarjeta h2 { margin: 0 0 10px; font: 800 34px/1.05 'Saira Condensed', sans-serif; color: #ffd76a; }
+  .tarjeta .chico { opacity: .75; font-size: 14px; }
+  .tarjeta button { margin-top: 10px; min-height: 48px; padding: 0 26px; border: 0; border-radius: 24px; background: #ffd700; color: #333; font: 800 20px 'Saira Condensed', sans-serif; cursor: pointer; box-shadow: 0 4px 0 #c9a600; }
+  .tarjeta .fila { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  #tactil { display: none; position: fixed; left: 0; right: 0; bottom: 16px; padding: 0 16px; justify-content: space-between; z-index: 4; user-select: none; -webkit-user-select: none; }
+  #tactil div { display: flex; gap: 12px; }
+  #tactil button { width: 72px; height: 72px; border-radius: 50%; border: 0; background: rgba(0,0,0,.4); color: #fff; font-size: 28px; touch-action: none; }
+  #tactil button.activo { background: rgba(255,215,0,.6); }
+  body.tactil #tactil { display: flex; }
+  body.tactil #ayuda, body.tactil .tarjeta .chico { display: none; }
+  body.tactil .hud { bottom: auto; top: 70px; font-size: 34px; }
+  body.tactil .hud span, body.tactil .hud sup { font-size: 16px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<button id="volver" class="boton-hud">← Volver</button>
+<div id="ayuda">↑ acelerar · ↓ frenar · ← → girar</div>
+<div id="objetivo"></div>
+<div id="barra"><i class="jug">🚗</i><i class="per">🐶</i><i class="meta">🏁</i></div>
+<div id="intro" class="tarjeta">
+  <h2>Cañón del desierto</h2>
+  <p>Un auto negro se llevó a tu perro por el cañón. Alcanzalo, <b>ponete a su lado</b> un segundo para que tu perro salte a tu auto, y después cruzá la meta.</p>
+  <p class="chico">↑ acelerar · ↓ frenar · ← → girar</p>
+  <button id="empezar">¡Vamos! ▶</button>
+</div>
+<div id="final" class="tarjeta" hidden>
+  <h2></h2><p></p>
+  <div class="fila"><button id="reintentar" hidden>Reintentar</button><button id="salir-final">Volver a Huellas Perdidas</button></div>
+</div>
+<div id="tactil">
+  <div><button id="t-izq">◀</button><button id="t-der">▶</button></div>
+  <div><button id="t-freno">▼</button><button id="t-gas">▲</button></div>
+</div>
+<div id="cuenta"></div>
+<div id="posicion" class="hud">6<sup>º</sup><span> / 6</span></div>
+<div id="velocidad" class="hud">0<span> km/h</span></div>
+<div id="fps" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -8397,4 +8397,63 @@
   // 1) Carpeta /imagenes junto a este index.html con tus archivos PNG.
   // 2) Música: const musica = new Audio('sonidos/musica.mp3'); musica.loop = true;
   // ============================================================
+
+
+  // ============================================================
+  // MUNDO EXTRA: CAÑÓN DEL DESIERTO
+  // ============================================================
+  // Una carrera en auto por un cañón: un auto negro se lleva a tu perro y
+  // tenés que alcanzarlo. Vive en la carpeta carrera/ (usa una versión más
+  // nueva de Three.js), así que se abre dentro de un <iframe> encima del
+  // juego y nos avisa con postMessage cuando rescatás al perro o salís.
+  (function mundoCarrera() {
+    const css = document.createElement('style');
+    css.textContent = `
+      #marco-carrera{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#2a1408;display:none}
+      #boton-carrera{margin-top:12px;background:linear-gradient(180deg,#ffa24a,#e0602a);color:#fff;border:none;
+        font-size:17px;font-weight:bold;padding:12px 28px;border-radius:26px;cursor:pointer;box-shadow:0 4px 0 #9c3d14}`;
+    document.head.appendChild(css);
+    const marco = document.createElement('iframe');
+    marco.id = 'marco-carrera';
+    marco.title = 'Cañón del desierto';
+    document.body.appendChild(marco);
+
+    let rescates = 0;
+    try { rescates = parseInt(localStorage.getItem('hp_carrera') || '0', 10) || 0; } catch (e) {}
+    const boton = document.createElement('button');
+    boton.id = 'boton-carrera';
+    const etiqueta = () => { boton.textContent = '🏜️ Mundo extra: Cañón del desierto' + (rescates ? '  ✓' : ''); };
+    etiqueta();
+    const elegir = document.getElementById('boton-elegir-nivel');
+    if (elegir) elegir.insertAdjacentElement('afterend', boton);
+    else document.getElementById('pantalla-inicio').appendChild(boton);
+
+    let pausoAudio = false;
+    function abrir() {
+      marco.src = 'carrera/index.html';
+      marco.style.display = 'block';
+      marco.addEventListener('load', () => { try { marco.contentWindow.focus(); } catch (e) {} }, { once: true });
+      if (typeof contextoAudio !== 'undefined' && contextoAudio.state === 'running') { contextoAudio.suspend(); pausoAudio = true; }
+    }
+    function cerrar() {
+      marco.style.display = 'none';
+      marco.src = 'about:blank';
+      if (pausoAudio) { contextoAudio.resume(); pausoAudio = false; }
+      document.getElementById('pantalla-inicio').style.display = 'flex';
+      window.focus();
+    }
+    boton.addEventListener('click', abrir);
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || d.tipo !== 'huellas-carrera') return;
+      if (d.evento === 'fin' && d.rescatado) {
+        rescates++;
+        try { localStorage.setItem('hp_carrera', String(rescates)); } catch (err) {}
+        etiqueta();
+      }
+      if (d.evento === 'salir') cerrar();
+    });
+    window.__mundoCarrera = { abrir, cerrar };
+  })();
 </script>
+<script src="graficos.js"></script>
