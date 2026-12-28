@@ -51,7 +51,7 @@
       mixer = new THREE.AnimationMixer(m);
       for (const clip of gltf.animations) acc[clip.name.split('|').pop()] = mixer.clipAction(clip);
       perro.listo = true;
-      poner('Idle_2_HeadLow', 0);
+      poner(perro.montado && perro.animMontado ? perro.animMontado : 'Idle_2_HeadLow', 0);
     }).catch((e) => console.warn('[perro] no se pudo cargar', e));
 
     perro.encontrar = function () { if (perro.estado === 'perdido') { perro.estado = 'feliz'; tEstado = 0; } };
@@ -59,12 +59,14 @@
     const tmp = new THREE.Vector3();
     // arriba de un vehículo: va sentado en su lugar (sigue mirando hacia adelante)
     perro.montado = false;
-    perro.montar = function (padre, asiento) {
-      perro.montado = true; padre.add(grupo);
-      grupo.position.copy(asiento); grupo.rotation.set(0, Math.PI, 0); poner('Idle', 0.2);
+    perro.montadoEn = null;
+    perro.montar = function (padre, asiento, anim = 'Idle') {
+      perro.montado = true; perro.montadoEn = padre; padre.add(grupo);
+      grupo.position.copy(asiento); grupo.rotation.set(0, Math.PI, 0);
+      if (mixer) poner(anim, 0.2); else perro.animMontado = anim;
     };
     perro.bajar = function (x, z) {
-      perro.montado = false; escena.add(grupo);
+      perro.montado = false; perro.montadoEn = null; escena.add(grupo);
       pos.set(x, M.alturaEn(x, z), z); grupo.position.copy(pos); perro.rapidez = 0;
     };
     perro.actualizar = function (dt, jugador) {

@@ -50,7 +50,7 @@
   function construir(tipo) {
     const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
     const buggy = tipo === 'buggy';
-    const m = materiales(buggy ? 0xa8381a : 0x2b5274);
+    const m = materiales(buggy ? 0xa8381a : tipo === 'negro' ? 0x141518 : 0x2b5274);
     const malla = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; cuerpo.add(o); return o; };
     const caja = (w, h, d, mat, x, y, z) => malla(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
     // carrocería (z hacia atrás, el frente está en -Z)
@@ -90,6 +90,13 @@
       caja(1.94, 0.1, 0.1, m.cromo, 0, 1.33, 0.66);                  // barra detrás de la cabina
       asientos.conductor = { pos: new THREE.Vector3(-0.4, 0.5, -0.05), ver: false };
       asientos.perro = { pos: new THREE.Vector3(0.15, 0.96, 1.45) };
+      if (tipo === 'negro') {
+        // jaula en la caja: barrotes y techo de rejas
+        const barro = new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6);
+        for (const sx of [-0.85, 0.85]) for (let k = 0; k < 6; k++) malla(barro, m.cromo, sx, 1.38, 0.78 + k * 0.27);
+        for (const z of [0.72, 2.1]) for (let k = 0; k < 6; k++) malla(barro, m.cromo, -0.7 + k * 0.28, 1.38, z);
+        for (let k = 0; k < 6; k++) { const b = malla(new THREE.CylinderGeometry(0.025, 0.025, 1.4, 6), m.cromo, 0, 1.83, 0.72 + k * 0.276); b.rotation.z = Math.PI / 2; }
+      }
     }
     // escapes con fuego (el buggy) o un caño simple (la camioneta)
     const fuegos = [];
@@ -116,6 +123,7 @@
 
   const DATOS = {
     camioneta: { nombre: 'la camioneta', de: 'de la camioneta', vmax: 26, acel: 15, atras: 7, fueraCamino: 0.1, giroK: 1.5 },
+    negro: { nombre: 'el auto negro', de: 'del auto negro', vmax: 27, acel: 16, atras: 7, fueraCamino: 0.1, giroK: 1.6 },
     buggy: { nombre: 'el buggy', de: 'del buggy', vmax: 33, acel: 19, atras: 8, fueraCamino: 0.05, giroK: 1.75 },
   };
 
@@ -125,6 +133,7 @@
     const LUGARES = [
       { id: 'camioneta', tipo: 'camioneta', x: 95, z: -138, h: 0.6 },     // en la granja, junto al camino
       { id: 'buggy', tipo: 'buggy', x: 461.5, z: -206, h: 1.82 },         // al bajar del paso, a la entrada del desierto
+      { id: 'negro', tipo: 'negro', x: -136, z: -103, h: 2.68 },          // el del secuestrador, junto al campamento
     ];
     const lista = LUGARES.map((L) => {
       const g0 = D.vehiculos[L.id] || L;
@@ -145,10 +154,23 @@
       return { y: (dI + dD + tI + tD) / 4, pitch: Math.atan2((dI + dD) - (tI + tD), 5.2), roll: Math.atan2((dD + tD) - (dI + tI), 4) };
     }
 
+    // piloto automático: sigue una ruta (lista de puntos) mirando 12 m adelante, a la velocidad pedida
+    function piloto(v) {
+      const A = v.ai, R = A.ruta;
+      while (A.i < R.length - 1 && Math.hypot(R[A.i].x - v.x, R[A.i].z - v.z) < 12) A.i++;
+      const o = R[A.i], fin = A.i >= R.length - 1 && Math.hypot(o.x - v.x, o.z - v.z) < 14;
+      let d = Math.atan2(o.x - v.x, o.z - v.z) - v.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const vObj = fin ? 0 : A.vObj;
+      A.llego = fin;
+      return { gas: v.v < vObj - 0.5 ? 1 : 0, freno: v.v > vObj + 2 ? 0.6 : 0, mano: false, volante: Math.max(-1, Math.min(1, -d * 2.5)) };
+    }
+    function mando(v, E) {
+      if (conduciendo === v) return { gas: Math.max(0, -E.mz), freno: Math.max(0, E.mz), mano: !!(E.frenoMano || E.saltar), volante: E.mx };
+      if (v.ai) return piloto(v);
+      return { gas: 0, freno: 0, mano: false, volante: 0 };
+    }
     function fisica(v, dt, E) {
-      const gas = conduciendo === v ? Math.max(0, -E.mz) : 0, freno = conduciendo === v ? Math.max(0, E.mz) : 0;
-      const mano = conduciendo === v && !!(E.frenoMano || E.saltar);
-      const volante = conduciendo === v ? E.mx : 0;
+      const { gas, freno, mano, volante } = mando(v, E);
       const enCamino = M.leerMapa(v.x, v.z)[0] > 0.3;
       let a = 0;
       if (!v.enAire) {
@@ -183,7 +205,7 @@
         if (M.colisiones.resolver(p, 1.05, v.y + 0.3)) { mx += p.x - cx; mz += p.z - cz; }
       }
       // y contra el otro vehículo
-      for (const o of lista) if (o !== v) {
+      for (const o of lista) if (o !== v && !o.oculto) {
         const dx = nx - o.x, dz = nz - o.z, d = Math.hypot(dx, dz);
         if (d < 2.6 && d > 1e-3) { mx += dx / d * (2.6 - d); mz += dz / d * (2.6 - d); o.v *= 0.7; }
       }
@@ -222,8 +244,9 @@
       jugador.montar(v.cuerpo, v.asientos.conductor.pos, v.asientos.conductor.ver);
       camaraTP.seguir({ pos: new THREE.Vector3(), vel, get rumbo() { return v.h; }, alto: 1.6, dist: 9 });
       // el perro, si te sigue y está cerca, se sube también
-      if (perro.estado === 'sigue' && perro.pos.distanceTo(jugador.pos) < 30) perro.montar(v.cuerpo, v.asientos.perro.pos);
+      if (perro.estado === 'sigue' && !perro.montado && perro.pos.distanceTo(jugador.pos) < 30) perro.montar(v.cuerpo, v.asientos.perro.pos);
       HP.sonido && HP.sonido.puerta();
+      if (H() && H().alSubir) H().alSubir(v);
       aviso('Al volante ' + v.de + '. ' + (HP.esTactil ? 'Palanca: manejar · ⤒ freno de mano · ✋ bajar' : 'W/S: acelerar y frenar · A/D: doblar · Espacio: freno de mano · E: bajar'));
     }
     function bajar() {
@@ -237,22 +260,26 @@
       v.v = 0; conduciendo = null;
       jugador.desmontar(px, pz, v.h);
       camaraTP.seguir(null);
-      if (perro.montado) perro.bajar(v.x - lx * 2 + Math.sin(v.h) * -2.5, v.z - lz * 2 + Math.cos(v.h) * -2.5);
+      if (perro.montadoEn === v.cuerpo) perro.bajar(v.x - lx * 2 + Math.sin(v.h) * -2.5, v.z - lz * 2 + Math.cos(v.h) * -2.5);
       HP.sonido && HP.sonido.puerta(); HP.sonido && HP.sonido.motor(0, false, 0);
       guardar();
     }
+    const H = () => HP.historia;
     function usar() {
       if (conduciendo) { bajar(); return true; }
-      if (cerca) { subir(cerca); return true; }
+      if (cerca) {
+        if (H() && !H().disponible(cerca.id)) { aviso(H().motivo(cerca.id)); return true; }
+        subir(cerca); return true;
+      }
       return false;
     }
     function aviso(t) { const el = document.getElementById('mensaje'); if (!el) return; el.textContent = t; el.classList.add('visible'); tAviso = 4; }
-    function guardar() { for (const v of lista) D.vehiculos[v.id] = { x: +v.x.toFixed(1), z: +v.z.toFixed(1), h: +v.h.toFixed(2) }; }
+    function guardar() { for (const v of lista) D.vehiculos[v.id] = { x: +v.x.toFixed(1), z: +v.z.toFixed(1), h: +v.h.toFixed(2), oculto: !!v.oculto }; }
     HP.guardado.registrar(guardar);
 
     const velo = document.getElementById('velocimetro');
     function actualizar(dt, E) {
-      for (const v of lista) { if (v === conduciendo || Math.abs(v.v) > 0.01 || v.enAire) fisica(v, dt, E); colocar(v, dt); }
+      for (const v of lista) { if (v.oculto) continue; if (v === conduciendo || v.ai || Math.abs(v.v) > 0.01 || v.enAire) fisica(v, dt, E); colocar(v, dt); }
       if (conduciendo) {
         E.saltar = false; // el salto no se acumula mientras manejás
         const v = conduciendo;
@@ -267,7 +294,7 @@
       } else {
         if (velo) velo.hidden = true;
         // el jugador choca con los vehículos estacionados
-        for (const v of lista) for (const l of [1.25, -1.25]) {
+        for (const v of lista) if (!v.oculto) for (const l of [1.25, -1.25]) {
           const cx = v.x + Math.sin(v.h) * l, cz = v.z + Math.cos(v.h) * l;
           const dx = jugador.pos.x - cx, dz = jugador.pos.z - cz, d = Math.hypot(dx, dz);
           if (d < 1.4 && d > 1e-3) { jugador.pos.x = cx + dx / d * 1.4; jugador.pos.z = cz + dz / d * 1.4; }
@@ -279,6 +306,7 @@
         // distancia al punto más cercano de la carrocería (el eje del vehículo, de la trompa a la cola)
         let dMin = 2.9;
         for (const v of lista) {
+          if (v.oculto || v.id === 'negro') continue;
           const fx = Math.sin(v.h), fz = Math.cos(v.h), dx = jugador.pos.x - v.x, dz = jugador.pos.z - v.z;
           const l = Math.max(-1.6, Math.min(1.6, dx * fx + dz * fz)), d = Math.hypot(dx - fx * l, dz - fz * l);
           if (d < dMin) { dMin = d; cerca = v; }
@@ -286,13 +314,22 @@
       }
       const av = document.getElementById('aviso'), ba = document.getElementById('b-accion');
       if (av && av.hidden) {
-        const texto = cerca ? (cerca.tipo === 'buggy' ? 'Subir al buggy' : 'Subir a la camioneta') : conduciendo && Math.abs(conduciendo.v) < 4 ? 'Bajar' : null;
+        const libre = cerca && (!H() || H().disponible(cerca.id));
+        const texto = cerca ? (libre ? (cerca.tipo === 'buggy' ? 'Subir al buggy' : 'Subir a la camioneta') : 'Mirar ' + cerca.nombre) : conduciendo && Math.abs(conduciendo.v) < 4 ? 'Bajar' : null;
         if (texto) { av.hidden = false; ba.hidden = false; av.textContent = (HP.esTactil ? '✋ ' : 'E · ') + texto; }
       }
       if (conduciendo && ba) ba.hidden = false;
       if (tAviso > 0 && (tAviso -= dt) <= 0) document.getElementById('mensaje').classList.remove('visible');
     }
-    const api = { actualizar, usar, lista, get conduciendo() { return conduciendo; }, get cerca() { return cerca; } };
+    const porId = (id) => lista.find((v) => v.id === id);
+    // la historia mueve al auto negro: lo esconde, lo pone en un lugar o lo hace manejar por una ruta
+    function ocultar(v, si) { v.oculto = si; v.g.visible = !si; if (si) { v.v = 0; v.ai = null; } }
+    function poner(v, x, z, h) { v.x = x; v.z = z; v.h = h; v.v = 0; v.vy = 0; v.enAire = false; v.y = M.alturaEn(x, z); const a = apoyo(v, x, z, h); v.pitch = a.pitch; v.roll = a.roll; colocar(v, 0); }
+    function manejarPor(v, ruta, vObj) {
+      let i = 0, dMin = Infinity; ruta.forEach((q, k) => { const d = Math.hypot(q.x - v.x, q.z - v.z); if (d < dMin) { dMin = d; i = k; } });
+      v.ai = { ruta, i, vObj, llego: false };
+    }
+    const api = { actualizar, usar, lista, porId, ocultar, poner, manejarPor, get conduciendo() { return conduciendo; }, get cerca() { return cerca; } };
     return api;
   };
 })();

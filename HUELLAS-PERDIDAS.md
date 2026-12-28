@@ -152,10 +152,16 @@ Tu perro no volvió anoche. Una flecha dorada y una columna de luz marcan cada o
 1. **La casita del perro**, al lado de la casa: está vacía y el plato, lleno. Hay huellas hacia el bosque.
 2. **Las huellas** llevan al bosque, donde está su **collar** enganchado en una rama.
 3. Siguen hasta la **granja**: en la puerta del granero está su **pelota mordida**.
-4. Desde el **mirador de la colina**, el **catalejo** muestra algo que se mueve en el oeste (la cámara gira sola hacia allá).
-5. En el **campamento abandonado** está el perro. Salta de alegría y desde ahí te acompaña por todo el valle.
+4. Desde el **mirador de la colina**, el **catalejo** muestra un **auto negro** junto a la carpa del oeste (la cámara gira sola hacia allá). Recién ahí aparece el auto.
+5. Al acercarte al **campamento abandonado**, el auto negro arranca y se va con tu perro en una jaula. Llegás tarde: solo quedan **marcas de ruedas** 🛞 que van hacia el este.
+6. En la **granja**, la camioneta tiene una **nota** de Don Ramón, el granjero: te la presta. Antes de leerla está cerrada.
+7. **Subís a la camioneta** y seguís las marcas de ruedas por la carretera.
+8. Cruzás el **Paso de la Montaña**.
+9. Al entrar al **Cañón del desierto** aparece el auto negro: **persecución**. Se escapa por el cañón, pero si quedás lejos, afloja (y si te bajás, te espera). Arriba se ve la distancia y el **alcance**: hay que mantenerse a menos de 16 m durante 4 segundos. Si llega al final del camino, se queda sin salida.
+10. El auto frena, el conductor huye a pie y **abrís la jaula**: tu perro salta y desde ahí te acompaña a todos lados.
+11. **Historia completada:** exploración libre por todo el mundo, y el **buggy** queda desbloqueado.
 
-Mientras está perdido, **el perro ladra cada tanto**: si estás cerca lo escuchás, y más fuerte cuanto más cerca estás.
+En la mochila se juntan las pistas: plato, collar, pelota, marcas de ruedas, la nota y, al final, tu perro. Las partidas guardadas de antes, en las que ya habías encontrado al perro, cuentan como historia terminada.
 
 Además hay **12 huesos escondidos** por el valle, con contador arriba a la derecha.
 
@@ -204,8 +210,9 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 
 ### Vehículos
 
-- **La camioneta** está estacionada en la granja, junto al camino. Es azul, con cabina cerrada y caja de carga atrás. El perro viaja en la caja. Llega a unos 94 km/h.
-- **El buggy** es el coche de la carrera, abierto y con jaula. Está a la entrada del desierto, al bajar del paso, y llega a unos 119 km/h. El niño se ve al volante y el perro va al lado.
+- **La camioneta** está estacionada en la granja, junto al camino. Se puede manejar desde que leés la nota de Don Ramón. Es azul, con cabina cerrada y caja de carga atrás. El perro viaja en la caja. Llega a unos 94 km/h.
+- **El buggy** es el coche de la carrera, abierto y con jaula. Está a la entrada del desierto, al bajar del paso, y llega a unos 119 km/h. El niño se ve al volante y el perro va al lado. Tiene candado hasta que terminás la historia.
+- **El auto negro** es el del secuestrador: camioneta negra con una jaula en la caja. Lo maneja un piloto automático que sigue el camino. No se puede manejar.
 - **Manejo:** acelera, frena, va marcha atrás y tiene freno de mano. Sube y baja lomas, y la pendiente lo ayuda o lo frena. Fuera del camino va más lento (la camioneta más que el buggy) y en las crestas de los médanos puede saltar. Choca con árboles, rocas, casas, cercas y el otro vehículo, y no sube paredes muy empinadas.
 - **El perro se sube solo** si te está siguiendo y está a menos de 30 m. Al bajar, baja con vos.
 - Para bajar hay que ir a menos de 15 km/h. Manejando, la cámara va más lejos y más alta y se pone sola detrás del vehículo. Abajo a la derecha se ve la velocidad y suena el motor.
@@ -275,7 +282,7 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 | 1. Base unificada | El mundo carga sus modelos solo, guardado general, sistema de regiones y mapa de regiones | ✅ Hecha |
 | 2. Mapa continuo | Terreno por baldosas, Paso de la Montaña, carretera y región del Cañón del desierto | ✅ Hecha |
 | 3. Vehículos | Subir y bajar, manejar por todo el mapa, choques, cámara de manejo y el perro de acompañante | ✅ Hecha |
-| 4. Historia completa | Secuestro, viaje al cañón, persecución y rescate | Pendiente |
+| 4. Historia completa | Secuestro, viaje al cañón, persecución y rescate | ✅ Hecha |
 | 5. Mundo vivo | Día y noche, personajes, animales, misiones secundarias y niveles clásicos como desafíos | Pendiente |
 | 6. Pulido | Efectos de `graficos.js`, agua y rendimiento en PC y celular reales | Pendiente |
 
@@ -297,6 +304,13 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - **Manejo de arcade** pasado de la carrera y adaptado al terreno: las cuatro ruedas siguen el suelo, la carrocería se inclina y puede saltar. En la prueba, un piloto automático recorrió la carretera entera, de la granja al final del cañón, en 39 s sin chocar.
 - **Subir y bajar** con E o ✋, con el niño y el perro en sus asientos. Cámara de manejo, velocímetro y sonido del motor, golpes y puertas.
 - Probado también en un celular simulado: subir con ✋, manejar con la palanca y bajar.
+
+**Etapa 4, lo que cambió:**
+- **La historia completa** de 11 pasos (sección 7b): las pistas del valle, el secuestro en el campamento, la camioneta prestada, el paso, la persecución en el cañón y el rescate.
+- **Auto negro con jaula**, con piloto automático que sigue una ruta: huye del campamento por el camino y en el cañón se escapa por la carretera, ajustando la velocidad para que se lo pueda alcanzar.
+- **Marcas de ruedas** por toda la carretera, de la granja al cañón, mientras dura el viaje.
+- **Vehículos con llave:** la camioneta se abre con la nota y el buggy al terminar la historia. Si te acercás antes, se puede mirar y te dice por qué no podés.
+- En la prueba, una partida automática hizo la historia entera (pistas, nota, manejo, persecución de unos 14 s y rescate) sin errores.
 
 ## 8. Gráficos de los niveles: los 12 pasos
 
@@ -356,6 +370,7 @@ huellas-perdidas/
 | Etapa 1 del mundo unificado | El mundo carga sus modelos solo, guardado general y regiones |
 | Etapa 2 del mundo unificado | Terreno por baldosas, carretera, Paso de la Montaña, Cañón del desierto y mapa del mundo |
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
+| Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 
 ## 11. Pendiente
 
@@ -364,7 +379,7 @@ huellas-perdidas/
 - El tacto en un teléfono de verdad (se probó con un celular simulado).
 - El sonido con parlantes de verdad (se comprobó que funciona sin errores, pero no se escuchó).
 
-**Ideas para seguir:** (además de las etapas 4 a 6 de la sección 7c)
+**Ideas para seguir:** (además de las etapas 5 y 6 de la sección 7c)
 - Más cosas para hacer con el perro (que busque huesos, jugar con la pelota).
 
 **Otros:**
