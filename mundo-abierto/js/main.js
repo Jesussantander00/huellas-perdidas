@@ -61,9 +61,11 @@
   if (params.get('perro') === 'sigue') perro.estado = 'sigue';
   const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
   const vehiculos = HP.vehiculos = HP.crearVehiculos(escena, jugador, perro, camaraTP);
+  const vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
 
   // ---- clima y sonido ----
-  const clima = HP.crearClima(escena, entorno, renderizador, Q);
+  const diaNoche = HP.diaNoche = HP.crearDiaNoche(entorno, escena);
+  const clima = HP.clima = HP.crearClima(escena, entorno, renderizador, Q);
   const sonido = HP.sonido = HP.crearSonido();
   clima.alTrueno = (f) => sonido.trueno(f);
   const encontrarPerro = perro.encontrar;
@@ -140,14 +142,16 @@
   function cuadro(ahora) {
     requestAnimationFrame(cuadro);
     const dt = Math.min(0.05, (ahora - anterior) / 1000); anterior = ahora;
-    if (cargando) return;
+    if (cargando || HP.pausado) return; // pausado: jugando un desafío clásico encima del mundo
     const E = HP.leerEntrada();
     jugador.actualizar(dt, E, camaraTP.yaw);
     perro.actualizar(dt, jugador);
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
+    vivo.actualizar(dt, ahora / 1000);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
+    diaNoche.actualizar(dt);
     clima.actualizar(dt, ahora / 1000, camara.position);
     sonidos(dt);
     streaming.actualizar(dt, jugador.pos);
@@ -162,11 +166,11 @@
       revisarSector();
       // hacia dónde mira la cámara: 0° = norte (-Z), 90° = este (+X)
       const a = (Math.atan2(-Math.sin(camaraTP.yaw), Math.cos(camaraTP.yaw)) * 180 / Math.PI + 360) % 360;
-      coords.textContent = clima.icono + ' ' + RUMBOS[Math.round(a / 45) % 8] + ' · ' + Math.round(jugador.pos.x) + ', ' + Math.round(jugador.pos.z) + ' · alt ' + Math.round(jugador.pos.y) + ' m';
+      coords.textContent = (diaNoche.esNoche && clima.nombre === 'despejado' ? '🌙' : clima.icono) + ' ' + diaNoche.texto() + ' · ' + RUMBOS[Math.round(a / 45) % 8] + ' · ' + Math.round(jugador.pos.x) + ', ' + Math.round(jugador.pos.z) + ' · alt ' + Math.round(jugador.pos.y) + ' m';
     }
     cuadros++;
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo };
 })();

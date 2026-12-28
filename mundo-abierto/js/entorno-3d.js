@@ -7,14 +7,16 @@
 
   const SOL_DIR = new THREE.Vector3(-0.55, 0.62, -0.56).normalize(); // sol de media tarde, hacia el noroeste
   const HORIZONTE = new THREE.Color(0xc9dbe6);
+  const LUZ_DIR = SOL_DIR.clone(); // de dónde viene la luz direccional (el sol, o la luna de noche)
 
   function crearCielo() {
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { uSol: { value: SOL_DIR }, uTiempo: { value: 0 }, uHorizonte: { value: HORIZONTE }, uNubes: { value: 0 }, uFlash: { value: 0 } },
+      uniforms: { uSol: { value: SOL_DIR }, uTiempo: { value: 0 }, uHorizonte: { value: HORIZONTE }, uNubes: { value: 0 }, uFlash: { value: 0 },
+        uDia: { value: 1 }, uAtardecer: { value: 0 }, uLuna: { value: new THREE.Vector3(0, 1, 0) } },
       vertexShader: `varying vec3 vDir;
         void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-      fragmentShader: `varying vec3 vDir; uniform vec3 uSol, uHorizonte; uniform float uTiempo, uNubes, uFlash;
+      fragmentShader: `varying vec3 vDir; uniform vec3 uSol, uHorizonte, uLuna; uniform float uTiempo, uNubes, uFlash, uDia, uAtardecer;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
@@ -23,7 +25,19 @@
           vec3 d = normalize(vDir);
           float alt = max(d.y, 0.0);
           vec3 cenit = mix(vec3(0.22, 0.45, 0.80), vec3(0.42, 0.46, 0.50), uNubes);
+          cenit = mix(mix(vec3(0.012, 0.02, 0.05), vec3(0.04, 0.045, 0.06), uNubes), cenit, uDia);   // de noche, casi negro
           vec3 col = mix(uHorizonte, cenit, pow(alt, 0.55));
+          // atardecer: resplandor naranja del lado del sol, pegado al horizonte
+          vec2 hs = normalize(uSol.xz + 1e-4), hd = normalize(d.xz + 1e-4);
+          col += vec3(1.0, 0.42, 0.12) * uAtardecer * pow(1.0 - alt, 5.0) * pow(max(dot(hs, hd), 0.0), 3.0) * 0.7 * (1.0 - uNubes * 0.7);
+          // noche: estrellas y luna
+          if (uDia < 0.6 && d.y > 0.0) {
+            vec3 q = floor(d * 380.0);
+            float st = step(0.9982, h(q.xy + q.z * 1.731)) * (0.5 + 0.5 * h(q.yz));
+            col += vec3(0.9, 0.93, 1.0) * st * (1.0 - uDia / 0.6) * (1.0 - uNubes) * smoothstep(0.0, 0.15, d.y);
+          }
+          float lu = max(dot(d, uLuna), 0.0);
+          col += vec3(0.85, 0.9, 1.0) * (smoothstep(0.99935, 0.9996, lu) * 1.6 + pow(lu, 40.0) * 0.12) * (1.0 - uDia) * (1.0 - uNubes * 0.8);
           float s = max(dot(d, uSol), 0.0);
           float tapa = 1.0 - uNubes * 0.9;
           col += vec3(1.0, 0.85, 0.6) * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.6) * tapa;   // halo del sol
@@ -35,6 +49,7 @@
             vec3 colNube = mix(vec3(0.78, 0.80, 0.84), vec3(1.0, 0.97, 0.92), smoothstep(0.5, 0.9, fbm(uv + uSol.xz * 0.08)));
             colNube += vec3(1.0, 0.8, 0.55) * pow(s, 6.0) * 0.5 * tapa;
             colNube = mix(colNube, vec3(0.38, 0.40, 0.44) * (0.8 + 0.4 * fbm(uv * 1.7)), uNubes * 0.85);  // nubes de lluvia
+            colNube = mix(colNube * vec3(0.06, 0.07, 0.1), colNube, uDia) + vec3(1.0, 0.5, 0.25) * uAtardecer * 0.35 * (1.0 - uNubes);
             col = mix(col, colNube, c * smoothstep(0.0, 0.18, d.y) * (0.9 + uNubes * 0.1));
           }
           col = mix(col, uHorizonte * 0.92, smoothstep(0.02, -0.12, d.y)); // bajo el horizonte = bruma
@@ -287,9 +302,9 @@
       tmp.copy(objetivo);
       tmp.x = Math.round(tmp.x / paso) * paso; tmp.z = Math.round(tmp.z / paso) * paso;
       sol.target.position.copy(tmp);
-      sol.position.copy(tmp).addScaledVector(SOL_DIR, 150);
+      sol.position.copy(tmp).addScaledVector(LUZ_DIR, 150);
     }
-    const api = { sol, hemi, cielo, seguir, SOL_DIR, HORIZONTE, hemiBase: hemi.intensity };
+    const api = { sol, hemi, cielo, seguir, SOL_DIR, LUZ_DIR, HORIZONTE, hemiBase: hemi.intensity };
     return api;
   };
 })();

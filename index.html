@@ -8505,11 +8505,64 @@
       window.focus();
     }
     boton.addEventListener('click', () => { inicio.style.display = 'none'; abrir(); });
+
+    // ---- desafíos: los niveles clásicos se juegan desde el mundo ----
+    // El mundo pide un nivel; lo escondemos (sin cerrarlo, así no pierde nada),
+    // jugás el nivel clásico y al llegar a la meta (o al salir) volvés al mismo lugar.
+    let desafio = null;
+    const volver = document.createElement('button');
+    volver.id = 'boton-volver-mundo'; volver.textContent = '← Volver al mundo';
+    volver.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:none;background:rgba(20,30,40,.72);color:#fff;border:1px solid rgba(255,255,255,.5);font-size:14px;font-weight:bold;padding:8px 18px;border-radius:18px;cursor:pointer';
+    document.body.appendChild(volver);
+    function abrirDesafio(n) {
+      if (!(n >= 0 && n < 10)) return;
+      desafio = n;
+      marco.style.visibility = 'hidden'; marco.style.pointerEvents = 'none';
+      inicio.style.display = 'none';
+      const pn = document.getElementById('pantalla-niveles'); if (pn) pn.style.display = 'none';
+      cargarNivel(n);
+      juegoIniciado = true; audioActivado = true; pausoAudio = false;
+      if (contextoAudio.state === 'suspended') contextoAudio.resume();
+      if (typeof actualizarVolumenMusica === 'function') actualizarVolumenMusica();
+      volver.style.display = 'block';
+      window.focus();
+    }
+    function terminarDesafio(ok) {
+      if (desafio == null) return;
+      const n = desafio; desafio = null;
+      clearTimeout(G.tVic); G.sigNivel = null;
+      juegoIniciado = false; volver.style.display = 'none';
+      document.getElementById('mensaje-victoria').style.display = 'none';
+      const mp = document.getElementById('menu-pausa'); if (mp && mp.style.display !== 'none' && typeof cerrarPausa === 'function') cerrarPausa();
+      if (contextoAudio.state === 'running') { contextoAudio.suspend(); pausoAudio = true; }
+      marco.style.visibility = ''; marco.style.pointerEvents = '';
+      try { marco.contentWindow.postMessage({ tipo: 'huellas-desafio', evento: 'fin', nivel: n, ok, tiempo: tiempoNivel }, '*'); marco.contentWindow.focus(); } catch (err) {}
+    }
+    volver.addEventListener('click', () => terminarDesafio(false));
+    // "Volver al inicio" del menú de pausa: en un desafío vuelve al mundo
+    document.getElementById('boton-ir-al-inicio').addEventListener('click', (e) => {
+      if (desafio == null) return;
+      e.stopImmediatePropagation(); terminarDesafio(false);
+    }, true);
+    // al llegar a la meta: en vez de pasar al nivel siguiente, festeja y vuelve al mundo
+    const metaDesafio = revisarSiLlegoALaMeta;
+    revisarSiLlegoALaMeta = function () {
+      const antes = nivelCompletado; metaDesafio();
+      if (desafio == null || antes || !nivelCompletado) return;
+      clearTimeout(G.tVic);
+      const n = desafio; G.sigNivel = () => terminarDesafio(true);
+      const m = document.getElementById('mensaje-victoria');
+      m.innerHTML = `<div>🏆 ¡Desafío ${n + 1} superado! 🐾${typeof resumenNivel === 'function' ? resumenNivel() : ''}<div style="font-size:15px;opacity:.85;margin-top:12px">Volviendo al mundo…</div></div>`;
+      m.style.display = 'flex';
+      G.tVic = setTimeout(() => terminarDesafio(true), 3200);
+    };
+
     window.addEventListener('message', (e) => {
       const d = e.data;
       if (d && d.tipo === 'huellas-mundo' && d.evento === 'salir') cerrar();
+      if (d && d.tipo === 'huellas-mundo' && d.evento === 'desafio') abrirDesafio(+d.nivel);
     });
-    window.__mundoAbierto = { abrir, cerrar };
+    window.__mundoAbierto = { abrir, cerrar, abrirDesafio, terminarDesafio, get desafio() { return desafio; }, llegarMeta() { personaje.position.copy(meta.position); } }; // llegarMeta: para las pruebas
   })();
 </script>
 <script src="graficos.js"></script>

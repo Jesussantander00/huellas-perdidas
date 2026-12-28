@@ -21,6 +21,7 @@
       collar: { icono: '🔵', nombre: 'Collar del perro', texto: 'Se le enganchó en una rama del bosque.' },
       pelota: { icono: '🎾', nombre: 'Pelota mordida', texto: 'Estaba en la puerta del granero. Es la suya.' },
       marcas: { icono: '🛞', nombre: 'Marcas de ruedas', texto: 'De un auto negro que salió del campamento hacia el este.' },
+      huevos: { icono: '🥚', nombre: 'Huevos de Don Ramón', texto: 'Una docena, por devolverle las gallinas al gallinero.' },
       perro: { icono: '🐕', nombre: 'Tu perro', texto: 'Rescatado de la jaula del auto negro. Ahora te acompaña a todos lados.' },
       nota: { icono: '📝', nombre: 'Nota de Don Ramón', texto: 'Te presta la camioneta: el auto negro fue hacia el paso.' },
     };
@@ -233,8 +234,10 @@
 
     // ---------- interacción (E o botón ✋) ----------
     let cercaDe = null;
+    HP.puntos = HP.puntos || []; // { x, z, r, aviso, al(), activo(), extra: true }
     function usar() {
       if (!cercaDe) return;
+      if (cercaDe.extra) return cercaDe.al();     // personajes, desafíos, misiones secundarias
       const p = PASOS[estado.paso];
       if (p && p.tipo === 'usar') { p.al(); avanzar(); }
     }
@@ -373,6 +376,7 @@
       const p = PASOS[estado.paso];
       if (p.donde) { const [u, v] = aMapa(p.donde.x, p.donde.z, W); x.font = '20px system-ui'; x.fillText('⭐', u, v + 7); }
       if (HP.vehiculos) for (const ve of HP.vehiculos.lista) if (ve !== HP.vehiculos.conduciendo) { const [u, v] = aMapa(ve.x, ve.z, W); x.font = '16px system-ui'; x.fillText(ve.tipo === 'buggy' ? '🏎️' : '🛻', u, v + 6); }
+      if (HP.marcasMapa) for (const mk of HP.marcasMapa()) { const [u, v] = aMapa(mk.x, mk.z, W); x.font = '15px system-ui'; x.fillText(mk.icono, u, v + 5); }
       if (estado.perro || perro.estado !== 'perdido') { const [u, v] = aMapa(perro.pos.x, perro.pos.z, W); x.font = '16px system-ui'; x.fillText('🐕', u, v + 6); }
       const [u, v] = aMapa(jugador.pos.x, jugador.pos.z, W);
       x.save(); x.translate(u, v); x.rotate(-jugador.rumbo + Math.PI); x.fillStyle = '#ff4a3d'; x.strokeStyle = '#fff'; x.lineWidth = 2;
@@ -410,12 +414,21 @@
         if (p.tipo === 'llegar' && d < (p.radio || 5)) { p.al(); avanzar(); }
       } else $('objetivo').querySelector('em').textContent = '';
       $('flecha').hidden = !p.donde;
+      // otros puntos para usar (Don Ramón, desafíos, misiones secundarias): el de la historia va primero
+      if (!cercaDe && !(HP.vehiculos && HP.vehiculos.conduciendo)) {
+        let dMin = Infinity;
+        for (const q of HP.puntos) {
+          if (q.activo && !q.activo()) continue;
+          const d = Math.hypot(jugador.pos.x - q.x, jugador.pos.z - q.z);
+          if (d < (q.r || 2.6) && d < dMin) { dMin = d; cercaDe = q; }
+        }
+      }
       $('aviso').hidden = !cercaDe; $('b-accion').hidden = !cercaDe;
-      if (cercaDe) $('aviso').textContent = (HP.esTactil ? '✋ ' : 'E · ') + cercaDe.aviso;
+      if (cercaDe) $('aviso').textContent = (HP.esTactil ? '✋ ' : 'E · ') + (typeof cercaDe.aviso === 'function' ? cercaDe.aviso() : cercaDe.aviso);
       if (tMensaje > 0 && (tMensaje -= dt) <= 0) $('mensaje').classList.remove('visible');
       if (!$('panel-mapa').hidden && (Math.floor(t * 4) % 2 === 0)) pintarMapa();
       if ((tGuardar -= dt) <= 0) { tGuardar = 5; guardar(); }
     }
-    return { actualizar, estado, PASOS, usar, guardar };
+    return { actualizar, estado, PASOS, FIN, usar, guardar, mensaje, dar, get terminada() { return estado.paso >= FIN; } };
   };
 })();

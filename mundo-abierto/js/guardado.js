@@ -18,6 +18,8 @@
     misiones: { 'huellas-valle': { paso: 0 } },
     regiones: { descubiertas: [] },
     clasicos: { completados: [] },       // niveles clásicos jugados como desafío
+    secundarias: {},                     // misiones secundarias (gallinas, carrera del cañón)
+    hora: null,                          // hora del día (ciclo de día y noche)
     tiempoJugado: 0,                     // segundos
   });
 

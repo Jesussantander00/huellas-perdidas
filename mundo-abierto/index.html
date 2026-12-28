@@ -88,7 +88,7 @@
 <button id="b-sonido" class="b-hud" aria-label="Sonido">🔊</button>
 <button id="b-inv" class="b-hud" aria-label="Mochila (I)" title="Mochila (I)">🎒</button>
 <button id="b-accion" class="b-hud" aria-label="Usar (E)" hidden>✋</button>
-<div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro · 🛻 vehículos · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
+<div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro · 🛻 vehículos · 🏆 desafíos · 👨‍🌾 Don Ramón · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
 <div id="panel-inv" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Mochila</h2><ul id="lista-inv"></ul><p>🦴 Huesos: <b id="inv-huesos"></b></p></div>
 <div id="final" class="panel" hidden><h2>¡Lo rescataste! 🐕</h2><p>Seguiste las pistas por el valle, cruzaste la montaña y alcanzaste al auto negro en el cañón. Tu perro está a salvo y ahora te acompaña a todos lados.</p><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small>Historia completada. Ya podés usar el buggy y recorrer todo el mundo libremente.</small></p><button id="b-seguir">Seguir explorando</button></div>
 
@@ -103,6 +103,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <!-- Módulos del mundo abierto (en este orden) -->
 <script src="js/calidad-grafica.js"></script>
+<script src="js/dia-noche.js"></script>
 <script src="js/clima.js"></script>
 <script src="js/recursos.js"></script>
 <script src="js/guardado.js"></script>
@@ -116,6 +117,7 @@
 <script src="js/jugador-3d.js"></script>
 <script src="js/perro-3d.js"></script>
 <script src="js/vehiculos.js"></script>
+<script src="js/mundo-vivo.js"></script>
 <script src="js/camara-3d.js"></script>
 <script src="js/misiones.js"></script>
 <script src="js/sonido.js"></script>

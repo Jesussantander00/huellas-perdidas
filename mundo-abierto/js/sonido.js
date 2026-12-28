@@ -131,6 +131,8 @@
     // golpe al chocar y portazo al subir o bajar
     ef.golpe = function (fuerza) { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.3, 180, 'lowpass', 0.35 * fuerza); tono(t, 0.2, 90, 45, 0.2 * fuerza); };
     ef.puerta = function () { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.12, 600, 'bandpass', 0.18, 2); tono(t, 0.08, 160, 90, 0.08); };
+    // pausa todo el sonido del mundo (mientras jugás un desafío clásico encima)
+    ef.pausar = function (si) { if (!ctx) return; if (si) ctx.suspend(); else ctx.resume(); };
     return ef;
   };
 })();

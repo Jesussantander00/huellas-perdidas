@@ -144,6 +144,10 @@
       return v;
     });
     let conduciendo = null, cerca = null, tAviso = 0;
+    // faros: una sola luz (siempre en la escena, así no se recompilan los materiales) que va con el vehículo que manejás
+    const faro = new THREE.SpotLight(0xfff0d0, 0, 75, 0.55, 0.55, 1.1);
+    escena.add(faro, faro.target);
+    const mFaros = lista.map((v) => { let m = null; v.cuerpo.traverse((o) => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex() === 0xffe3b0) m = o.material; }); return m; });
     const vel = new THREE.Vector3();
 
     // altura de las cuatro ruedas → altura, cabeceo y balanceo
@@ -280,6 +284,15 @@
     const velo = document.getElementById('velocimetro');
     function actualizar(dt, E) {
       for (const v of lista) { if (v.oculto) continue; if (v === conduciendo || v.ai || Math.abs(v.v) > 0.01 || v.enAire) fisica(v, dt, E); colocar(v, dt); }
+      // de noche se prenden los faros
+      const noche = HP.diaNoche ? 1 - HP.diaNoche.dia : 0;
+      mFaros.forEach((m, i) => { if (m) m.emissiveIntensity = 1.2 + noche * 4 * (lista[i] === conduciendo || lista[i].ai ? 1 : 0.15); });
+      if (conduciendo && noche > 0.05) {
+        const v = conduciendo, fx = Math.sin(v.h), fz = Math.cos(v.h);
+        faro.position.set(v.x + fx * 2.3, v.y + 0.95, v.z + fz * 2.3);
+        faro.target.position.set(v.x + fx * 22, M.alturaEn(v.x + fx * 22, v.z + fz * 22), v.z + fz * 22);
+        faro.intensity = 3.2 * noche;
+      } else faro.intensity = 0;
       if (conduciendo) {
         E.saltar = false; // el salto no se acumula mientras manejás
         const v = conduciendo;

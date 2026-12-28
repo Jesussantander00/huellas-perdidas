@@ -95,7 +95,7 @@
       horizonte: entorno.HORIZONTE.clone(), niebla: escena.fog.density, sol: entorno.sol.intensity,
       exposicion: renderizador.toneMappingExposure,
     };
-    const gris = new THREE.Color(0x7a848b), tmp = new THREE.Color();
+    const gris = new THREE.Color(0x7a848b), gris2 = new THREE.Color(), tmp = new THREE.Color();
     let relampago = 0, tRelampago = 8;
     const clima = { actual, get nombre() { return nombre; }, get icono() { return ESTADOS[nombre].icono; }, alTrueno: null };
 
@@ -130,17 +130,18 @@
       const n = actual.nubes;
       entorno.cielo.material.uniforms.uNubes.value = n;
       entorno.cielo.material.uniforms.uFlash.value = flash;
-      tmp.copy(base.horizonte).lerp(gris, n * 0.75);
+      const DN = HP.diaNoche;
+      tmp.copy(DN ? DN.horizonte : base.horizonte).lerp(DN ? gris2.copy(gris).multiplyScalar(0.25 + 0.75 * DN.dia) : gris, n * 0.75);
       entorno.HORIZONTE.copy(tmp);
       escena.fog.color.copy(tmp); escena.background.copy(tmp);
       escena.fog.density = base.niebla * (1 + n * 0.6 + actual.lluvia * 2.2);
-      entorno.sol.intensity = base.sol * (1 - n * 0.9);
-      entorno.hemi.intensity = entorno.hemiBase * (1 + n * 3) + flash * 2.5;
-      renderizador.toneMappingExposure = base.exposicion * (1 - n * 0.12);
+      entorno.sol.intensity = (DN ? DN.intensidad : base.sol) * (1 - n * 0.9);
+      entorno.hemi.intensity = entorno.hemiBase * (1 + n * 3) * (DN ? DN.ambiente : 1) + flash * 2.5;
+      renderizador.toneMappingExposure = base.exposicion * (1 - n * 0.12) * (DN ? DN.exposicion : 1);
 
       // lluvia
       const u = lluvia.material.uniforms;
-      u.uT.value = t; u.uCentro.value.copy(centro); u.uFuerza.value = actual.lluvia; u.uLuz.value = 1 - n * 0.35 + flash;
+      u.uT.value = t; u.uCentro.value.copy(centro); u.uFuerza.value = actual.lluvia; u.uLuz.value = (1 - n * 0.35) * (HP.diaNoche ? 0.3 + 0.7 * HP.diaNoche.dia : 1) + flash;
       lluvia.visible = actual.lluvia > 0.01;
     };
     return clima;

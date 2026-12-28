@@ -202,6 +202,29 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 - **El perro (Shiba Inu):** perdido, olfatea, mira y come. Después de encontrarlo camina o galopa detrás tuyo y se sienta a mirarte cuando parás. Si queda muy lejos, aparece atrás tuyo.
 - **Cámara** en tercera persona, suave: vuelve sola detrás del jugador al caminar y se acerca si una loma lo tapa.
 
+### Día y noche
+
+- **Un día dura unos 14 minutos** (40 s por hora de día y 20 s por hora de noche). El sol sale por el este a las 6 y se pone por el oeste a las 18. Arriba, junto a la brújula, se ve la hora (☀️ o 🌙).
+- **Atardecer naranja** del lado del sol, con nubes doradas. **De noche:** cielo casi negro con estrellas y luna, luz azulada de luna con sombras suaves, y luciérnagas en el valle.
+- **Faros:** de noche se prenden los faros del vehículo que manejás y alumbran el camino.
+- La hora se guarda con la partida. Con `?hora=21` se fija la hora para probar.
+
+### Mundo vivo: Don Ramón, animales y misiones secundarias
+
+- **Don Ramón**, el granjero, aparece en la granja cuando terminás la historia. Hablás con él con E o ✋, te agradece el rescate, te da misiones y después charla de lo que hiciste (tu récord, los desafíos que llevás, la noche). En el mapa: 👨‍🌾.
+- **Gallinas** que picotean en el patio, junto a su gallinero, y se corren si las pisás. De noche se meten solas en el gallinero.
+- **Jabalíes** en el bosque y en la zona de búsqueda: pasean y salen corriendo si te acercás (de más lejos si vas manejando).
+- **Pájaros** que cruzan el cielo en bandada durante el día.
+- **Misión «Las gallinas de Don Ramón»:** se le escaparon seis gallinas por la granja (🐔 en el mapa). Te acercás a cada una y vuelve corriendo al gallinero. Cuando están todas, Don Ramón te da una docena de huevos 🥚.
+- **Misión «Carrera del cañón»:** una bandera a cuadros 🏁 en la bajada al desierto, junto al buggy, después de la historia. Con E (o llegando con un vehículo) aparecen 14 aros por la carretera, del desierto al final del cañón. El reloj arranca en el primer aro. Medalla 🥇 si bajás de 0:40 (el récord del sobrino de Don Ramón), 🥈 hasta 0:50 y si no 🥉. Se guarda tu mejor tiempo. Si te bajás o te alejás mucho de los aros, se cancela.
+
+### Desafíos: los niveles clásicos dentro del mundo
+
+- **Diez piedras con una huella** 🐾 repartidas por el mundo: cinco en el valle, dos en la zona de búsqueda, una en el paso y dos en el desierto. Cada una es uno de los 10 niveles clásicos. En el mapa: 🐾 abierto, 🏆 superado, 🔒 cerrado.
+- Van en orden: el 1 está abierto desde el principio y cada uno abre el siguiente.
+- Con E o ✋ el nivel se abre **encima del mundo**. El mundo queda en pausa (también el sonido). Al llegar a la meta aparece «¡Desafío superado!» y a los 3 s volvés al **mismo lugar** donde estabas. Con «← Volver al mundo» arriba, o con «Volver al inicio» del menú de pausa, salís sin terminarlo.
+- Los desafíos superados se guardan con la partida. Funcionan dentro del juego completo («Jugar ▶»). Si el mundo se abre suelto, la piedra avisa que hay que abrirlo desde el juego.
+
 ### Clima, viento y sonido
 
 - **Clima que cambia solo:** sol (unos 2,5 min) → nublado → lluvia → tormenta → lluvia → nublado. Con nubes se apaga el sol y las sombras se suavizan. Con lluvia el suelo se moja (más oscuro, con brillo y charcos en el camino) y se seca despacio, y la niebla se cierra. En tormenta hay relámpagos y, unos segundos después, el trueno. El ícono del tiempo (☀️ ⛅ 🌧️ ⛈️) aparece junto a la brújula.
@@ -240,6 +263,7 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 | `?nuevo` | Empieza la misión de cero, sin el guardado |
 | `?x=…&z=…&rumbo=…` | Empieza en otra posición (por ejemplo `x=330&z=-176` es el paso y `x=640&z=-243` el cañón) |
 | `?perro=sigue` | El perro ya te sigue desde el principio |
+| `?hora=21` | Fija la hora del día (de 0 a 24) |
 
 Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si el mundo se abre así, suelto, carga el niño y el perro desde la carpeta `modelos/`.
 
@@ -248,6 +272,7 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | Archivo | Qué hace |
 |---|---|
 | `calidad-grafica.js` | Calidades y ajuste automático por fps |
+| `dia-noche.js` | Ciclo de día y noche: sol, luna, estrellas, atardecer y luz |
 | `clima.js` | Ciclo del tiempo, lluvia, suelo mojado, viento y relámpagos |
 | `recursos.js` | Carga los modelos 3D desde el juego principal o desde `modelos/` |
 | `guardado.js` | Guardado general de toda la partida |
@@ -260,6 +285,7 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `controles.js` | Teclado, mouse, palanca y botones táctiles |
 | `jugador-3d.js` | Movimiento, física y animaciones del niño |
 | `vehiculos.js` | La camioneta y el buggy: modelos, manejo, subir y bajar |
+| `mundo-vivo.js` | Don Ramón, gallinas, jabalíes, pájaros, luciérnagas, misiones secundarias y desafíos |
 | `perro-3d.js` | El perro: perdido, feliz y compañero |
 | `camara-3d.js` | Cámara en tercera persona |
 | `misiones.js` | Misión, huellas, huesos, mochila, mapa y guardado |
@@ -283,7 +309,7 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 | 2. Mapa continuo | Terreno por baldosas, Paso de la Montaña, carretera y región del Cañón del desierto | ✅ Hecha |
 | 3. Vehículos | Subir y bajar, manejar por todo el mapa, choques, cámara de manejo y el perro de acompañante | ✅ Hecha |
 | 4. Historia completa | Secuestro, viaje al cañón, persecución y rescate | ✅ Hecha |
-| 5. Mundo vivo | Día y noche, personajes, animales, misiones secundarias y niveles clásicos como desafíos | Pendiente |
+| 5. Mundo vivo | Día y noche, personajes, animales, misiones secundarias y niveles clásicos como desafíos | ✅ Hecha |
 | 6. Pulido | Efectos de `graficos.js`, agua y rendimiento en PC y celular reales | Pendiente |
 
 **Etapa 1, lo que cambió:**
@@ -311,6 +337,14 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - **Marcas de ruedas** por toda la carretera, de la granja al cañón, mientras dura el viaje.
 - **Vehículos con llave:** la camioneta se abre con la nota y el buggy al terminar la historia. Si te acercás antes, se puede mirar y te dice por qué no podés.
 - En la prueba, una partida automática hizo la historia entera (pistas, nota, manejo, persecución de unos 14 s y rescate) sin errores.
+
+**Etapa 5, lo que cambió:**
+- **Día y noche** (`dia-noche.js`): sol que cruza el cielo, atardecer, noche con luna y estrellas, faros. De noche también se baja la luz del cielo (HDRI) en todos los materiales, para que la noche sea oscura de verdad.
+- **Mundo vivo** (`mundo-vivo.js`): Don Ramón (el modelo del granjero del juego clásico), gallinas y gallinero, jabalíes (el modelo del juego clásico, con las patas animadas), pájaros y luciérnagas.
+- **Misiones secundarias:** las gallinas de Don Ramón y la carrera del cañón con aros y récord.
+- **Desafíos:** los 10 niveles clásicos se juegan desde piedras en el mundo y volvés al mismo lugar. El juego principal (`index.html`) ahora escucha el pedido del mundo, carga el nivel, y al llegar a la meta avisa al mundo en vez de pasar al nivel siguiente.
+- **Puntos para usar:** además del paso de la historia, ahora cualquier cosa del mundo puede tener su «E · …» (hablar, jugar un desafío, largar una carrera). El de la historia tiene prioridad.
+- **Pruebas:** la historia entera sigue pasando; Don Ramón, las seis gallinas, los huevos y la carrera se probaron con una partida automática; en el juego completo se abrió el desafío 1, se llegó a la meta, se volvió al mismo lugar con el desafío guardado, y «Volver al mundo» sale sin terminarlo.
 
 ## 8. Gráficos de los niveles: los 12 pasos
 
@@ -346,11 +380,11 @@ huellas-perdidas/
 ├── HUELLAS-PERDIDAS.md     Este documento
 ├── mundo-abierto/          Juego principal: Valle del Despertar
 │   ├── index.html
-│   └── js/                 Los 18 módulos de la sección 7b
+│   └── js/                 Los 20 módulos de la sección 7b
 ├── carrera/                Mundo extra "Cañón del desierto"
 │   ├── index.html
 │   └── js/                 main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
-├── modelos/                Personaje, perro, naturaleza, hueso y estrella
+├── modelos/                Personaje, perro, granjero, jabalí, naturaleza, hueso y estrella
 ├── texturas-polyhaven/     Texturas del suelo y luz del cielo (HDRI)
 ├── codigo-por-version/     Bloques de código de versiones anteriores
 └── herramientas/           Conversor de modelos
@@ -371,6 +405,7 @@ huellas-perdidas/
 | Etapa 2 del mundo unificado | Terreno por baldosas, carretera, Paso de la Montaña, Cañón del desierto y mapa del mundo |
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
+| Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
 
 ## 11. Pendiente
 
@@ -379,7 +414,7 @@ huellas-perdidas/
 - El tacto en un teléfono de verdad (se probó con un celular simulado).
 - El sonido con parlantes de verdad (se comprobó que funciona sin errores, pero no se escuchó).
 
-**Ideas para seguir:** (además de las etapas 5 y 6 de la sección 7c)
+**Ideas para seguir:** (además de la etapa 6 de la sección 7c)
 - Más cosas para hacer con el perro (que busque huesos, jugar con la pelota).
 
 **Otros:**
