@@ -4,7 +4,7 @@
 // Teclado: WASD o flechas para moverse, Shift para correr, Espacio para saltar.
 // Mouse: clic en el juego para mirar con el mouse (Esc lo suelta), rueda = zoom.
 // Celular: palanca a la izquierda, arrastrar a la derecha mueve la cámara,
-// botones de saltar y correr.
+// botones de saltar, correr y usar; dos dedos a la derecha hacen zoom.
 (function () {
   const HP = window.HP = window.HP || {};
   const E = HP.entrada = { mx: 0, mz: 0, correr: false, saltar: false, camDx: 0, camDy: 0, zoom: 0, tactil: false };
@@ -39,17 +39,19 @@
   // ---- táctil ----
   function prepararTactil() {
     const zona = document.getElementById('tactil'); if (!zona) return;
-    zona.hidden = false; E.tactil = true;
+    zona.hidden = false; E.tactil = true; document.body.classList.add('tactil');
     const base = document.getElementById('palanca'), perilla = base.querySelector('i');
     let dedoPalanca = null, dedoCamara = null, origen = null, ultimo = null;
     const RADIO = 52;
+    let pinza = null; // dos dedos en la mitad derecha = zoom
     addEventListener('touchstart', (e) => {
       for (const t of e.changedTouches) {
-        if (t.target.closest && t.target.closest('button')) continue;
+        if (t.target.closest && (t.target.closest('button') || t.target.closest('.panel'))) continue;
         if (t.clientX < innerWidth * 0.45 && dedoPalanca === null) {
           dedoPalanca = t.identifier; origen = { x: t.clientX, y: t.clientY };
           base.style.left = (t.clientX - 60) + 'px'; base.style.top = (t.clientY - 60) + 'px'; base.classList.add('activa');
         } else if (dedoCamara === null) { dedoCamara = t.identifier; ultimo = { x: t.clientX, y: t.clientY }; }
+        else if (pinza === null) { const otro = [...e.touches].find((u) => u.identifier === dedoCamara); if (otro) pinza = { a: dedoCamara, b: t.identifier, d: Math.hypot(t.clientX - otro.clientX, t.clientY - otro.clientY) }; }
       }
     }, { passive: true });
     addEventListener('touchmove', (e) => {
@@ -59,16 +61,21 @@
           if (l > RADIO) { dx *= RADIO / l; dy *= RADIO / l; }
           perilla.style.transform = `translate(${dx}px, ${dy}px)`;
           E.mx = dx / RADIO; E.mz = dy / RADIO;
+        } else if (pinza && (t.identifier === pinza.a || t.identifier === pinza.b)) {
+          const A = [...e.touches].find((u) => u.identifier === pinza.a), B = [...e.touches].find((u) => u.identifier === pinza.b);
+          if (A && B) { const d = Math.hypot(A.clientX - B.clientX, A.clientY - B.clientY); if (Math.abs(d - pinza.d) > 18) { E.zoom += d < pinza.d ? 1 : -1; pinza.d = d; } }
+          if (t.identifier === dedoCamara) ultimo = { x: t.clientX, y: t.clientY };
         } else if (t.identifier === dedoCamara) {
           E.camDx += (t.clientX - ultimo.x) * 1.6; E.camDy += (t.clientY - ultimo.y) * 1.6; ultimo = { x: t.clientX, y: t.clientY };
         }
       }
-      e.preventDefault();
+      if (!(e.target.closest && e.target.closest('.panel'))) e.preventDefault();
     }, { passive: false });
     const soltar = (e) => {
       for (const t of e.changedTouches) {
         if (t.identifier === dedoPalanca) { dedoPalanca = null; E.mx = E.mz = 0; perilla.style.transform = ''; base.classList.remove('activa'); base.style.left = base.style.top = ''; }
         if (t.identifier === dedoCamara) dedoCamara = null;
+        if (pinza && (t.identifier === pinza.a || t.identifier === pinza.b)) pinza = null;
       }
     };
     addEventListener('touchend', soltar); addEventListener('touchcancel', soltar);

@@ -39,6 +39,7 @@
   // el perro empieza perdido en el campamento de la zona de búsqueda
   const perro = HP.crearPerro(escena, { x: -149, z: -86, rumbo: 2.2 });
   if (params.get('perro') === 'sigue') perro.estado = 'sigue';
+  const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
 
   // ---- HUD: nombre del sector al entrar ----
   const cartel = document.getElementById('cartel'), coords = document.getElementById('coords'), fpsEl = document.getElementById('fps');
@@ -68,8 +69,8 @@
   // la ayuda se va sola cuando el jugador empieza a moverse
   const ayuda = document.getElementById('ayuda');
   ayuda.textContent = HP.esTactil
-    ? 'Palanca: moverte · Arrastrá a la derecha: mirar · ⤒ saltar · » correr'
-    : 'WASD / flechas: moverte · Shift: correr · Espacio: saltar · Clic: mirar con el mouse · Rueda: zoom';
+    ? 'Palanca: moverte · Arrastrá a la derecha: mirar · ⤒ saltar · » correr · ✋ usar'
+    : 'WASD: moverte · Shift: correr · Espacio: saltar · E: usar · M: mapa · I: mochila · Clic: mirar con el mouse';
 
   addEventListener('resize', () => {
     camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix();
@@ -83,6 +84,7 @@
     const E = HP.leerEntrada();
     jugador.actualizar(dt, E, camaraTP.yaw);
     perro.actualizar(dt, jugador);
+    misiones.actualizar(dt, ahora / 1000);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
     streaming.actualizar(dt, jugador.pos);
@@ -102,5 +104,5 @@
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones };
 })();

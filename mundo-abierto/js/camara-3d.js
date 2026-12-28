@@ -13,8 +13,16 @@
     const foco = jugador.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
     const deseada = new THREE.Vector3(), tmp = new THREE.Vector3();
     const SENS = 0.0032;
+    let guia = null;
 
     function actualizar(dt, E) {
+      // giro guiado (por ejemplo, al mirar por el catalejo)
+      if (guia) {
+        guia.t -= dt; let d = guia.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        yaw += d * (1 - Math.exp(-3 * dt)); pitch += (0.12 - pitch) * (1 - Math.exp(-3 * dt));
+        quieto = 0; E.camDx = E.camDy = 0;
+        if (guia.t <= 0) guia = null;
+      }
       // giro manual
       if (E.camDx || E.camDy) {
         yaw -= E.camDx * SENS; pitch += E.camDy * SENS;
@@ -53,6 +61,6 @@
       camara.position.copy(deseada);
       camara.lookAt(foco);
     }
-    return { actualizar, get yaw() { return yaw; } };
+    return { actualizar, mirarHacia(y, seg) { guia = { yaw: y, t: seg }; }, get yaw() { return yaw; } };
   };
 })();
