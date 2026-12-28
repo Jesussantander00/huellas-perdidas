@@ -1,0 +1,116 @@
+// ============================================================
+// Mundo abierto · sonido (todo sintetizado con Web Audio, sin archivos)
+// ============================================================
+// Ambiente: viento y lluvia según el clima, pájaros cuando hay sol, truenos.
+// Efectos: pasos (pasto, tierra o charcos), aterrizaje, ladridos, hueso,
+// objeto de la misión y final. El navegador solo deja sonar después del
+// primer toque o tecla. El botón 🔊 lo silencia (y se recuerda).
+(function () {
+  const HP = window.HP = window.HP || {};
+  const CLAVE = 'hp_mundo_sonido';
+
+  HP.crearSonido = function () {
+    let ctx = null, master = null, ruido = null, viento = null, lluvia = null, filtroViento = null;
+    let mudo = false;
+    try { mudo = localStorage.getItem(CLAVE) === '0'; } catch (e) {}
+    const boton = document.getElementById('b-sonido');
+    const pintar = () => { boton.textContent = mudo ? '🔇' : '🔊'; boton.title = mudo ? 'Activar sonido' : 'Silenciar'; };
+    pintar();
+
+    function iniciar() {
+      if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = mudo ? 0 : 0.8; master.connect(ctx.destination);
+      // 2 s de ruido blanco reutilizable
+      ruido = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const fuente = () => { const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = true; s.start(0, Math.random() * 2); return s; };
+      // viento: ruido grave que sube y baja
+      filtroViento = ctx.createBiquadFilter(); filtroViento.type = 'lowpass'; filtroViento.frequency.value = 350; filtroViento.Q.value = 0.8;
+      viento = ctx.createGain(); viento.gain.value = 0;
+      fuente().connect(filtroViento).connect(viento).connect(master);
+      // lluvia: ruido agudo
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+      lluvia = ctx.createGain(); lluvia.gain.value = 0;
+      fuente().connect(hp).connect(lp).connect(lluvia).connect(master);
+    }
+    for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, iniciar, { passive: true });
+    boton.addEventListener('click', (e) => {
+      e.stopPropagation(); mudo = !mudo; pintar(); iniciar();
+      try { localStorage.setItem(CLAVE, mudo ? '0' : '1'); } catch (er) {}
+      if (master) master.gain.setTargetAtTime(mudo ? 0 : 0.8, ctx.currentTime, 0.05);
+    });
+    const listo = () => ctx && ctx.state === 'running' && !mudo;
+
+    // ---------- piezas para armar efectos ----------
+    function rafaga(t0, dur, frec, tipo, vol, q = 1, pan = 0) {
+      const s = ctx.createBufferSource(); s.buffer = ruido;
+      const f = ctx.createBiquadFilter(); f.type = tipo; f.frequency.value = frec; f.Q.value = q;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.01, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      s.connect(f).connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(master); } else g.connect(master);
+      s.start(t0, Math.random() * 1.5, dur + 0.05);
+    }
+    function tono(t0, dur, f0, f1, vol, forma = 'sine', pan = 0) {
+      const o = ctx.createOscillator(); o.type = forma;
+      o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      o.connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(master); } else g.connect(master);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    }
+
+    const ef = {
+      paso(superficie, fuerza = 1) {
+        if (!listo()) return; const t = ctx.currentTime, v = 0.09 * fuerza * (0.8 + Math.random() * 0.4);
+        if (superficie === 'charco') { rafaga(t, 0.12, 2200, 'bandpass', v * 1.1, 1.2); rafaga(t, 0.07, 500, 'lowpass', v * 0.6); }
+        else if (superficie === 'tierra') rafaga(t, 0.09, 650 + Math.random() * 200, 'bandpass', v * 1.3, 1.4);
+        else if (superficie === 'madera') { rafaga(t, 0.07, 320, 'bandpass', v * 1.8, 3); tono(t, 0.06, 140, 90, v * 0.8); }
+        else rafaga(t, 0.11, 1400 + Math.random() * 600, 'bandpass', v, 0.7);
+      },
+      aterrizar(fuerza) { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.18, 280, 'lowpass', 0.25 * fuerza); tono(t, 0.12, 110, 60, 0.12 * fuerza); },
+      ladrido(veces = 2, distancia = 0) {
+        if (!listo()) return; const vol = 0.2 / (1 + distancia * 0.08);
+        for (let i = 0; i < veces; i++) {
+          const t = ctx.currentTime + i * 0.28 + Math.random() * 0.05;
+          tono(t, 0.13, 720, 380, vol, 'sawtooth'); rafaga(t, 0.1, 1100, 'bandpass', vol * 0.6, 2);
+        }
+      },
+      hueso() { if (!listo()) return; const t = ctx.currentTime; [880, 1175, 1568].forEach((f, i) => tono(t + i * 0.07, 0.25, f, f, 0.08, 'triangle')); },
+      objeto() { if (!listo()) return; const t = ctx.currentTime; [523, 659, 784, 1047].forEach((f, i) => tono(t + i * 0.09, 0.4, f, f, 0.08, 'triangle')); },
+      final() {
+        if (!listo()) return; const t = ctx.currentTime;
+        [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tono(t + i * 0.14, 0.5, f, f, 0.09, 'triangle'));
+        ef.ladrido(3);
+      },
+      trueno(fuerza) {
+        if (!listo()) return; const t = ctx.currentTime;
+        rafaga(t, 3.5 * fuerza + 1, 90, 'lowpass', 0.5 * Math.min(1, fuerza + 0.2), 0.7);
+        rafaga(t + 0.1, 1.2, 220, 'lowpass', 0.3 * fuerza, 0.7);
+      },
+      pajaro() {
+        const t = ctx.currentTime, pan = Math.random() * 1.6 - 0.8, base = 2400 + Math.random() * 1800, notas = 2 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < notas; i++) tono(t + i * (0.09 + Math.random() * 0.05), 0.07 + Math.random() * 0.05, base * (0.9 + Math.random() * 0.3), base * (1.1 + Math.random() * 0.4), 0.025, 'sine', pan);
+      },
+    };
+
+    // ---------- ambiente, cada cuadro ----------
+    let tPajaro = 3;
+    ef.ambiente = function (dt, clima, enBosque, altura) {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime, a = clima.actual;
+      const vV = 0.03 + HP.climaU.uViento.value * 0.11 + Math.max(0, altura - 25) * 0.002;
+      viento.gain.setTargetAtTime(vV * (enBosque ? 0.7 : 1), t, 0.4);
+      filtroViento.frequency.setTargetAtTime(250 + HP.climaU.uViento.value * 500 + Math.sin(t * 0.7) * 80, t, 0.5);
+      lluvia.gain.setTargetAtTime(a.lluvia * 0.22, t, 0.6);
+      // pájaros si hay sol (más en el bosque)
+      if ((tPajaro -= dt) <= 0) {
+        tPajaro = (enBosque ? 1.5 : 3.5) + Math.random() * 5;
+        if (a.nubes < 0.55 && a.lluvia < 0.1 && !mudo) ef.pajaro();
+      }
+    };
+    return ef;
+  };
+})();

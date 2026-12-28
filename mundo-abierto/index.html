@@ -15,7 +15,7 @@
   #ayuda { bottom: 22px; left: 50%; transform: translateX(-50%); font-size: 15px; padding: 8px 16px; border-radius: 18px;
     background: rgba(20, 28, 20, .42); white-space: nowrap; transition: opacity 1s; }
   #ayuda.oculta { opacity: 0; }
-  #cartel { top: 22%; left: 50%; transform: translate(-50%, 8px); text-align: center; opacity: 0; transition: opacity .9s, transform .9s; }
+  #cartel { top: max(22%, 178px); left: 50%; transform: translate(-50%, 8px); text-align: center; opacity: 0; transition: opacity .9s, transform .9s; }
   #cartel.visible { opacity: 1; transform: translate(-50%, 0); }
   #cartel b { display: block; font: 300 44px/1.1 Georgia, 'Times New Roman', serif; letter-spacing: .06em; }
   #cartel span { display: block; margin-top: 8px; font-size: 17px; opacity: .9; }
@@ -32,7 +32,7 @@
   #mensaje { top: 92px; left: 50%; transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 19px; line-height: 1.4; padding: 12px 20px; border-radius: 14px; background: rgba(20, 28, 20, .55); opacity: 0; transition: opacity .6s; }
   #mensaje.visible { opacity: 1; }
   .b-hud { position: fixed; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(20, 28, 20, .5); color: #fff; font-size: 21px; cursor: pointer; }
-  #b-mapa { top: 60px; left: 12px; } #b-inv { top: 112px; left: 12px; }
+  #b-mapa { top: 60px; left: 12px; } #b-inv { top: 112px; left: 12px; } #b-sonido { top: 164px; left: 12px; font-size: 18px; }
   #b-accion { right: 30px; bottom: 140px; width: 72px; height: 72px; font-size: 30px; background: rgba(255, 211, 107, .85); }
   #b-accion[hidden] { display: none; }
   .panel { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 20px; border-radius: 16px; background: rgba(18, 24, 18, .9); color: #fff; max-height: 90vh; overflow: auto; }
@@ -63,7 +63,7 @@
   #b-correr { right: 128px; bottom: 30px; }
   #b-correr.activo { background: rgba(240, 170, 40, .7); }
   /* celular: botones más grandes y cosas de teclado ocultas */
-  body.tactil #b-mapa, body.tactil #b-inv { width: 52px; height: 52px; }
+  body.tactil #b-mapa, body.tactil #b-inv { width: 52px; height: 52px; } body.tactil #b-inv { top: 118px; } body.tactil #b-sonido { top: 176px; }
   body.tactil #aviso { bottom: auto; top: 58%; }
   @media (max-height: 450px) { #b-accion { bottom: 130px; right: 34px; } #objetivo { top: 40px; font-size: 13px; } #cartel b { font-size: 28px; } #mensaje { font-size: 15px; top: 74px; } .panel { padding: 12px; } #lienzo-mapa { width: 70vmin; height: 70vmin; } }
   @media (max-width: 700px) { #cartel b { font-size: 32px; } #ayuda { font-size: 13px; white-space: normal; width: 80vw; text-align: center; bottom: 140px; } #coords { top: 60px; } }
@@ -81,6 +81,7 @@
 <div id="aviso" class="hud" hidden></div>
 <div id="mensaje" class="hud"></div>
 <button id="b-mapa" class="b-hud" aria-label="Mapa (M)" title="Mapa (M)">🗺️</button>
+<button id="b-sonido" class="b-hud" aria-label="Sonido">🔊</button>
 <button id="b-inv" class="b-hud" aria-label="Mochila (I)" title="Mochila (I)">🎒</button>
 <button id="b-accion" class="b-hud" aria-label="Usar (E)" hidden>✋</button>
 <div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro</span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
@@ -98,6 +99,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <!-- Módulos del mundo abierto (en este orden) -->
 <script src="js/calidad-grafica.js"></script>
+<script src="js/clima.js"></script>
 <script src="js/recursos.js"></script>
 <script src="js/mundo-abierto.js"></script>
 <script src="js/streaming-mundo.js"></script>
@@ -108,6 +110,7 @@
 <script src="js/perro-3d.js"></script>
 <script src="js/camara-3d.js"></script>
 <script src="js/misiones.js"></script>
+<script src="js/sonido.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -136,11 +136,15 @@ El nuevo rumbo del juego: una aventura 3D de mundo abierto, con realismo cinemat
 - **Celular:** palanca, arrastrar para mirar, dos dedos para zoom, botones de saltar, correr, usar ✋, mapa y mochila. Ajustado para pantallas bajas en horizontal.
 - **Rendimiento:** pantalla de carga, compilación previa de materiales (sin tirones la primera vez que aparece cada árbol), sombras solo cerca y un ajuste automático que, si bajan los fps, baja primero la nitidez, después acerca el detalle de la vegetación y por último achica las sombras. Medido: alta ≈ 1,3 M triángulos y 390 dibujos, media ≈ 0,8 M y 270, baja ≈ 0,75 M y 240.
 
+- **Clima** (`clima.js`): el tiempo cambia solo (sol → nublado → lluvia → tormenta → nublado). Las nubes tapan el sol y bajan las sombras, llueve alrededor del jugador, el suelo se moja (más oscuro, con brillo y charcos en el camino) y se seca despacio, la niebla se cierra y en tormenta hay relámpagos con trueno. El ícono del tiempo aparece junto a la brújula. Para fijarlo: `?clima=despejado|nublado|lluvia|tormenta`.
+- **Viento:** el pasto, las flores y las copas de los árboles se mueven, más fuerte con mal tiempo y en ráfagas.
+- **Sonido** (`sonido.js`, sintetizado, sin archivos): viento, lluvia, pájaros cuando hay sol (más en el bosque), pasos distintos en pasto, tierra, charcos y madera, aterrizaje, truenos, sonidos al juntar huesos y objetos y una música corta al final. **El perro perdido ladra cada tanto: si estás cerca lo escuchás**, y suena más fuerte cuanto más cerca está. Botón 🔊 para silenciar (se recuerda).
+
 **Sin probar todavía:** los fps reales en una PC y en un celular (las pruebas se hicieron en un navegador sin placa de video), y el tacto en un teléfono de verdad.
 
 **Nota:** el niño y el perro se cargan desde los datos del juego principal, así que se ven cuando el mundo se abre desde el menú. Si se abre `mundo-abierto/index.html` suelto, el perro se carga del archivo `modelos/` y el jugador queda como muñeco de cajas.
 
-**Siguiente:** nuevas zonas, más misiones, clima con lluvia y viento en los árboles.
+**Siguiente:** nuevas zonas y más misiones.
 
 ## 8. Gráficos de los niveles: los 12 pasos
 

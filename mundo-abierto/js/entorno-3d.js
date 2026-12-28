@@ -11,10 +11,10 @@
   function crearCielo() {
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { uSol: { value: SOL_DIR }, uTiempo: { value: 0 }, uHorizonte: { value: HORIZONTE } },
+      uniforms: { uSol: { value: SOL_DIR }, uTiempo: { value: 0 }, uHorizonte: { value: HORIZONTE }, uNubes: { value: 0 }, uFlash: { value: 0 } },
       vertexShader: `varying vec3 vDir;
         void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
-      fragmentShader: `varying vec3 vDir; uniform vec3 uSol, uHorizonte; uniform float uTiempo;
+      fragmentShader: `varying vec3 vDir; uniform vec3 uSol, uHorizonte; uniform float uTiempo, uNubes, uFlash;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
@@ -22,20 +22,23 @@
         void main(){
           vec3 d = normalize(vDir);
           float alt = max(d.y, 0.0);
-          vec3 cenit = vec3(0.22, 0.45, 0.80);
+          vec3 cenit = mix(vec3(0.22, 0.45, 0.80), vec3(0.42, 0.46, 0.50), uNubes);
           vec3 col = mix(uHorizonte, cenit, pow(alt, 0.55));
           float s = max(dot(d, uSol), 0.0);
-          col += vec3(1.0, 0.85, 0.6) * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.6);   // halo del sol
-          col += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, s) * 3.0;      // disco
+          float tapa = 1.0 - uNubes * 0.9;
+          col += vec3(1.0, 0.85, 0.6) * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.6) * tapa;   // halo del sol
+          col += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, s) * 3.0 * tapa * tapa;  // disco
           // nubes: capa plana a lo lejos, más finas cerca del horizonte
           if (d.y > 0.0) {
             vec2 uv = d.xz / (d.y + 0.08) * 1.6 + vec2(uTiempo * 0.004, uTiempo * 0.0015);
-            float c = smoothstep(0.48, 0.78, fbm(uv));
+            float c = smoothstep(0.48 - uNubes * 0.42, 0.78 - uNubes * 0.3, fbm(uv));
             vec3 colNube = mix(vec3(0.78, 0.80, 0.84), vec3(1.0, 0.97, 0.92), smoothstep(0.5, 0.9, fbm(uv + uSol.xz * 0.08)));
-            colNube += vec3(1.0, 0.8, 0.55) * pow(s, 6.0) * 0.5;
-            col = mix(col, colNube, c * smoothstep(0.0, 0.18, d.y) * 0.9);
+            colNube += vec3(1.0, 0.8, 0.55) * pow(s, 6.0) * 0.5 * tapa;
+            colNube = mix(colNube, vec3(0.38, 0.40, 0.44) * (0.8 + 0.4 * fbm(uv * 1.7)), uNubes * 0.85);  // nubes de lluvia
+            col = mix(col, colNube, c * smoothstep(0.0, 0.18, d.y) * (0.9 + uNubes * 0.1));
           }
           col = mix(col, uHorizonte * 0.92, smoothstep(0.02, -0.12, d.y)); // bajo el horizonte = bruma
+          col += vec3(0.75, 0.8, 1.0) * uFlash * 0.9;                       // relámpago
           gl_FragColor = vec4(col, 1.0);
         }`,
     });
@@ -128,6 +131,8 @@
         if (/Leaves_TwistedTree/.test(m.name) && hojaVerde) m.map = hojaVerde;
         if (/Leaves|Grass|Flowers|Leaf/i.test(m.name) || m.transparent) {
           m.transparent = false; m.alphaTest = 0.35; m.side = THREE.DoubleSide; m.depthWrite = true;
+          // viento: el pasto y las flores se mueven mucho, las copas poco (una vez por material)
+          if (HP.agregarViento && !m.userData.viento) { m.userData.viento = true; HP.agregarViento(m, /Grass|Flowers/i.test(m.name) ? 'pasto' : 'hoja'); }
         }
         partes.push({ geo: o.geometry, mat: m, local: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld) });
       });
@@ -219,7 +224,7 @@
         const pm = new THREE.PMREMGenerator(renderizador);
         escena.environment = pm.fromEquirectangular(t).texture;
         t.dispose(); pm.dispose();
-        hemi.intensity = 0.12;
+        hemi.intensity = api.hemiBase = 0.12;
       }, undefined, () => console.warn('[entorno] sin HDRI: queda la luz de hemisferio'));
     }
 
@@ -234,6 +239,7 @@
       sol.target.position.copy(tmp);
       sol.position.copy(tmp).addScaledVector(SOL_DIR, 150);
     }
-    return { sol, hemi, cielo, seguir, SOL_DIR };
+    const api = { sol, hemi, cielo, seguir, SOL_DIR, HORIZONTE, hemiBase: hemi.intensity };
+    return api;
   };
 })();

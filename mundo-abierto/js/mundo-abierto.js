@@ -212,6 +212,7 @@
       uMapaCentro: { value: new THREE.Vector2(CENTRO.x, CENTRO.z) },
       uMapaMitad: { value: MAPA.mitad },
       uBosque: { value: new THREE.Vector3(SECTORES[1].x, SECTORES[1].z, SECTORES[1].r) },
+      uMojado: HP.climaU ? HP.climaU.uMojado : { value: 0 },
     };
     const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.55 });
     m.onBeforeCompile = (sh) => {
@@ -223,7 +224,8 @@
         .replace('#include <common>', `#include <common>
           varying vec3 vPosMundo; varying vec3 vNorMundo;
           uniform sampler2D tPasto, tBosque, tSeco, tNieve, tMapa;
-          uniform vec2 uMapaCentro; uniform float uMapaMitad; uniform vec3 uBosque;
+          uniform vec2 uMapaCentro; uniform float uMapaMitad; uniform vec3 uBosque; uniform float uMojado;
+          float mojadoS;
           float hashS(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float ruidoS(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
             return mix(mix(hashS(i), hashS(i+vec2(1,0)), f.x), mix(hashS(i+vec2(0,1)), hashS(i+vec2(1,1)), f.x), f.y); }
@@ -265,11 +267,16 @@
           // nieve en las cumbres lejanas
           float nieve = smoothstep(105.0, 135.0, vPosMundo.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.6, pend));
           col = mix(col, muestra(tNieve, p, 0.1), nieve);
+          // mojado: más oscuro y con brillo; en el camino se juntan charcos
+          float charco = smoothstep(0.55, 0.75, ruidoS(p * 0.35) * 0.7 + ruidoS(p * 1.3) * 0.3) * smoothstep(0.3, 0.8, pinta.r) * max(0.0, 1.0 - pend * 3.0);
+          mojadoS = uMojado * (1.0 - nieve);
+          col *= mix(1.0, 0.6 - charco * 0.15, mojadoS);
           diffuseColor.rgb *= col;`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-          roughnessFactor = mix(0.97, 0.85, pinta.r);`);
+          roughnessFactor = mix(0.97, 0.85, pinta.r);
+          roughnessFactor = mix(roughnessFactor, mix(0.5, 0.08, charco), mojadoS);`);
     };
-    m.customProgramCacheKey = () => 'suelo-valle-1';
+    m.customProgramCacheKey = () => 'suelo-valle-2';
     return m;
   }
 

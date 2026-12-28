@@ -49,6 +49,40 @@
   if (params.get('perro') === 'sigue') perro.estado = 'sigue';
   const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
 
+  // ---- clima y sonido ----
+  const clima = HP.crearClima(escena, entorno, renderizador, Q);
+  const sonido = HP.sonido = HP.crearSonido();
+  clima.alTrueno = (f) => sonido.trueno(f);
+  const encontrarPerro = perro.encontrar;
+  perro.encontrar = () => { if (perro.estado === 'perdido') sonido.ladrido(3); encontrarPerro(); };
+  let tLadrido = 4, distPaso = 0, enSueloAntes = true, vyAntes = 0;
+  const BOSQUE = HP.mundo.SECTORES[1];
+  function superficie() {
+    const p = jugador.pos;
+    if (p.y - HP.mundo.alturaEn(p.x, p.z) > 0.15) return 'madera'; // piso de la casa o del mirador
+    const m = HP.mundo.leerMapa(p.x, p.z);
+    if (m[0] > 0.35 && HP.climaU.uMojado.value > 0.4) return 'charco';
+    return m[0] > 0.35 || m[1] > 0.3 ? 'tierra' : 'pasto';
+  }
+  function sonidos(dt) {
+    // pasos según lo recorrido; al correr suenan más fuerte
+    const v = Math.hypot(jugador.vel.x, jugador.vel.z);
+    if (jugador.enSuelo && v > 0.8) {
+      distPaso += v * dt;
+      if (distPaso > (v > 6 ? 1.25 : 0.75)) { distPaso = 0; sonido.paso(superficie(), v > 6 ? 1.3 : 1); }
+    }
+    if (jugador.enSuelo && !enSueloAntes && vyAntes < -4) sonido.aterrizar(Math.min(1, -vyAntes / 14));
+    enSueloAntes = jugador.enSuelo; vyAntes = jugador.vel.y;
+    // el perro perdido ladra de vez en cuando: si estás cerca lo escuchás
+    if (perro.estado === 'perdido' && (tLadrido -= dt) <= 0) {
+      tLadrido = 7 + Math.random() * 6;
+      const d = jugador.pos.distanceTo(perro.pos);
+      if (d < 90) sonido.ladrido(2, d);
+    }
+    const enBosque = Math.hypot(jugador.pos.x - BOSQUE.x, jugador.pos.z - BOSQUE.z) < BOSQUE.r;
+    sonido.ambiente(dt, clima, enBosque, jugador.pos.y);
+  }
+
   // ---- HUD: nombre del sector al entrar ----
   const cartel = document.getElementById('cartel'), coords = document.getElementById('coords'), fpsEl = document.getElementById('fps');
   let sectorActual = null, tCartel = 0;
@@ -95,6 +129,8 @@
     misiones.actualizar(dt, ahora / 1000);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
+    clima.actualizar(dt, ahora / 1000, camara.position);
+    sonidos(dt);
     streaming.actualizar(dt, jugador.pos);
     renderizador.render(escena, camara);
     HP.gobernarCalidad(ahora, renderizador, entorno.sol, streaming);
@@ -106,11 +142,11 @@
       revisarSector();
       // hacia dónde mira la cámara: 0° = norte (-Z), 90° = este (+X)
       const a = (Math.atan2(-Math.sin(camaraTP.yaw), Math.cos(camaraTP.yaw)) * 180 / Math.PI + 360) % 360;
-      coords.textContent = RUMBOS[Math.round(a / 45) % 8] + ' · ' + Math.round(jugador.pos.x) + ', ' + Math.round(jugador.pos.z) + ' · alt ' + Math.round(jugador.pos.y) + ' m';
+      coords.textContent = clima.icono + ' ' + RUMBOS[Math.round(a / 45) % 8] + ' · ' + Math.round(jugador.pos.x) + ', ' + Math.round(jugador.pos.z) + ' · alt ' + Math.round(jugador.pos.y) + ' m';
     }
     cuadros++;
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido };
 })();

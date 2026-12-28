@@ -51,7 +51,7 @@
     // ---------- mensajes en pantalla ----------
     let tMensaje = 0;
     function mensaje(t) { $('mensaje').textContent = t; $('mensaje').classList.add('visible'); tMensaje = 5; }
-    function dar(id) { if (!estado.items.includes(id)) estado.items.push(id); pintarInventario(); }
+    function dar(id) { if (!estado.items.includes(id)) estado.items.push(id); pintarInventario(); HP.sonido && HP.sonido.objeto(); }
 
     // ---------- huellas del perro (calcomanías en el suelo) ----------
     function texturaHuella() {
@@ -152,7 +152,7 @@
 
     // ---------- final de la misión ----------
     function final() {
-      $('final').hidden = false;
+      $('final').hidden = false; HP.sonido && HP.sonido.final();
       $('final-huesos').textContent = estado.huesos.length + ' / ' + HUESOS.length;
       if (document.pointerLockElement) document.exitPointerLock();
       guardar();
@@ -219,7 +219,7 @@
         if (!hu.h.visible) continue;
         hu.h.rotation.y = t * 1.6 + hu.i; hu.h.position.y = M.alturaEn(hu.x, hu.z) + 0.6 + Math.sin(t * 2 + hu.i) * 0.12;
         if (Math.hypot(jugador.pos.x - hu.x, jugador.pos.z - hu.z) < 1.3 && Math.abs(jugador.pos.y + 0.6 - hu.h.position.y) < 1.6) {
-          hu.h.visible = false; estado.huesos.push(hu.i); pintarInventario(); guardar();
+          hu.h.visible = false; estado.huesos.push(hu.i); pintarInventario(); guardar(); HP.sonido && HP.sonido.hueso();
           mensaje(estado.huesos.length === HUESOS.length ? '¡Encontraste los 12 huesos del valle!' : 'Hueso ' + estado.huesos.length + ' de ' + HUESOS.length);
         }
       }
