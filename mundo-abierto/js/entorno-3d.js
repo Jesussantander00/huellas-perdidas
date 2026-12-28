@@ -109,7 +109,47 @@
         else if (v < 0.72 + 0.08 * (1 - HP.suave(20, 80, Math.hypot(qx, qz - 45)))) poner(elegir(FLORES), qx, qz, 0.22 + r() * 0.15, 'pasto', 0);
       }
     }
+    // desierto: rocas grandes, árboles secos y cactus, cada vez más ralos hacia el valle
+    const D = M.DESIERTO, PD = 9;
+    for (let x = D.x - D.r; x < D.x + D.r; x += PD) for (let z = D.z - D.r; z < D.z + D.r; z += PD) {
+      const px = x + r() * PD, pz = z + r() * PD, md = M.mascaraDesierto(px, pz);
+      if (md < 0.6 || px < 430) continue;
+      const q = M.carretera(px, pz);
+      if (q && q.d < 9) continue;                    // la carretera queda libre
+      const n = M.normalEn(px, pz), u = r();
+      if (u < 0.022) { const g = r() < 0.25; poner('RocaDesierto_' + (1 + Math.floor(r() * 3)), px, pz, g ? 3 + r() * 3 : 0.7 + r() * 1.2, 'roca', g ? 1.5 : 0.9); continue; }
+      if (n.y < 0.85) continue;                      // lo demás, solo en lo llano
+      if (u < 0.07) poner('Cactus_' + Math.floor(r() * 3), px, pz, 0.8 + r() * 0.6, 'arbol', 0.35);
+      else if (u < 0.074) poner(r() < 0.5 ? 'DeadTree_3' : 'DeadTree_4', px, pz, 0.3 + r() * 0.15, 'arbol', 0.3);
+      else if (u < 0.11) poner(r() < 0.5 ? 'Dead_1' : 'Dead_2', px, pz, 0.5 + r() * 0.4, 'arbusto', 0);
+    }
     return lista;
+  }
+
+  // cactus de tres formas, hechos con cilindros (tronco + brazos), un solo material
+  function plantillasCactus() {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x5f7a3a, roughness: 0.85, envMapIntensity: 0.5 });
+    const brazo = (h, r) => { const g = new THREE.CylinderGeometry(r * 0.85, r, h, 8, 1); const tapa = new THREE.SphereGeometry(r * 0.85, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2); tapa.translate(0, h / 2, 0); return [g, tapa]; };
+    const formas = [
+      [[0, 0, 0, 3.2, 0.32, 0], [0.55, 1.2, 0, 1.1, 0.2, 0], [-0.5, 1.7, 0, 0.9, 0.18, 0]],
+      [[0, 0, 0, 2.2, 0.28, 0], [0.45, 0.9, 0, 0.8, 0.17, 0]],
+      [[0, 0, 0, 1.4, 0.3, 0]],
+    ];
+    const out = {};
+    formas.forEach((f, k) => {
+      const partes = [];
+      for (const [x, y, z, h, r] of f) {
+        const [g, tapa] = brazo(h, r);
+        const sube = new THREE.Matrix4().makeTranslation(x, y + h / 2, z);
+        partes.push({ geo: g, mat, local: sube }, { geo: tapa, mat, local: sube });
+        if (x) { // codo: un tramo horizontal desde el tronco
+          const codo = new THREE.CylinderGeometry(r, r, Math.abs(x), 6); codo.rotateZ(Math.PI / 2);
+          partes.push({ geo: codo, mat, local: new THREE.Matrix4().makeTranslation(x / 2, y, z) });
+        }
+      }
+      out['Cactus_' + k] = { partes, base: 0, ancho: 1.2, alto: f[0][3] };
+    });
+    return out;
   }
 
   HP.crearVegetacion = async function (escena, streaming, calidad) {
@@ -140,6 +180,15 @@
       const pl = { partes, base: caja.min.y, ancho: Math.max(caja.max.x - caja.min.x, caja.max.z - caja.min.z), alto: caja.max.y - caja.min.y };
       // se registra con todos los nombres del modelo (el archivo trae nombres en varios niveles)
       nodo.traverse((o) => { if (o.name) plantillas[o.name] = pl; });
+    }
+    Object.assign(plantillas, plantillasCactus());
+    // rocas del desierto: las mismas rocas con un material rojizo (sin el musgo del valle)
+    for (const k of [1, 2, 3]) {
+      const P = plantillas['Rock_Medium_' + k]; if (!P) continue;
+      plantillas['RocaDesierto_' + k] = Object.assign({}, P, { partes: P.partes.map((pt) => {
+        const m = pt.mat.clone(); m.color = new THREE.Color(0xc88a62); m.userData = {};
+        return Object.assign({}, pt, { mat: m });
+      }) });
     }
     const lista = repartir(M).filter((p) => plantillas[p.tipo]);
 
@@ -176,7 +225,8 @@
         e.set(0, p.giro, 0); q.setFromEuler(e); v.set(p.x, p.y - 0.1, p.z); s.set(an, al, an);
         m4.compose(v, q, s);
         const esPino = /Pine/.test(p.tipo), seco = /Dead/.test(p.tipo);
-        imp.hoja.setMatrixAt(i, esPino || seco ? cero : m4); imp.pino.setMatrixAt(i, esPino ? m4 : cero); imp.tronco.setMatrixAt(i, m4);
+        const cactus = /Cactus/.test(p.tipo); // los cactus no tienen silueta lejana
+        imp.hoja.setMatrixAt(i, esPino || seco || cactus ? cero : m4); imp.pino.setMatrixAt(i, esPino ? m4 : cero); imp.tronco.setMatrixAt(i, cactus ? cero : m4);
       }
       for (const k in imp) imp[k].instanceMatrix.needsUpdate = true;
     }

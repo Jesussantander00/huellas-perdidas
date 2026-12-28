@@ -170,35 +170,60 @@
     }
 
     // ---------- mapa (se dibuja una vez y después solo los marcadores) ----------
-    const MAPA = { mitad: 250, res: 300 };
-    let fondoMapa = null;
-    function fondo() {
-      const c = document.createElement('canvas'); c.width = c.height = MAPA.res; const x = c.getContext('2d'), img = x.createImageData(MAPA.res, MAPA.res);
+    // dos vistas: el valle de cerca y el mundo entero (valle, paso y desierto)
+    const VISTAS = {
+      valle: { x: M.CENTRO.x, z: M.CENTRO.z, mitad: 250, res: 300, titulo: 'Valle del Despertar' },
+      mundo: { x: 400, z: -200, mitad: 640, res: 320, titulo: 'El mundo' },
+    };
+    let vista = null, vistaElegida = null; // null = automática (según dónde está el jugador)
+    const fondos = {};
+    function fondo(V) {
+      const c = document.createElement('canvas'); c.width = c.height = V.res; const x = c.getContext('2d'), img = x.createImageData(V.res, V.res);
       const B = M.SECTORES[1];
-      for (let j = 0; j < MAPA.res; j++) for (let i = 0; i < MAPA.res; i++) {
-        const wx = M.CENTRO.x - MAPA.mitad + (i + 0.5) / MAPA.res * 2 * MAPA.mitad, wz = M.CENTRO.z - MAPA.mitad + (j + 0.5) / MAPA.res * 2 * MAPA.mitad;
-        const h = M.alturaEn(wx, wz), n = M.normalEn(wx, wz), m = M.leerMapa(wx, wz);
+      for (let j = 0; j < V.res; j++) for (let i = 0; i < V.res; i++) {
+        const wx = V.x - V.mitad + (i + 0.5) / V.res * 2 * V.mitad, wz = V.z - V.mitad + (j + 0.5) / V.res * 2 * V.mitad;
+        const h = M.alturaAnalitica(wx, wz), e = 2, n = { x: M.alturaAnalitica(wx - e, wz) - M.alturaAnalitica(wx + e, wz), z: M.alturaAnalitica(wx, wz - e) - M.alturaAnalitica(wx, wz + e) };
+        const l = Math.hypot(n.x, 2 * e, n.z); n.x /= l; n.z /= l; n.y = 2 * e / l;
+        const m = M.leerMapa(wx, wz), md = M.mascaraDesierto(wx, wz);
         let r = 92, g = 140, b = 70;
         const bosque = Math.hypot(wx - B.x, wz - B.z) < B.r * 0.9;
         if (bosque) { r = 52; g = 96; b = 50; }
         if (h > 30) { const t = Math.min(1, (h - 30) / 80); r += (140 - r) * t; g += (140 - g) * t; b += (128 - b) * t; }
         if (h > 110) { r = g = b = 235; }
+        // desierto: arena; lo empinado, roca rojiza
+        const des = md * HP.suave(370, 470, wx);
+        if (des > 0) { const roca = n.y < 0.8 ? 1 : 0; const dr = roca ? 170 : 214, dg = roca ? 105 : 178, db = roca ? 75 : 122; r += (dr - r) * des; g += (dg - g) * des; b += (db - b) * des; }
         const luz = 0.75 + 0.5 * (n.x * -0.5 + n.z * -0.5 + n.y * 0.6);
         r *= luz; g *= luz; b *= luz;
         if (m[1] > 0.3) { r = 150; g = 115; b = 75; }
-        if (m[0] > 0.3) { r = 215; g = 190; b = 140; }
-        const k = (j * MAPA.res + i) * 4; img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
+        if (m[0] > 0.3) { r = 215; g = 190; b = 140; if (des > 0.5) { r = 150; g = 110; b = 80; } }
+        const k = (j * V.res + i) * 4; img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = 255;
       }
       x.putImageData(img, 0, 0);
       return c;
     }
-    function aMapa(wx, wz, W) { return [(wx - M.CENTRO.x + MAPA.mitad) / (2 * MAPA.mitad) * W, (wz - M.CENTRO.z + MAPA.mitad) / (2 * MAPA.mitad) * W]; }
+    function aMapa(wx, wz, W) { const V = vista; return [(wx - V.x + V.mitad) / (2 * V.mitad) * W, (wz - V.z + V.mitad) / (2 * V.mitad) * W]; }
+    // tocar el mapa cambia de vista
+    $('lienzo-mapa').addEventListener('click', () => { vistaElegida = vista === VISTAS.valle ? 'mundo' : 'valle'; pintarMapa(); });
     function pintarMapa() {
-      if (!fondoMapa) fondoMapa = fondo();
+      const enValle = Math.hypot(jugador.pos.x - M.CENTRO.x, jugador.pos.z - M.CENTRO.z) < M.LIMITE + 10;
+      vista = VISTAS[vistaElegida || (enValle ? 'valle' : 'mundo')];
+      const clave = vista === VISTAS.valle ? 'valle' : 'mundo';
+      if (!fondos[clave]) fondos[clave] = fondo(vista);
+      $('titulo-mapa').textContent = vista.titulo;
       const c = $('lienzo-mapa'), x = c.getContext('2d'), W = c.width;
-      x.drawImage(fondoMapa, 0, 0, W, W);
+      x.drawImage(fondos[clave], 0, 0, W, W);
+      const desc0 = HP.guardado.datos.regiones.descubiertas;
+      // en la vista del mundo, lo no descubierto queda tapado por niebla
+      if (vista === VISTAS.mundo) for (const r of (HP.REGIONES || [])) if (!desc0.includes(r.id)) {
+        const [u, v] = aMapa(r.x, r.z, W), rad = r.r / (2 * vista.mitad) * W;
+        const gr = x.createRadialGradient(u, v, rad * 0.3, u, v, rad * 1.1);
+        gr.addColorStop(0, 'rgba(40,44,52,.92)'); gr.addColorStop(1, 'rgba(40,44,52,0)');
+        x.fillStyle = gr; x.beginPath(); x.arc(u, v, rad * 1.1, 0, 7); x.fill();
+      }
       x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center';
-      for (const s of M.SECTORES) { const [u, v] = aMapa(s.x, s.z, W); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(s.nombre, u + 1, v + 1); x.fillStyle = '#fff'; x.fillText(s.nombre, u, v); }
+      const etiquetas = vista === VISTAS.valle ? M.SECTORES : (HP.REGIONES || []).filter((r) => desc0.includes(r.id));
+      for (const s of etiquetas) { const [u, v] = aMapa(s.x, s.z, W); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(s.nombre, u + 1, v + 1); x.fillStyle = '#fff'; x.fillText(s.nombre, u, v); }
       // regiones sin descubrir: una flecha en el borde, hacia donde quedan
       const R = HP.REGIONES || [], desc = HP.guardado.datos.regiones.descubiertas;
       for (const r of R.filter((q) => !desc.includes(q.id)).slice(0, 1)) { // solo la próxima por descubrir
@@ -213,7 +238,7 @@
         x.textAlign = 'center';
       }
       const reg = HP.REGIONES ? HP.REGIONES.filter((r) => desc.includes(r.id)).length : 1;
-      $('cuenta-regiones').textContent = 'Regiones: ' + reg + ' de ' + (HP.REGIONES ? HP.REGIONES.length : 1);
+      $('cuenta-regiones').textContent = 'Regiones: ' + reg + ' de ' + (HP.REGIONES ? HP.REGIONES.length : 1) + ' · tocá el mapa para ' + (vista === VISTAS.valle ? 'ver el mundo' : 'ver el valle');
       for (const hu of huesos) if (hu.h.visible) { const [u, v] = aMapa(hu.x, hu.z, W); x.fillStyle = '#f4ecd8'; x.beginPath(); x.arc(u, v, 2.5, 0, 7); x.fill(); }
       const p = PASOS[estado.paso];
       if (p.donde) { const [u, v] = aMapa(p.donde.x, p.donde.z, W); x.font = '20px system-ui'; x.fillText('⭐', u, v + 7); }

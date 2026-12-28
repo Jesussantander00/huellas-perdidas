@@ -20,9 +20,8 @@
   const camara = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.15, 2600);
   const entorno = HP.crearEntorno(escena, renderizador, Q);
 
-  const terreno = new THREE.Mesh(HP.mundo.crearTerreno(Q.celdas), HP.mundo.crearMaterialSuelo(renderizador));
-  terreno.receiveShadow = true;
-  escena.add(terreno);
+  // terreno: baldosas finas alrededor del jugador + una malla de fondo para lo lejano
+  const terreno = HP.crearTerrenoMundo(escena, renderizador, Q);
 
   // inicio: en la pradera, frente al camino, mirando al norte
   const inicio = { x: -4, z: 66, rumbo: Math.PI };
@@ -31,6 +30,7 @@
   // si hay una partida guardada, se sigue donde quedaste
   const guardadoJ = HP.guardado.datos.jugador;
   if (guardadoJ && !params.get('x')) Object.assign(inicio, { x: guardadoJ.x, z: guardadoJ.z, rumbo: guardadoJ.rumbo || inicio.rumbo });
+  terreno.actualizar(new THREE.Vector3(inicio.x, 0, inicio.z), 999); // las baldosas de alrededor, ya
   HP.crearConstrucciones(escena, renderizador);
   const jugador = HP.crearJugador(escena, inicio);
   // vegetación y rocas: se cargan aparte (el valle ya se puede recorrer mientras tanto)
@@ -149,6 +149,7 @@
     clima.actualizar(dt, ahora / 1000, camara.position);
     sonidos(dt);
     streaming.actualizar(dt, jugador.pos);
+    terreno.actualizar(jugador.pos);
     renderizador.render(escena, camara);
     HP.gobernarCalidad(ahora, renderizador, entorno.sol, streaming);
 

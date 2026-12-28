@@ -63,6 +63,19 @@
     { x: 120, z: -150, w: 34, h: 40 }, { x: 70, z: -125, w: 30, h: 18 }, { x: 100, z: -190, w: 40, h: 16 },
   ];
 
+  // ---------- el resto del mundo: el Paso de la Montaña y el Cañón del desierto ----------
+  // El desierto queda al este, del otro lado de las montañas. Una carretera de
+  // tierra sale de la granja, cruza el paso por un corte en la montaña y baja al
+  // desierto, donde corre por un cañón entre paredes de roca.
+  const DESIERTO = { x: 720, z: -260, r: 300 };
+  // [x, z, altura del camino] (null = la altura natural del terreno); el cañón empieza en x ≈ 560
+  const PUNTOS_CARRETERA = [
+    [121, -100, null], [152, -112, null], [190, -140, 6], [232, -170, 14], [285, -180, 21], [330, -176, 24],
+    [372, -184, 20], [415, -196, 13], [460, -212, 7], [515, -226, 4], [575, -220, 3.5], [635, -244, 3],
+    [695, -278, 3], [755, -262, 3], [815, -292, 3], [875, -322, 3], [935, -302, 3], [985, -262, 3.5],
+  ];
+  const INICIO_CANON = 560;
+
   // curva Catmull-Rom del camino → polilínea densa
   function curvaCamino() {
     const p = PUNTOS_CAMINO, out = [];
@@ -78,6 +91,55 @@
     return out;
   }
   const CAMINO = curvaCamino();
+
+  // carretera: polilínea densa con altura y "cuánto cañón" en cada punto
+  const CARRETERA = (() => {
+    const p = PUNTOS_CARRETERA, out = [];
+    const y0 = (i) => p[i][2] == null ? null : p[i][2];
+    for (let i = 0; i < p.length - 1; i++) {
+      const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(p.length - 1, i + 2)];
+      for (let k = 0; k < 10; k++) {
+        const t = k / 10, t2 = t * t, t3 = t2 * t;
+        const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        out.push({ x: f(p0[0], p1[0], p2[0], p3[0]), z: f(p0[1], p1[1], p2[1], p3[1]), i, t });
+      }
+    }
+    const u = p[p.length - 1]; out.push({ x: u[0], z: u[1], i: p.length - 2, t: 1 });
+    // altura: interpolación suave entre los puntos (la primera se toma del terreno natural más abajo)
+    for (const q of out) {
+      const a = y0(q.i), b = y0(q.i + 1), tt = q.t * q.t * (3 - 2 * q.t);
+      q.yA = a; q.yB = b; q.tt = tt;
+      q.canon = suave(INICIO_CANON - 30, INICIO_CANON + 30, q.x) * (1 - suave(960, 990, q.x));
+    }
+    let s0 = 0; out.forEach((q, i) => { if (i) s0 += Math.hypot(q.x - out[i - 1].x, q.z - out[i - 1].z); q.s = s0; });
+    return out;
+  })();
+  // grilla de 32 m con los tramos que pueden influir en cada celda (hasta 130 m de la carretera)
+  const CR_CELDA = 32, CR_INF = 130, crGrilla = new Map();
+  for (let i = 0; i < CARRETERA.length - 1; i++) {
+    const a = CARRETERA[i], b = CARRETERA[i + 1];
+    for (let gx = Math.floor((Math.min(a.x, b.x) - CR_INF) / CR_CELDA); gx <= Math.floor((Math.max(a.x, b.x) + CR_INF) / CR_CELDA); gx++)
+      for (let gz = Math.floor((Math.min(a.z, b.z) - CR_INF) / CR_CELDA); gz <= Math.floor((Math.max(a.z, b.z) + CR_INF) / CR_CELDA); gz++) {
+        const k = gx * 100003 + gz; if (!crGrilla.has(k)) crGrilla.set(k, []); crGrilla.get(k).push(i);
+      }
+  }
+  // punto de la carretera más cercano: { d (distancia), y (altura del camino), canon, s (metros desde la granja), dir }
+  function carretera(x, z) {
+    const lista = crGrilla.get(Math.floor(x / CR_CELDA) * 100003 + Math.floor(z / CR_CELDA));
+    if (!lista) return null;
+    let mejor = null, dMin = Infinity;
+    for (const i of lista) {
+      const a = CARRETERA[i], b = CARRETERA[i + 1], ex = b.x - a.x, ez = b.z - a.z, l2 = ex * ex + ez * ez;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / l2));
+      const d = Math.hypot(x - a.x - ex * t, z - a.z - ez * t);
+      if (d < dMin) { dMin = d; mejor = { i, t }; }
+    }
+    const a = CARRETERA[mejor.i], b = CARRETERA[mejor.i + 1], t = mejor.t;
+    const alt = (q) => (q.yA == null ? alturaRoad0 : q.yA) * (1 - q.tt) + (q.yB == null ? alturaRoad0 : q.yB) * q.tt;
+    const l = Math.hypot(b.x - a.x, b.z - a.z);
+    return { d: dMin, y: alt(a) + (alt(b) - alt(a)) * t, canon: a.canon + (b.canon - a.canon) * t, s: a.s + l * t, dir: { x: (b.x - a.x) / l, z: (b.z - a.z) / l } };
+  }
+  let alturaRoad0 = 0; // altura natural en la salida de la granja (se calcula más abajo)
 
   // ---------- mapa de pintura (R = camino, G = cultivo, B = aplanado) ----------
   const MAPA = { mitad: 230, res: 1024 };
@@ -104,16 +166,35 @@
   for (const p of PLANOS) { const [u, v] = aPx(p.x, p.z); cx.fillStyle = '#0000ff'; cx.beginPath(); cx.arc(u, v, p.r * mPx, 0, Math.PI * 2); cx.fill(); }
   cx.filter = 'none'; cx.globalCompositeOperation = 'source-over';
   const pix = cx.getImageData(0, 0, MAPA.res, MAPA.res).data;
-  function leerMapa(x, z) { // bilineal, 0..1 por canal
-    let u = (x - CENTRO.x + MAPA.mitad) / (2 * MAPA.mitad) * MAPA.res - 0.5;
-    let v = (z - CENTRO.z + MAPA.mitad) / (2 * MAPA.mitad) * MAPA.res - 0.5;
-    if (u < 0 || v < 0 || u >= MAPA.res - 1 || v >= MAPA.res - 1) return [0, 0, 0];
-    const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, o = [0, 0, 0];
+
+  // lienzo del este (paso y desierto): la carretera, de unos 8 m de ancho
+  const MAPA2 = { x: 580, z: -240, mitad: 480, res: 2048 };
+  const lienzo2 = document.createElement('canvas');
+  lienzo2.width = lienzo2.height = MAPA2.res;
+  const cx2 = lienzo2.getContext('2d'), mPx2 = MAPA2.res / (2 * MAPA2.mitad);
+  const aPx2 = (x, z) => [(x - MAPA2.x + MAPA2.mitad) * mPx2, (z - MAPA2.z + MAPA2.mitad) * mPx2];
+  cx2.fillStyle = '#000'; cx2.fillRect(0, 0, MAPA2.res, MAPA2.res);
+  cx2.globalCompositeOperation = 'lighter'; cx2.lineCap = cx2.lineJoin = 'round'; cx2.filter = 'blur(2px)';
+  for (const [ancho, alfa] of [[10, 0.5], [7, 0.5]]) {
+    cx2.strokeStyle = 'rgba(255,0,0,' + alfa + ')'; cx2.lineWidth = ancho * mPx2;
+    cx2.beginPath(); CARRETERA.forEach((q, i) => { const [u, v] = aPx2(q.x, q.z); i ? cx2.lineTo(u, v) : cx2.moveTo(u, v); }); cx2.stroke();
+  }
+  cx2.filter = 'none'; cx2.globalCompositeOperation = 'source-over';
+  const pix2 = cx2.getImageData(0, 0, MAPA2.res, MAPA2.res).data;
+
+  function leerUno(px, res, u, v, o) {
+    if (u < 0 || v < 0 || u >= res - 1 || v >= res - 1) return;
+    const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
     for (let c = 0; c < 3; c++) {
-      const a = pix[(j * MAPA.res + i) * 4 + c], b = pix[(j * MAPA.res + i + 1) * 4 + c];
-      const d = pix[((j + 1) * MAPA.res + i) * 4 + c], e = pix[((j + 1) * MAPA.res + i + 1) * 4 + c];
-      o[c] = ((a + (b - a) * fu) * (1 - fv) + (d + (e - d) * fu) * fv) / 255;
+      const a = px[(j * res + i) * 4 + c], b = px[(j * res + i + 1) * 4 + c];
+      const d = px[((j + 1) * res + i) * 4 + c], e = px[((j + 1) * res + i + 1) * 4 + c];
+      o[c] = Math.max(o[c], ((a + (b - a) * fu) * (1 - fv) + (d + (e - d) * fu) * fv) / 255);
     }
+  }
+  function leerMapa(x, z) { // bilineal, 0..1 por canal (el valle y el este juntos)
+    const o = [0, 0, 0];
+    leerUno(pix, MAPA.res, (x - CENTRO.x + MAPA.mitad) / (2 * MAPA.mitad) * MAPA.res - 0.5, (z - CENTRO.z + MAPA.mitad) / (2 * MAPA.mitad) * MAPA.res - 0.5, o);
+    if (x > MAPA2.x - MAPA2.mitad) leerUno(pix2, MAPA2.res, (x - MAPA2.x + MAPA2.mitad) * mPx2 - 0.5, (z - MAPA2.z + MAPA2.mitad) * mPx2 - 0.5, o);
     return o;
   }
 
@@ -133,28 +214,53 @@
     return h;
   }
   function alturaDetalle(x, z) { return fbm(x * 0.045, z * 0.045, 3) * 1.4 + ruido(x * 0.18, z * 0.18) * 0.18; }
+  // desierto: llanura con médanos suaves, mesetas de roca y, a lo largo de la
+  // carretera, las paredes del cañón
+  function alturaDesierto(x, z, q) {
+    let h = 5 + fbm(x * 0.004 + 7, z * 0.004 - 3, 3) * 7 + Math.max(0, ruido(x * 0.015, z * 0.04)) * 1.5;
+    const m = fbm(x * 0.005 + 40, z * 0.005 - 11, 3);
+    h += suave(0.16, 0.22, m) * 30 + suave(0.3, 0.34, m) * 14;   // mesetas con escalón
+    if (q && q.canon > 0) {
+      const pared = suave(12, 21, q.d + ruido(x * 0.05, z * 0.05) * 3) * (1 - suave(120, 190, q.d));
+      h = Math.max(h, 5 + pared * q.canon * (34 + ruido(x * 0.02, z * 0.02) * 8));
+    }
+    return h;
+  }
+  // cuánto desierto hay en (x, z): 1 adentro, 0 en el valle
+  const mascaraDesierto = (x, z) => 1 - suave(DESIERTO.r * 0.95, DESIERTO.r * 1.3, Math.hypot(x - DESIERTO.x, z - DESIERTO.z) + ruido(x * 0.006 + 5, z * 0.006) * 70 + ruido(x * 0.02, z * 0.02) * 15);
   function alturaAnalitica(x, z) {
     const [cam, , plano] = leerMapa(x, z);
-    const base = alturaBase(x, z);
+    const q = carretera(x, z);
+    let base = alturaBase(x, z);
+    const md = mascaraDesierto(x, z);
+    if (md > 0) base += (alturaDesierto(x, z, q) - base) * md;
     // en el camino y en lo aplanado se quita el detalle; el camino además se hunde un poco
-    return base + alturaDetalle(x, z) * (1 - Math.max(cam, plano)) - cam * 0.22;
+    let h = base + alturaDetalle(x, z) * (1 - Math.max(cam, plano)) * (1 - md * 0.6) - cam * 0.22;
+    // la carretera corta la montaña o rellena los pozos: plana hasta 7 m del centro y
+    // después un talud que se ensancha cuanto más alto es el corte
+    if (q) {
+      const w = 1 - suave(7, 7 + Math.max(6, Math.abs(h - q.y) * 1.15), q.d);
+      h += (q.y - h) * w;
+    }
+    return h;
   }
+  alturaRoad0 = alturaBase(121, -100);
 
   // ---------- malla del terreno ----------
-  // Grilla más densa cerca del valle y más gruesa en las montañas lejanas:
-  // coordenada = centro + MITAD * (a·t + (1-a)·t^5), con t de -1 a 1.
-  const MITAD = 950, A = 0.3;
+  // Dos partes: (1) baldosas finas alrededor del jugador (terreno-3d.js), en una
+  // grilla fija de ESP metros; (2) una malla de fondo para lo lejano, más densa
+  // en el centro del mundo, que no se dibuja donde ya hay baldosas.
+  const ESP = (HP.calidad && HP.calidad.pasoTerreno) || 2;
+  const FONDO = { x: 380, z: -160, mitad: 1700, a: 0.35 };
   function crearTerreno(celdas) {
     const n = celdas + 1;
     const coord = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const t = i / celdas * 2 - 1; coord[i] = MITAD * (A * t + (1 - A) * Math.pow(t, 5)); }
-    const alturas = new Float32Array(n * n);
+    for (let i = 0; i < n; i++) { const t = i / celdas * 2 - 1; coord[i] = FONDO.mitad * (FONDO.a * t + (1 - FONDO.a) * Math.pow(t, 5)); }
     const pos = new Float32Array(n * n * 3);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const x = CENTRO.x + coord[i], z = CENTRO.z + coord[j], h = alturaAnalitica(x, z), k = j * n + i;
-      alturas[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
+      const x = FONDO.x + coord[i], z = FONDO.z + coord[j], k = j * n + i;
+      pos[k * 3] = x; pos[k * 3 + 1] = alturaAnalitica(x, z) - 0.6; pos[k * 3 + 2] = z;  // un poco más abajo que las baldosas
     }
-    // dos triángulos por celda; la diagonal va de (i, j+1) a (i+1, j) — alturaEn usa la misma
     const idx = new Uint32Array(celdas * celdas * 6);
     let p = 0;
     for (let j = 0; j < celdas; j++) for (let i = 0; i < celdas; i++) {
@@ -167,23 +273,16 @@
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     g.computeVertexNormals();
     g.computeBoundingSphere();
-    HP.terreno = { coord, alturas, n, celdas };
     return g;
   }
-  function buscar(coord, v) { // índice de celda por búsqueda binaria
-    let lo = 0, hi = coord.length - 2;
-    if (v <= coord[0]) return 0; if (v >= coord[hi + 1]) return hi;
-    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (coord[m] <= v) lo = m; else hi = m - 1; }
-    return lo;
-  }
-  // altura exacta de la malla (lo que se ve) en (x, z)
+  // altura exacta de las baldosas (lo que se ve cerca) en (x, z): misma grilla y
+  // misma diagonal que las baldosas, de (i, j+1) a (i+1, j)
   function alturaEn(x, z) {
-    const T = HP.terreno; if (!T) return alturaAnalitica(x, z);
-    const lx = x - CENTRO.x, lz = z - CENTRO.z, c = T.coord, n = T.n;
-    const i = buscar(c, lx), j = buscar(c, lz);
-    const u = Math.min(1, Math.max(0, (lx - c[i]) / (c[i + 1] - c[i]))), v = Math.min(1, Math.max(0, (lz - c[j]) / (c[j + 1] - c[j])));
-    const h00 = T.alturas[j * n + i], h10 = T.alturas[j * n + i + 1], h01 = T.alturas[(j + 1) * n + i], h11 = T.alturas[(j + 1) * n + i + 1];
-    if (u + v <= 1) return h00 + u * (h10 - h00) + v * (h01 - h00);
+    const gx = x / ESP, gz = z / ESP, i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j;
+    const x0 = i * ESP, z0 = j * ESP;
+    const h10 = alturaAnalitica(x0 + ESP, z0), h01 = alturaAnalitica(x0, z0 + ESP);
+    if (u + v <= 1) { const h00 = alturaAnalitica(x0, z0); return h00 + u * (h10 - h00) + v * (h01 - h00); }
+    const h11 = alturaAnalitica(x0 + ESP, z0 + ESP);
     return h11 + (1 - u) * (h01 - h11) + (1 - v) * (h10 - h11);
   }
   function normalEn(x, z) {
@@ -193,7 +292,9 @@
   }
 
   // ---------- material del suelo (texturas reales de Poly Haven + pintura del mapa) ----------
-  function crearMaterialSuelo(renderizador) {
+  // lejano = true: la malla de fondo (no se dibuja dentro del cuadrado de las baldosas)
+  let comun = null;
+  function crearMaterialSuelo(renderizador, lejano) {
     const carga = new THREE.TextureLoader();
     const tex = (nombre) => {
       const t = carga.load('../texturas-polyhaven/juego/' + nombre);
@@ -203,7 +304,8 @@
     };
     const mapaTex = new THREE.CanvasTexture(lienzo);
     mapaTex.minFilter = THREE.LinearFilter; mapaTex.generateMipmaps = false; mapaTex.flipY = false; // filas del lienzo = +Z, igual que leerMapa
-    const U = {
+    // texturas y valores compartidos por el material cercano y el lejano (se crean una sola vez)
+    if (!comun) comun = {
       tPasto: { value: tex('leafy_grass_diff.jpg') },
       tBosque: { value: tex('forest_ground_04_diff.jpg') },
       tSeco: { value: tex('dry_ground_01_diff.jpg') },
@@ -213,7 +315,10 @@
       uMapaMitad: { value: MAPA.mitad },
       uBosque: { value: new THREE.Vector3(SECTORES[1].x, SECTORES[1].z, SECTORES[1].r) },
       uMojado: HP.climaU ? HP.climaU.uMojado : { value: 0 },
+      tMapa2: { value: (() => { const t = new THREE.CanvasTexture(lienzo2); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; return t; })() },
+      uMapa2: { value: new THREE.Vector3(MAPA2.x, MAPA2.z, MAPA2.mitad) },
     };
+    const U = Object.assign({}, comun, { uRecorte: { value: new THREE.Vector4(0, 0, 0, lejano ? 1 : 0) } });
     const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.55 });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
@@ -225,6 +330,7 @@
           varying vec3 vPosMundo; varying vec3 vNorMundo;
           uniform sampler2D tPasto, tBosque, tSeco, tNieve, tMapa;
           uniform vec2 uMapaCentro; uniform float uMapaMitad; uniform vec3 uBosque; uniform float uMojado;
+          uniform sampler2D tMapa2; uniform vec3 uMapa2; uniform vec4 uRecorte;
           float mojadoS;
           float hashS(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           float ruidoS(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -237,8 +343,12 @@
           }`)
         .replace('#include <map_fragment>', `
           vec2 p = vPosMundo.xz;
+          // la malla de fondo no se dibuja donde ya están las baldosas cercanas
+          if (uRecorte.w > 0.5 && abs(p.x - uRecorte.x) < uRecorte.z && abs(p.y - uRecorte.y) < uRecorte.z) discard;
           vec2 uvM = (p - uMapaCentro) / (2.0 * uMapaMitad) + 0.5;
           vec3 pinta = (uvM.x > 0.0 && uvM.x < 1.0 && uvM.y > 0.0 && uvM.y < 1.0) ? texture2D(tMapa, uvM).rgb : vec3(0.0);
+          vec2 uvM2 = (p - uMapa2.xy) / (2.0 * uMapa2.z) + 0.5;
+          if (uvM2.x > 0.0 && uvM2.x < 1.0 && uvM2.y > 0.0 && uvM2.y < 1.0) pinta = max(pinta, texture2D(tMapa2, uvM2).rgb);
           float pend = 1.0 - clamp(vNorMundo.y, 0.0, 1.0);
           float macro = ruidoS(p * 0.012) * 0.65 + ruidoS(p * 0.045) * 0.35;
           // pasto con manchas más secas y más verdes
@@ -267,6 +377,16 @@
           // nieve en las cumbres lejanas
           float nieve = smoothstep(105.0, 135.0, vPosMundo.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.6, pend));
           col = mix(col, muestra(tNieve, p, 0.1), nieve);
+          // del paso hacia el este: arena, roca rojiza con vetas y la carretera de tierra
+          float des = smoothstep(370.0, 470.0, p.x + (ruidoS(p * 0.01) - 0.5) * 80.0);
+          if (des > 0.0) {
+            vec3 arena = seco * vec3(1.18, 0.9, 0.6) * (0.82 + 0.3 * ruidoS(p * 0.07)) * (0.92 + 0.16 * ruidoS(p * 0.9));
+            float veta = sin(vPosMundo.y * 1.7 + ruidoS(p * 0.04) * 4.0) * 0.5 + 0.5;
+            vec3 rocaD = muestra(tSeco, pr, 0.12) * mix(vec3(0.72, 0.38, 0.24), vec3(0.98, 0.68, 0.46), veta) * (0.8 + 0.4 * ruidoS(pr * vec2(0.08, 0.5)));
+            vec3 colD = mix(arena, rocaD, smoothstep(0.22, 0.42, pend));
+            colD = mix(colD, camino * vec3(0.86, 0.78, 0.68), smoothstep(0.15, 0.75, pinta.r));
+            col = mix(col, colD, des);
+          }
           // mojado: más oscuro y con brillo; en el camino se juntan charcos
           float charco = smoothstep(0.55, 0.75, ruidoS(p * 0.35) * 0.7 + ruidoS(p * 1.3) * 0.3) * smoothstep(0.3, 0.8, pinta.r) * max(0.0, 1.0 - pend * 3.0);
           mojadoS = uMojado * (1.0 - nieve);
@@ -276,7 +396,8 @@
           roughnessFactor = mix(0.97, 0.85, pinta.r);
           roughnessFactor = mix(roughnessFactor, mix(0.5, 0.08, charco), mojadoS);`);
     };
-    m.customProgramCacheKey = () => 'suelo-valle-2';
+    m.customProgramCacheKey = () => 'suelo-mundo-3' + (lejano ? '-lejano' : '');
+    m.userData.recorte = U.uRecorte.value;
     return m;
   }
 
@@ -327,6 +448,12 @@
       return choco;
     },
   };
+  // ¿se puede andar por (x, z)? el valle, la carretera (y sus banquinas) y el desierto
+  function dentro(x, z) {
+    if (Math.hypot(x - CENTRO.x, z - CENTRO.z) < LIMITE) return true;
+    if (Math.hypot(x - DESIERTO.x, z - DESIERTO.z) < DESIERTO.r * 0.97) return true;
+    const q = carretera(x, z); return !!(q && q.d < 16);
+  }
   // ¿se puede poner algo en (x, z)? (fuera del camino, cultivos, lugares aplanados y lo muy empinado)
   function libre(x, z, margen = 2) {
     for (const [ox, oz] of [[0, 0], [margen, 0], [-margen, 0], [0, margen], [0, -margen]]) {
@@ -336,5 +463,5 @@
     return true;
   }
 
-  HP.mundo = { colisiones, libre, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo };
+  HP.mundo = { colisiones, libre, dentro, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, DESIERTO, CARRETERA, INICIO_CANON, carretera, mascaraDesierto, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo, MAPA2, lienzo2, ESP };
 })();

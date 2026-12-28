@@ -133,9 +133,13 @@
           nx = pos.x + vel.x * dt; nz = pos.z + vel.z * dt;
         }
       }
-      // límite del valle (además las montañas ya son muy empinadas)
-      const rx = nx - M.CENTRO.x, rz = nz - M.CENTRO.z, r = Math.hypot(rx, rz);
-      if (r > M.LIMITE) { nx = M.CENTRO.x + rx / r * M.LIMITE; nz = M.CENTRO.z + rz / r * M.LIMITE; }
+      // límite del mundo: el valle, la carretera y el desierto (además las montañas ya son muy empinadas).
+      // Si el paso entero sale del mundo, se prueba deslizando solo en X o solo en Z.
+      if (!M.dentro(nx, nz)) {
+        if (M.dentro(nx, pos.z)) { nz = pos.z; vel.z = 0; }
+        else if (M.dentro(pos.x, nz)) { nx = pos.x; vel.x = 0; }
+        else { nx = pos.x; nz = pos.z; vel.x = vel.z = 0; }
+      }
       pos.x = nx; pos.z = nz;
       // árboles, rocas, casas y cercas
       if (M.colisiones.resolver(pos, 0.35, pos.y)) {

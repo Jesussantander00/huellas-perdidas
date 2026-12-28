@@ -8,10 +8,10 @@
   const HP = window.HP = window.HP || {};
   const esTactil = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   const PRESETS = {
-    //            celdas del terreno, sombras, nitidez máx., distancia de niebla
-    alta:  { nombre: 'alta',  celdas: 320, sombra: 2048, pixeles: 1.75, niebla: 0.0011, antialias: true, radioArboles: 110, radioPasto: 32 },
-    media: { nombre: 'media', celdas: 280, sombra: 1024, pixeles: 1.25, niebla: 0.0013, antialias: true, radioArboles: 70, radioPasto: 24 },
-    baja:  { nombre: 'baja',  celdas: 200, sombra: 512,  pixeles: 1.0,  niebla: 0.0019, antialias: false, radioArboles: 45, radioPasto: 14 },
+    //            celdas del terreno lejano, metros entre puntos y baldosas alrededor del terreno cercano, sombras, nitidez máx., distancia de niebla
+    alta:  { nombre: 'alta',  celdas: 300, pasoTerreno: 2,   radioTerreno: 3, sombra: 2048, pixeles: 1.75, niebla: 0.0011, antialias: true, radioArboles: 110, radioPasto: 32 },
+    media: { nombre: 'media', celdas: 260, pasoTerreno: 2.4, radioTerreno: 3, sombra: 1024, pixeles: 1.25, niebla: 0.0013, antialias: true, radioArboles: 70, radioPasto: 24 },
+    baja:  { nombre: 'baja',  celdas: 200, pasoTerreno: 3,   radioTerreno: 2, sombra: 512,  pixeles: 1.0,  niebla: 0.0019, antialias: false, radioArboles: 45, radioPasto: 14 },
   };
   const pedida = new URLSearchParams(location.search).get('calidad');
   const inicial = PRESETS[pedida] ? pedida : (esTactil ? 'media' : 'alta');

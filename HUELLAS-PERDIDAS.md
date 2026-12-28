@@ -179,7 +179,13 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 - **Suelo** con texturas reales de Poly Haven: pasto, hojas en el bosque, campos arados, camino, roca en lo empinado y nieve.
 - **Vegetación:** unas 16.900 plantas y rocas (2.000 árboles, 265 rocas, 400 arbustos y 14.000 matas de pasto), repartidas según la zona. Cerca se ven con detalle y lejos pasan a siluetas simples, así el valle se ve lleno hasta las montañas.
 - **Construcciones:** la casa con la casita del perro, el granero rojo con galpón, fardos y bebedero, cercas en los campos y el corral, el mirador con catalejo, el campamento (carpa, fogón y tronco) y carteles en los cruces.
-- **Colisiones** con árboles, rocas, paredes y cercas. Lo bajo, como las cercas, se puede saltar. No se pueden trepar pendientes de más de unos 47° ni salir del valle.
+- **Colisiones** con árboles, rocas, paredes y cercas. Lo bajo, como las cercas, se puede saltar. No se pueden trepar pendientes de más de unos 47°. Del valle se sale solo por la carretera del este.
+
+### Paso de la Montaña y Cañón del desierto
+
+- **Carretera** de tierra de unos 945 m. Sale del camino del valle cerca de la granja, sube al **Paso de la Montaña** (24 m de alto) por un corte en las montañas y baja al desierto. La pendiente más fuerte es del 30 %.
+- **Cañón del desierto:** llanura de arena con médanos, mesetas de roca rojiza con vetas y, desde x ≈ 560, la carretera corre por un cañón con paredes de unos 35 m. Tiene cactus (709, de tres formas), rocas rojizas y árboles secos.
+- Las dos regiones se recorren a pie. Al entrar a cada una aparece su nombre.
 
 ### Personajes
 
@@ -195,7 +201,7 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 
 ### Mapa, mochila y guardado
 
-- **Mapa** dibujado del terreno real, con sectores, camino, objetivo ⭐, huesos que faltan, el perro y tu posición. Abajo tiene el botón **"Empezar de nuevo"**.
+- **Mapa** dibujado del terreno real, con sectores, camino, objetivo ⭐, huesos que faltan, el perro y tu posición. Tiene dos vistas: **el valle** y **el mundo** (valle, paso y desierto, con niebla sobre lo que todavía no descubriste). Muestra la vista de donde estás; tocando el mapa se cambia. Abajo tiene el botón **"Empezar de nuevo"**.
 - **Mochila** con lo que encontraste (plato, collar, pelota) y los huesos.
 - **Guardado automático** cada 5 segundos y en cada logro: al volver seguís donde estabas.
 
@@ -213,7 +219,7 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 | `?calidad=alta`, `media` o `baja` | Fija la calidad |
 | `?clima=despejado`, `nublado`, `lluvia` o `tormenta` | Fija el tiempo |
 | `?nuevo` | Empieza la misión de cero, sin el guardado |
-| `?x=…&z=…&rumbo=…` | Empieza en otra posición del valle |
+| `?x=…&z=…&rumbo=…` | Empieza en otra posición (por ejemplo `x=330&z=-176` es el paso y `x=640&z=-243` el cañón) |
 | `?perro=sigue` | El perro ya te sigue desde el principio |
 
 Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si el mundo se abre así, suelto, carga el niño y el perro desde la carpeta `modelos/`.
@@ -227,7 +233,8 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `recursos.js` | Carga los modelos 3D desde el juego principal o desde `modelos/` |
 | `guardado.js` | Guardado general de toda la partida |
 | `regiones.js` | Regiones del mapa y cuáles descubriste |
-| `mundo-abierto.js` | Mapa del valle, terreno, alturas, suelo y colisiones |
+| `mundo-abierto.js` | Diseño del mundo (valle, carretera, desierto), alturas, suelo y colisiones |
+| `terreno-3d.js` | Terreno por baldosas alrededor del jugador y malla de fondo para lo lejano |
 | `streaming-mundo.js` | Carga y descarga por trozos alrededor del jugador |
 | `entorno-3d.js` | Cielo, sol, luz HDRI, niebla y vegetación |
 | `construcciones.js` | Casa, granja, cercas, mirador, campamento y carteles |
@@ -253,7 +260,7 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 | Etapa | Qué se hace | Estado |
 |---|---|---|
 | 1. Base unificada | El mundo carga sus modelos solo, guardado general, sistema de regiones y mapa de regiones | ✅ Hecha |
-| 2. Mapa continuo | Terreno por baldosas, Paso de la Montaña, carretera y región del Cañón del desierto | Pendiente |
+| 2. Mapa continuo | Terreno por baldosas, Paso de la Montaña, carretera y región del Cañón del desierto | ✅ Hecha |
 | 3. Vehículos | Subir y bajar, manejar por todo el mapa, choques, cámara de manejo y el perro de acompañante | Pendiente |
 | 4. Historia completa | Secuestro, viaje al cañón, persecución y rescate | Pendiente |
 | 5. Mundo vivo | Día y noche, personajes, animales, misiones secundarias y niveles clásicos como desafíos | Pendiente |
@@ -263,6 +270,14 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - **El mundo carga sus modelos solo.** El niño, sus texturas y sus animaciones ahora también están como archivos en `modelos/` (`nino.glb`, `nino_textura_0.jpg`, `nino_textura_1.jpg` y `nino_animaciones.json`). Si el mundo se abre suelto (`mundo-abierto/index.html`), ya no aparece el muñeco de cajas.
 - **Guardado general** (`guardado.js`): un solo registro con la posición y la dirección del jugador, el perro, la mochila, los huesos de cada región, el paso de cada misión, las regiones descubiertas, los desafíos clásicos completados y el tiempo jugado. Las partidas del formato anterior se pasan solas al nuevo. Al volver, seguís en el mismo lugar y mirando hacia el mismo lado. "Empezar de nuevo" ahora pide confirmación.
 - **Regiones** (`regiones.js`): Valle del Despertar, Paso de la Montaña y Cañón del desierto, estos dos al este de la granja. La primera vez que entrás a una región aparece su nombre en grande. En el mapa, la próxima región por descubrir se marca con una flecha en el borde, y abajo dice cuántas regiones descubriste.
+
+**Etapa 2, lo que cambió:**
+- **Terreno por baldosas** (`terreno-3d.js`): alrededor del jugador hay baldosas de 96 × 96 m con un punto cada 2 m (2,4 m en media y 3 m en baja). Se arma una por imagen, empezando por las más cercanas, y las lejanas se borran. Lo lejano lo muestra una sola malla de fondo de 3,4 km de lado, que no se dibuja donde ya hay baldosas. Cada baldosa tarda 2 a 4 ms en armarse.
+- **La física pisa exactamente lo que se ve:** la altura del jugador sale de la misma grilla que las baldosas (en la prueba, diferencia 0,0000 m).
+- **Carretera y Paso de la Montaña:** la carretera corta la montaña o rellena los pozos con taludes, como un camino de verdad.
+- **Cañón del desierto:** arena, roca con vetas, mesetas, paredes del cañón, cactus, rocas y árboles secos. El borde del desierto es irregular y se mezcla con las montañas.
+- **Límite del mundo:** ya no es un círculo alrededor del valle. Se puede andar por el valle, la carretera (con sus banquinas) y el desierto. Si chocás con el borde, te deslizás a lo largo.
+- **Mapa del mundo** con niebla sobre lo no descubierto, y las tres regiones se pueden descubrir.
 
 ## 8. Gráficos de los niveles: los 12 pasos
 
@@ -298,7 +313,7 @@ huellas-perdidas/
 ├── HUELLAS-PERDIDAS.md     Este documento
 ├── mundo-abierto/          Juego principal: Valle del Despertar
 │   ├── index.html
-│   └── js/                 Los 16 módulos de la sección 7b
+│   └── js/                 Los 17 módulos de la sección 7b
 ├── carrera/                Mundo extra "Cañón del desierto"
 │   ├── index.html
 │   └── js/                 main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
@@ -320,6 +335,7 @@ huellas-perdidas/
 | Carga rápida | De ~18 s a ~1,3 s en la prueba |
 | Menú nuevo | "Jugar ▶" abre el mundo abierto; los niveles clásicos van aparte |
 | Etapa 1 del mundo unificado | El mundo carga sus modelos solo, guardado general y regiones |
+| Etapa 2 del mundo unificado | Terreno por baldosas, carretera, Paso de la Montaña, Cañón del desierto y mapa del mundo |
 
 ## 11. Pendiente
 
@@ -328,7 +344,7 @@ huellas-perdidas/
 - El tacto en un teléfono de verdad (se probó con un celular simulado).
 - El sonido con parlantes de verdad (se comprobó que funciona sin errores, pero no se escuchó).
 
-**Ideas para seguir:** (además de las etapas 2 a 6 de la sección 7c)
+**Ideas para seguir:** (además de las etapas 3 a 6 de la sección 7c)
 - Más cosas para hacer con el perro (que busque huesos, jugar con la pelota).
 
 **Otros:**
