@@ -3,8 +3,8 @@
 // ============================================================
 // El personaje camina hacia donde mira la cámara. Pisa siempre el terreno
 // (la altura exacta de la malla), no puede trepar pendientes muy empinadas y
-// no puede salir del valle. El cuerpo es provisorio: en el paso 6 se cambia
-// por el modelo del niño con sus animaciones de Mixamo.
+// no puede salir del valle. El cuerpo es el niño del juego (modelo de
+// Mixamo) con sus animaciones reales; si no está disponible, un muñeco simple.
 (function () {
   const HP = window.HP = window.HP || {};
   const CAMINAR = 4.2, CORRER = 8.5, ACEL = 14, GRAVEDAD = 22, SALTO = 7.2;
@@ -31,10 +31,78 @@
     return { g, brazoI, brazoD, piernaI, piernaD, cola };
   }
 
+  // ---- el niño del juego (window.MODELO_GLB + MODELO_TEX + ANIM_MIXAMO) ----
+  // "correr" viene en el modelo; "quieto", "salto", "cae" y "aterriza" son de Mixamo.
+  // Caminar = el mismo correr, más lento. La cadera no se desplaza: la física mueve al niño.
+  async function cargarNino(cuerpo) {
+    const gltf = await HP.cargarGLB('MODELO_GLB', null);
+    const texs = HP.global('MODELO_TEX');
+    const modelo = gltf.scene;
+    const tl = new THREE.TextureLoader();
+    const mapas = texs ? texs.map((u) => { const t = tl.load(u); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }) : [];
+    modelo.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (mapas.length) m.map = /Body/.test(m.name) ? mapas[0] : mapas[1];
+        m.metalness = 0; m.roughness = 0.75; m.envMapIntensity = 0.7; m.needsUpdate = true;
+      });
+    });
+    modelo.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(modelo), alto = caja.max.y - caja.min.y;
+    const esc = 1.45 / alto, centro = caja.getCenter(new THREE.Vector3());
+    modelo.scale.setScalar(esc);
+    modelo.position.set(-centro.x * esc, -caja.min.y * esc, -centro.z * esc);
+    const enSitio = (clip, fijarY) => {
+      for (const t of clip.tracks) if (/Hips\.position$/.test(t.name)) {
+        const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; if (fijarY) v[i + 1] = v[1]; }
+      }
+      return clip;
+    };
+    const mixer = new THREE.AnimationMixer(modelo), acc = {};
+    if (gltf.animations[0]) acc.correr = mixer.clipAction(enSitio(gltf.animations[0]));
+    const AM = HP.global('ANIM_MIXAMO');
+    if (AM) for (const k of ['quieto', 'salto', 'cae', 'aterriza']) {
+      const d = AM[k]; if (!d) continue;
+      const pistas = d.p.map((p) => /quaternion$/.test(p.n) ? new THREE.QuaternionKeyframeTrack(p.n, p.t, Float32Array.from(p.v)) : new THREE.VectorKeyframeTrack(p.n, p.t, Float32Array.from(p.v)));
+      acc[k] = mixer.clipAction(enSitio(new THREE.AnimationClip(k, d.d, pistas), k === 'salto'));
+    }
+    if (acc.aterriza) { acc.aterriza.setLoop(THREE.LoopOnce, 1); acc.aterriza.clampWhenFinished = true; }
+    if (acc.salto) { acc.salto.setLoop(THREE.LoopOnce, 1); acc.salto.clampWhenFinished = true; }
+    for (const a of Object.values(acc)) { a.enabled = true; a.setEffectiveWeight(0); a.play(); }
+    // se esconde el muñeco y entra el niño
+    for (const c of [...cuerpo.g.children]) c.visible = false;
+    cuerpo.g.add(modelo);
+    cuerpo.nino = { mixer, acc, peso: { correr: 0, quieto: 1, salto: 0, cae: 0, aterriza: 0 }, aire: 0, tAterriza: 0 };
+    console.info('[jugador] niño cargado: ' + Object.keys(acc).join(', '));
+  }
+  function animarNino(N, dt, rapidez, enSuelo, vy, saltoNuevo, aterrizo) {
+    const obj = { correr: 0, quieto: 0, salto: 0, cae: 0, aterriza: 0 };
+    if (saltoNuevo && N.acc.salto) { N.acc.salto.reset().play(); N.aire = 0; }
+    if (aterrizo && N.acc.aterriza && rapidez < 2) { N.acc.aterriza.reset().play(); N.tAterriza = 0.45; }
+    N.tAterriza -= dt;
+    if (!enSuelo) { N.aire += dt; if (vy > 0 || N.aire < 0.5) obj.salto = 1; else obj.cae = 1; }
+    else if (N.tAterriza > 0) obj.aterriza = 1;
+    else if (rapidez > 0.4) obj.correr = 1;
+    else obj.quieto = 1;
+    if (!N.acc.salto) { obj.cae += obj.salto; obj.salto = 0; }
+    if (!N.acc.cae) { obj.correr += obj.cae; obj.cae = 0; }
+    if (!N.acc.quieto) { obj.correr += obj.quieto; obj.quieto = 0; }
+    const k = 1 - Math.exp(-10 * dt);
+    for (const n in N.acc) {
+      N.peso[n] += ((obj[n] || 0) - N.peso[n]) * k;
+      N.acc[n].setEffectiveWeight(N.peso[n]);
+    }
+    // caminar y correr con la misma animación: más lenta al caminar (los pies no "patinan")
+    if (N.acc.correr) N.acc.correr.timeScale = enSuelo ? Math.max(0.45, Math.min(1.15, rapidez / 7)) : 0.6;
+    N.mixer.update(dt);
+  }
+
   HP.crearJugador = function (escena, inicio) {
     const M = HP.mundo;
     const cuerpo = crearCuerpo();
     escena.add(cuerpo.g);
+    cargarNino(cuerpo).catch((e) => console.info('[jugador] sin modelo del niño (se usa el muñeco): ' + e.message));
     const pos = new THREE.Vector3(inicio.x, M.alturaEn(inicio.x, inicio.z), inicio.z);
     const vel = new THREE.Vector3();
     let vy = 0, enSuelo = true, rumbo = inicio.rumbo || Math.PI, fase = 0, coyote = 0;
@@ -77,7 +145,8 @@
       // vertical: salto y gravedad
       const suelo = M.alturaEn(pos.x, pos.z);
       coyote = enSuelo ? 0.12 : coyote - dt;
-      if (E.saltar && coyote > 0) { vy = SALTO; enSuelo = false; coyote = 0; }
+      let saltoNuevo = false; const estabaEnSuelo = enSuelo;
+      if (E.saltar && coyote > 0) { vy = SALTO; enSuelo = false; coyote = 0; saltoNuevo = true; }
       E.saltar = false;
       vy -= GRAVEDAD * dt;
       pos.y += vy * dt;
@@ -95,7 +164,8 @@
       cuerpo.g.position.copy(pos);
       cuerpo.g.rotation.y = rumbo;
 
-      // animación simple de caminar/correr
+      if (cuerpo.nino) { animarNino(cuerpo.nino, dt, rapidez, enSuelo, vy, saltoNuevo, enSuelo && !estabaEnSuelo && !saltoNuevo); return; }
+      // animación simple del muñeco (si no cargó el niño)
       fase += dt * (2.2 + rapidez * 1.25);
       const amp = enSuelo ? Math.min(1, rapidez / CORRER) * 0.95 : 0.4;
       const sw = Math.sin(fase) * amp;

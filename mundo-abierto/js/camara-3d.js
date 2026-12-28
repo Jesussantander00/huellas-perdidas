@@ -9,8 +9,8 @@
   const HP = window.HP = window.HP || {};
   HP.crearCamara = function (camara, jugador) {
     const M = HP.mundo;
-    let yaw = jugador.rumbo + Math.PI, pitch = 0.32, dist = 6.5, distReal = 6.5, quieto = 0;
-    const foco = jugador.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+    let yaw = jugador.rumbo + Math.PI, pitch = 0.3, dist = 5.5, distReal = 5.5, quieto = 0;
+    const foco = jugador.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
     const deseada = new THREE.Vector3(), tmp = new THREE.Vector3();
     const SENS = 0.0032;
 
@@ -31,7 +31,7 @@
       }
 
       // el foco sigue al jugador con suavidad (más rápido en vertical al aterrizar)
-      tmp.set(jugador.pos.x, jugador.pos.y + 1.5, jugador.pos.z);
+      tmp.set(jugador.pos.x, jugador.pos.y + 1.3, jugador.pos.z);
       foco.x += (tmp.x - foco.x) * (1 - Math.exp(-14 * dt));
       foco.z += (tmp.z - foco.z) * (1 - Math.exp(-14 * dt));
       foco.y += (tmp.y - foco.y) * (1 - Math.exp(-7 * dt));

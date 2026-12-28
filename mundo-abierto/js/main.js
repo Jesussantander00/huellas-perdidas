@@ -36,6 +36,9 @@
     .then((r) => { console.info('[vegetacion] ' + r.cantidad + ' plantas y rocas ' + JSON.stringify(r.porCapa)); streaming.actualizar(0, jugador.pos, true); })
     .catch((e) => console.warn('[vegetacion] no se pudo cargar', e));
   const camaraTP = HP.crearCamara(camara, jugador);
+  // el perro empieza perdido en el campamento de la zona de búsqueda
+  const perro = HP.crearPerro(escena, { x: -149, z: -86, rumbo: 2.2 });
+  if (params.get('perro') === 'sigue') perro.estado = 'sigue';
 
   // ---- HUD: nombre del sector al entrar ----
   const cartel = document.getElementById('cartel'), coords = document.getElementById('coords'), fpsEl = document.getElementById('fps');
@@ -79,6 +82,7 @@
     const dt = Math.min(0.05, (ahora - anterior) / 1000); anterior = ahora;
     const E = HP.leerEntrada();
     jugador.actualizar(dt, E, camaraTP.yaw);
+    perro.actualizar(dt, jugador);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
     streaming.actualizar(dt, jugador.pos);
@@ -98,5 +102,5 @@
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro };
 })();
