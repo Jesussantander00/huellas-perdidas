@@ -28,6 +28,9 @@
   const inicio = { x: -4, z: 66, rumbo: Math.PI };
   if (params.get('x')) { inicio.x = +params.get('x'); inicio.z = +params.get('z') || 0; }
   if (params.get('rumbo')) inicio.rumbo = +params.get('rumbo');
+  // si hay una partida guardada, se sigue donde quedaste
+  const guardadoJ = HP.guardado.datos.jugador;
+  if (guardadoJ && !params.get('x')) Object.assign(inicio, { x: guardadoJ.x, z: guardadoJ.z, rumbo: guardadoJ.rumbo || inicio.rumbo });
   HP.crearConstrucciones(escena, renderizador);
   const jugador = HP.crearJugador(escena, inicio);
   // vegetación y rocas: se cargan aparte (el valle ya se puede recorrer mientras tanto)
@@ -100,7 +103,11 @@
     cartel.querySelector('span').textContent = s.aviso;
     cartel.classList.add('visible'); tCartel = 4.5;
   }
+  // regiones: la primera vez que entrás a una aparece su nombre en grande
+  const regiones = HP.crearRegiones(jugador, (r) => mostrarCartel(r));
+  HP.guardado.registrar((d) => { d.jugador = { x: +jugador.pos.x.toFixed(1), z: +jugador.pos.z.toFixed(1), rumbo: +jugador.rumbo.toFixed(2) }; });
   function revisarSector() {
+    if (regiones.actualizar() || tCartel > 0) return; // el cartel de la región va primero
     let mejor = null, dMejor = Infinity;
     for (const s of HP.mundo.SECTORES) {
       const d = Math.hypot(jugador.pos.x - s.x, jugador.pos.z - s.z);
@@ -158,5 +165,5 @@
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones };
 })();

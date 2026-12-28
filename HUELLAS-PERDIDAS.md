@@ -216,7 +216,7 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 | `?x=…&z=…&rumbo=…` | Empieza en otra posición del valle |
 | `?perro=sigue` | El perro ya te sigue desde el principio |
 
-Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si el mundo se abre así, suelto, el niño aparece como un muñeco de cajas: el modelo del niño se toma del juego principal, así que se ve completo cuando entrás con "Jugar ▶".
+Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si el mundo se abre así, suelto, carga el niño y el perro desde la carpeta `modelos/`.
 
 ### Módulos (`mundo-abierto/js/`)
 
@@ -225,6 +225,8 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `calidad-grafica.js` | Calidades y ajuste automático por fps |
 | `clima.js` | Ciclo del tiempo, lluvia, suelo mojado, viento y relámpagos |
 | `recursos.js` | Carga los modelos 3D desde el juego principal o desde `modelos/` |
+| `guardado.js` | Guardado general de toda la partida |
+| `regiones.js` | Regiones del mapa y cuáles descubriste |
 | `mundo-abierto.js` | Mapa del valle, terreno, alturas, suelo y colisiones |
 | `streaming-mundo.js` | Carga y descarga por trozos alrededor del jugador |
 | `entorno-3d.js` | Cielo, sol, luz HDRI, niebla y vegetación |
@@ -236,6 +238,31 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `misiones.js` | Misión, huellas, huesos, mochila, mapa y guardado |
 | `sonido.js` | Ambiente y efectos de sonido |
 | `main.js` | Arranque, pantalla de carga, interfaz y bucle principal |
+
+## 7c. Plan: un solo mundo abierto conectado
+
+La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un mapa grande y continuo, exploración a pie y en vehículo, misiones principales y secundarias, y la historia de encontrar y rescatar al perro. La idea de libertad viene de los juegos de mundo abierto como GTA, pero con personajes, lugares e historia propios de Huellas Perdidas.
+
+**Cómo se integra lo que ya existe:**
+- **Valle del Despertar:** es la base y la región principal.
+- **Cañón del desierto:** se traslada al mapa como otra región, unida por carretera, con sus autos, rivales y secuestrador. Los autos se pasan a la misma versión de Three.js que el valle (r128).
+- **Primera construcción 3D (niveles clásicos):** se conserva entera. Sus 10 niveles se vuelven desafíos que se abren desde puntos del mundo. Su niño y sus animaciones ya se usan en el valle, y sus efectos gráficos (`graficos.js`) se suman al final.
+
+**Historia nueva:** en el valle seguís las pistas, pero en el campamento el perro ya no está: hay marcas de un auto negro. En la granja te prestan una camioneta, cruzás el Paso de la Montaña y en el Cañón del desierto alcanzás al secuestrador y rescatás al perro. Después queda la exploración libre.
+
+| Etapa | Qué se hace | Estado |
+|---|---|---|
+| 1. Base unificada | El mundo carga sus modelos solo, guardado general, sistema de regiones y mapa de regiones | ✅ Hecha |
+| 2. Mapa continuo | Terreno por baldosas, Paso de la Montaña, carretera y región del Cañón del desierto | Pendiente |
+| 3. Vehículos | Subir y bajar, manejar por todo el mapa, choques, cámara de manejo y el perro de acompañante | Pendiente |
+| 4. Historia completa | Secuestro, viaje al cañón, persecución y rescate | Pendiente |
+| 5. Mundo vivo | Día y noche, personajes, animales, misiones secundarias y niveles clásicos como desafíos | Pendiente |
+| 6. Pulido | Efectos de `graficos.js`, agua y rendimiento en PC y celular reales | Pendiente |
+
+**Etapa 1, lo que cambió:**
+- **El mundo carga sus modelos solo.** El niño, sus texturas y sus animaciones ahora también están como archivos en `modelos/` (`nino.glb`, `nino_textura_0.jpg`, `nino_textura_1.jpg` y `nino_animaciones.json`). Si el mundo se abre suelto (`mundo-abierto/index.html`), ya no aparece el muñeco de cajas.
+- **Guardado general** (`guardado.js`): un solo registro con la posición y la dirección del jugador, el perro, la mochila, los huesos de cada región, el paso de cada misión, las regiones descubiertas, los desafíos clásicos completados y el tiempo jugado. Las partidas del formato anterior se pasan solas al nuevo. Al volver, seguís en el mismo lugar y mirando hacia el mismo lado. "Empezar de nuevo" ahora pide confirmación.
+- **Regiones** (`regiones.js`): Valle del Despertar, Paso de la Montaña y Cañón del desierto, estos dos al este de la granja. La primera vez que entrás a una región aparece su nombre en grande. En el mapa, la próxima región por descubrir se marca con una flecha en el borde, y abajo dice cuántas regiones descubriste.
 
 ## 8. Gráficos de los niveles: los 12 pasos
 
@@ -271,7 +298,7 @@ huellas-perdidas/
 ├── HUELLAS-PERDIDAS.md     Este documento
 ├── mundo-abierto/          Juego principal: Valle del Despertar
 │   ├── index.html
-│   └── js/                 Los 14 módulos de la sección 7b
+│   └── js/                 Los 16 módulos de la sección 7b
 ├── carrera/                Mundo extra "Cañón del desierto"
 │   ├── index.html
 │   └── js/                 main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
@@ -292,6 +319,7 @@ huellas-perdidas/
 | Clima y sonido | Clima que cambia, lluvia, viento en las plantas y sonido |
 | Carga rápida | De ~18 s a ~1,3 s en la prueba |
 | Menú nuevo | "Jugar ▶" abre el mundo abierto; los niveles clásicos van aparte |
+| Etapa 1 del mundo unificado | El mundo carga sus modelos solo, guardado general y regiones |
 
 ## 11. Pendiente
 
@@ -300,10 +328,8 @@ huellas-perdidas/
 - El tacto en un teléfono de verdad (se probó con un celular simulado).
 - El sonido con parlantes de verdad (se comprobó que funciona sin errores, pero no se escuchó).
 
-**Ideas para seguir:**
-- Nuevas zonas del valle y más misiones después de encontrar al perro.
+**Ideas para seguir:** (además de las etapas 2 a 6 de la sección 7c)
 - Más cosas para hacer con el perro (que busque huesos, jugar con la pelota).
-- Ciclo de día y noche.
 
 **Otros:**
 - El botón de guardar foto de los niveles clásicos no descarga nada dentro del visor de Claude. Funcionaría con el permiso de descargas del visor.

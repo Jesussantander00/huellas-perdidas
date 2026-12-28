@@ -31,12 +31,15 @@
     return { g, brazoI, brazoD, piernaI, piernaD, cola };
   }
 
-  // ---- el niño del juego (window.MODELO_GLB + MODELO_TEX + ANIM_MIXAMO) ----
+  // ---- el niño del juego (del menú: MODELO_GLB + MODELO_TEX + ANIM_MIXAMO; solo: modelos/nino*) ----
   // "correr" viene en el modelo; "quieto", "salto", "cae" y "aterriza" son de Mixamo.
   // Caminar = el mismo correr, más lento. La cadera no se desplaza: la física mueve al niño.
   async function cargarNino(cuerpo) {
-    const gltf = await HP.cargarGLB('MODELO_GLB', null);
-    const texs = HP.global('MODELO_TEX');
+    const [gltf, AM] = await Promise.all([
+      HP.cargarGLB('MODELO_GLB', '../modelos/nino.glb'),
+      HP.cargarJSON('ANIM_MIXAMO', '../modelos/nino_animaciones.json').catch(() => null),
+    ]);
+    const texs = HP.global('MODELO_TEX') || ['../modelos/nino_textura_0.jpg', '../modelos/nino_textura_1.jpg'];
     const modelo = gltf.scene;
     const tl = new THREE.TextureLoader();
     const mapas = texs ? texs.map((u) => { const t = tl.load(u); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }) : [];
@@ -61,7 +64,6 @@
     };
     const mixer = new THREE.AnimationMixer(modelo), acc = {};
     if (gltf.animations[0]) acc.correr = mixer.clipAction(enSitio(gltf.animations[0]));
-    const AM = HP.global('ANIM_MIXAMO');
     if (AM) for (const k of ['quieto', 'salto', 'cae', 'aterriza']) {
       const d = AM[k]; if (!d) continue;
       const pistas = d.p.map((p) => /quaternion$/.test(p.n) ? new THREE.QuaternionKeyframeTrack(p.n, p.t, Float32Array.from(p.v)) : new THREE.VectorKeyframeTrack(p.n, p.t, Float32Array.from(p.v)));

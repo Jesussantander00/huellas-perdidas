@@ -84,7 +84,7 @@
 <button id="b-sonido" class="b-hud" aria-label="Sonido">🔊</button>
 <button id="b-inv" class="b-hud" aria-label="Mochila (I)" title="Mochila (I)">🎒</button>
 <button id="b-accion" class="b-hud" aria-label="Usar (E)" hidden>✋</button>
-<div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro</span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
+<div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
 <div id="panel-inv" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Mochila</h2><ul id="lista-inv"></ul><p>🦴 Huesos: <b id="inv-huesos"></b></p></div>
 <div id="final" class="panel" hidden><h2>¡Lo encontraste! 🐕</h2><p>Tu perro estaba en el campamento abandonado. Ahora te va a acompañar por todo el valle.</p><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small>Primera misión completada. La siguiente zona llega pronto.</small></p><button id="b-seguir">Seguir explorando</button></div>
 
@@ -101,6 +101,8 @@
 <script src="js/calidad-grafica.js"></script>
 <script src="js/clima.js"></script>
 <script src="js/recursos.js"></script>
+<script src="js/guardado.js"></script>
+<script src="js/regiones.js"></script>
 <script src="js/mundo-abierto.js"></script>
 <script src="js/streaming-mundo.js"></script>
 <script src="js/entorno-3d.js"></script>

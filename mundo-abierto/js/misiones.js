@@ -4,10 +4,9 @@
 // Primera misión: "Huellas en el valle". Tu perro no está en su casita: hay
 // que seguir sus huellas por el bosque y la granja, mirar con el catalejo del
 // mirador y encontrarlo en el campamento abandonado. Además hay 12 huesos
-// escondidos por el valle. El progreso se guarda solo (localStorage).
+// escondidos por el valle. El progreso se guarda en guardado.js.
 (function () {
   const HP = window.HP = window.HP || {};
-  const CLAVE = 'hp_mundo_v1';
 
   HP.crearMisiones = function (escena, jugador, perro, camaraTP) {
     const M = HP.mundo, L = HP.lugares;
@@ -35,13 +34,15 @@
     ];
 
     // ---------- estado guardado ----------
-    let estado = { paso: 0, items: [], huesos: [], perro: false, pos: null };
-    const nuevo = new URLSearchParams(location.search).has('nuevo');
-    try { const g = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g && !nuevo) estado = Object.assign(estado, g); } catch (e) {}
-    function guardar() {
-      estado.pos = { x: +jugador.pos.x.toFixed(1), z: +jugador.pos.z.toFixed(1) };
-      try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (e) {}
-    }
+    // (vista sobre el guardado general: la misión del valle, la mochila, los huesos del valle y el perro)
+    const D = HP.guardado.datos, MI = D.misiones['huellas-valle'];
+    const estado = {
+      get paso() { return MI.paso; }, set paso(v) { MI.paso = v; },
+      items: D.inventario, huesos: D.huesos.valle,
+      get perro() { return D.perro.sigue; }, set perro(v) { D.perro.sigue = v; },
+      get pos() { return D.jugador; },
+    };
+    const guardar = () => HP.guardado.guardar();
     if (estado.perro) perro.estado = 'sigue';
     if (estado.pos && !new URLSearchParams(location.search).has('x')) {
       jugador.pos.set(estado.pos.x, M.alturaEn(estado.pos.x, estado.pos.z), estado.pos.z);
@@ -125,7 +126,7 @@
     $('b-mapa').addEventListener('click', () => alternar('panel-mapa'));
     $('b-inv').addEventListener('click', () => alternar('panel-inv'));
     for (const b of document.querySelectorAll('.cerrar-panel')) b.addEventListener('click', () => { b.closest('.panel').hidden = true; });
-    $('b-reiniciar').addEventListener('click', () => { try { localStorage.removeItem(CLAVE); } catch (e) {} location.search = '?nuevo'; });
+    $('b-reiniciar').addEventListener('click', () => { if (confirm('¿Borrar la partida y empezar de nuevo?')) HP.guardado.reiniciar(); });
     function alternar(id) {
       const p = $(id), abrir = p.hidden;
       $('panel-mapa').hidden = $('panel-inv').hidden = true;
@@ -198,6 +199,21 @@
       x.drawImage(fondoMapa, 0, 0, W, W);
       x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center';
       for (const s of M.SECTORES) { const [u, v] = aMapa(s.x, s.z, W); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(s.nombre, u + 1, v + 1); x.fillStyle = '#fff'; x.fillText(s.nombre, u, v); }
+      // regiones sin descubrir: una flecha en el borde, hacia donde quedan
+      const R = HP.REGIONES || [], desc = HP.guardado.datos.regiones.descubiertas;
+      for (const r of R.filter((q) => !desc.includes(q.id)).slice(0, 1)) { // solo la próxima por descubrir
+        let [u, v] = aMapa(r.x, r.z, W); const cx = W / 2, cy = W / 2;
+        const ang = Math.atan2(v - cy, u - cx), dentro = u > 20 && u < W - 20 && v > 20 && v < W - 20;
+        if (!dentro) { const k = (W / 2 - 26) / Math.max(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang))); u = cx + Math.cos(ang) * k; v = cy + Math.sin(ang) * k; }
+        x.save(); x.translate(u, v); x.rotate(ang); x.fillStyle = 'rgba(255,211,107,.9)';
+        x.beginPath(); x.moveTo(12, 0); x.lineTo(-6, -8); x.lineTo(-6, 8); x.closePath(); x.fill(); x.restore();
+        x.font = '600 12px system-ui, sans-serif'; x.textAlign = u > W * 0.7 ? 'right' : 'center';
+        const ty = v + (v > W * 0.5 ? -14 : 22), tx = u - (u > W * 0.7 ? 14 : 0);
+        x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText('??? · sin descubrir', tx + 1, ty + 1); x.fillStyle = '#ffd36b'; x.fillText('??? · sin descubrir', tx, ty);
+        x.textAlign = 'center';
+      }
+      const reg = HP.REGIONES ? HP.REGIONES.filter((r) => desc.includes(r.id)).length : 1;
+      $('cuenta-regiones').textContent = 'Regiones: ' + reg + ' de ' + (HP.REGIONES ? HP.REGIONES.length : 1);
       for (const hu of huesos) if (hu.h.visible) { const [u, v] = aMapa(hu.x, hu.z, W); x.fillStyle = '#f4ecd8'; x.beginPath(); x.arc(u, v, 2.5, 0, 7); x.fill(); }
       const p = PASOS[estado.paso];
       if (p.donde) { const [u, v] = aMapa(p.donde.x, p.donde.z, W); x.font = '20px system-ui'; x.fillText('⭐', u, v + 7); }
