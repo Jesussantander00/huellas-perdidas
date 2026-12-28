@@ -22,22 +22,26 @@
   HP.calidad.fija = !!PRESETS[pedida] || navigator.webdriver === true;
 
   // Gobernador: mide 3 s seguidos; si el promedio queda bajo la meta, baja nitidez
-  // primero (lo más barato de recuperar) y después las sombras.
+  // primero, después acerca el detalle de la vegetación y achica las sombras.
   const META = esTactil ? 30 : 50;
   let cuadros = 0, t0 = 0, bajadas = 0;
-  HP.gobernarCalidad = function (ahora, renderizador, luzSol) {
+  HP.gobernarCalidad = function (ahora, renderizador, luzSol, streaming) {
     if (HP.calidad.fija) return;
     if (!t0) { t0 = ahora; return; }
     cuadros++;
     if (ahora - t0 < 3000) return;
     const fps = cuadros * 1000 / (ahora - t0);
     cuadros = 0; t0 = ahora;
-    if (fps >= META || bajadas >= 4) return;
+    if (fps >= META || bajadas >= 6) return;
     bajadas++;
     const pr = renderizador.getPixelRatio();
     if (pr > 1.01) {
       renderizador.setPixelRatio(Math.max(1, pr - 0.25));
       console.info('[calidad] ' + fps.toFixed(0) + ' fps: nitidez ' + pr.toFixed(2) + ' → ' + renderizador.getPixelRatio().toFixed(2));
+    } else if (streaming && bajadas % 2 === 1) {
+      // menos árboles y pasto con detalle alrededor (los lejanos siguen como siluetas)
+      streaming.escalar(0.75);
+      console.info('[calidad] ' + fps.toFixed(0) + ' fps: detalle de vegetación más cerca');
     } else if (luzSol && luzSol.shadow.mapSize.x > 512) {
       const n = luzSol.shadow.mapSize.x / 2;
       luzSol.shadow.mapSize.set(n, n);

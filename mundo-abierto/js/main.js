@@ -33,8 +33,16 @@
   // vegetación y rocas: se cargan aparte (el valle ya se puede recorrer mientras tanto)
   const streaming = HP.crearStreaming();
   HP.crearVegetacion(escena, streaming, Q)
-    .then((r) => { console.info('[vegetacion] ' + r.cantidad + ' plantas y rocas ' + JSON.stringify(r.porCapa)); streaming.actualizar(0, jugador.pos, true); })
-    .catch((e) => console.warn('[vegetacion] no se pudo cargar', e));
+    .then((r) => {
+      console.info('[vegetacion] ' + r.cantidad + ' plantas y rocas ' + JSON.stringify(r.porCapa));
+      streaming.actualizar(0, jugador.pos, true);
+      // compila todos los materiales ahora (si no, el primer árbol de cada tipo traba un cuadro)
+      const vis = []; escena.traverse((o) => { if (o.isMesh && !o.visible) { vis.push(o); o.visible = true; } });
+      try { renderizador.compile(escena, camara); } catch (e) {}
+      vis.forEach((o) => { o.visible = false; }); streaming.actualizar(0, jugador.pos, true);
+    })
+    .catch((e) => console.warn('[vegetacion] no se pudo cargar', e))
+    .finally(() => { const c = document.getElementById('carga'); c.classList.add('oculta'); setTimeout(() => c.remove(), 900); });
   const camaraTP = HP.crearCamara(camara, jugador);
   // el perro empieza perdido en el campamento de la zona de búsqueda
   const perro = HP.crearPerro(escena, { x: -149, z: -86, rumbo: 2.2 });
@@ -89,7 +97,7 @@
     entorno.seguir(jugador.pos, ahora / 1000);
     streaming.actualizar(dt, jugador.pos);
     renderizador.render(escena, camara);
-    HP.gobernarCalidad(ahora, renderizador, entorno.sol);
+    HP.gobernarCalidad(ahora, renderizador, entorno.sol, streaming);
 
     recorrido += Math.hypot(jugador.vel.x, jugador.vel.z) * dt;
     if (recorrido > 6 && !ayuda.classList.contains('oculta')) ayuda.classList.add('oculta');

@@ -29,7 +29,7 @@
   #cont-huesos { top: 18px; right: 110px; font-size: 14px; }
   #aviso { bottom: 120px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 22px; background: rgba(255, 211, 107, .9); color: #2a2010; text-shadow: none; font-weight: 600; }
   #aviso[hidden] { display: none; }
-  #mensaje { top: 34%; left: 50%; transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 19px; line-height: 1.4; padding: 12px 20px; border-radius: 14px; background: rgba(20, 28, 20, .55); opacity: 0; transition: opacity .6s; }
+  #mensaje { top: 92px; left: 50%; transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 19px; line-height: 1.4; padding: 12px 20px; border-radius: 14px; background: rgba(20, 28, 20, .55); opacity: 0; transition: opacity .6s; }
   #mensaje.visible { opacity: 1; }
   .b-hud { position: fixed; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(20, 28, 20, .5); color: #fff; font-size: 21px; cursor: pointer; }
   #b-mapa { top: 60px; left: 12px; } #b-inv { top: 112px; left: 12px; }
@@ -47,6 +47,10 @@
   #lista-inv b { display: block; } #lista-inv small { opacity: .75; }
   #final { width: min(420px, 88vw); text-align: center; }
   #final button { margin-top: 14px; min-height: 44px; padding: 0 24px; border: 0; border-radius: 22px; background: #ffd36b; color: #2a2010; font-weight: 700; font-size: 16px; cursor: pointer; }
+  #carga { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: linear-gradient(180deg, #9cc3e0, #c9dbe6 60%, #8aa86a); color: #fff; transition: opacity .8s; text-align: center; }
+  #carga.oculta { opacity: 0; pointer-events: none; }
+  #carga b { display: block; font: 300 40px Georgia, serif; letter-spacing: .06em; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  #carga span { display: block; margin-top: 10px; opacity: .9; text-shadow: 0 1px 4px rgba(0,0,0,.4); }
   /* táctil */
   #tactil[hidden] { display: none; }
   #palanca { position: fixed; left: 40px; bottom: 40px; width: 120px; height: 120px; border-radius: 50%; z-index: 4;
@@ -61,11 +65,12 @@
   /* celular: botones más grandes y cosas de teclado ocultas */
   body.tactil #b-mapa, body.tactil #b-inv { width: 52px; height: 52px; }
   body.tactil #aviso { bottom: auto; top: 58%; }
-  @media (max-height: 450px) { #b-accion { bottom: 130px; right: 34px; } #objetivo { top: 40px; font-size: 13px; } #cartel b { font-size: 28px; } #mensaje { font-size: 15px; top: 26%; } .panel { padding: 12px; } #lienzo-mapa { width: 70vmin; height: 70vmin; } }
+  @media (max-height: 450px) { #b-accion { bottom: 130px; right: 34px; } #objetivo { top: 40px; font-size: 13px; } #cartel b { font-size: 28px; } #mensaje { font-size: 15px; top: 74px; } .panel { padding: 12px; } #lienzo-mapa { width: 70vmin; height: 70vmin; } }
   @media (max-width: 700px) { #cartel b { font-size: 32px; } #ayuda { font-size: 13px; white-space: normal; width: 80vw; text-align: center; bottom: 140px; } #coords { top: 60px; } }
 </style>
 </head>
 <body>
+<div id="carga"><div><b>Valle del Despertar</b><span>Cargando el valle…</span></div></div>
 <button id="b-menu">← Menú</button>
 <div id="coords" class="hud"></div>
 <div id="fps" class="hud"></div>

@@ -125,9 +125,22 @@ El nuevo rumbo del juego: una aventura 3D de mundo abierto, con realismo cinemat
 - Calidad alta (PC) o media (celular), o forzada con `?calidad=alta|media|baja`. Si los fps caen, baja sola la nitidez y después las sombras.
 - Controles táctiles: palanca, arrastrar para mirar, botones de saltar y correr.
 
-**Provisorio:** el personaje es un muñeco de cajas. En el paso 6 se cambia por el niño y el perro con sus animaciones.
+**Hecho (pasos 4 a 9):**
+- **Vegetación y rocas** (`entorno-3d.js`, `streaming-mundo.js`): unas 16.900 plantas y rocas del paquete de naturaleza (2.000 árboles, 265 rocas, 400 arbustos y 14.000 matas de pasto), repartidas según la zona: bosque espeso, árboles sueltos en la pradera, rocas en la colina y nada sobre el camino ni los campos. Se dibujan con instancias y se cargan por trozos alrededor del jugador. Los árboles lejanos pasan a siluetas simples, así el valle se ve lleno hasta las montañas.
+- **Construcciones** (`construcciones.js`): la casa con la casita del perro, el granero rojo con galpón, fardos y bebedero, cercas en los campos y el corral (se pueden saltar), el mirador de la colina con catalejo, el campamento abandonado (carpa, fogón y tronco) y carteles en los cruces.
+- **Colisiones** contra árboles, rocas, paredes y cercas, con altura: lo bajo se salta.
+- **El niño y el perro** (`jugador-3d.js`, `perro-3d.js`): el jugador es el niño del juego con sus animaciones (corre más lento al caminar, salta, cae y aterriza). El Shiba Inu empieza perdido en el campamento: olfatea, mira y come. Al encontrarlo salta de alegría y después te sigue caminando o galopando, y se queda mirándote cuando parás.
+- **Primera misión, "Huellas en el valle"** (`misiones.js`): 1) revisar la casita del perro (plato lleno), 2) seguir sus huellas hasta el collar en el bosque, 3) seguirlas hasta la pelota en el granero, 4) mirar por el catalejo del mirador (la cámara gira sola hacia el campamento) y 5) llegar al campamento y encontrarlo. Una columna de luz y una flecha marcan el objetivo y muestran la distancia. Al terminar aparece un cartel y el perro queda como compañero.
+- **12 huesos escondidos** por el valle, con contador arriba a la derecha.
+- **Mochila** (I o 🎒) con lo que encontraste, **mapa** (M o 🗺️) dibujado del terreno real con sectores, camino, objetivo ⭐, huesos y perro, y **guardado automático** (cada 5 s y en cada logro). "Empezar de nuevo" está en el mapa.
+- **Celular:** palanca, arrastrar para mirar, dos dedos para zoom, botones de saltar, correr, usar ✋, mapa y mochila. Ajustado para pantallas bajas en horizontal.
+- **Rendimiento:** pantalla de carga, compilación previa de materiales (sin tirones la primera vez que aparece cada árbol), sombras solo cerca y un ajuste automático que, si bajan los fps, baja primero la nitidez, después acerca el detalle de la vegetación y por último achica las sombras. Medido: alta ≈ 1,3 M triángulos y 390 dibujos, media ≈ 0,8 M y 270, baja ≈ 0,75 M y 240.
 
-**Siguiente:** 4) vegetación, rocas y montañas con instancias y LOD; 5) casa, granja y cercas; 6) niño y perro; 7) misión de búsqueda y coleccionables; 8) pulir controles móviles; 9) optimizar y probar.
+**Sin probar todavía:** los fps reales en una PC y en un celular (las pruebas se hicieron en un navegador sin placa de video), y el tacto en un teléfono de verdad.
+
+**Nota:** el niño y el perro se cargan desde los datos del juego principal, así que se ven cuando el mundo se abre desde el menú. Si se abre `mundo-abierto/index.html` suelto, el perro se carga del archivo `modelos/` y el jugador queda como muñeco de cajas.
+
+**Siguiente:** nuevas zonas, más misiones, clima con lluvia y viento en los árboles.
 
 ## 8. Gráficos de los niveles: los 12 pasos
 
