@@ -15,7 +15,7 @@
   <div style="font-size:56px; margin-bottom:6px;">🐾</div>
   <h1 style="font-size:42px; margin:0 0 10px 0;">Huellas Perdidas</h1>
   <p style="font-size:18px; opacity:0.9; max-width:400px; margin:0 0 24px 0;">
-    Encontrá a tu perro cruzando 10 niveles llenos de plataformas y obstáculos.
+    Tu perro no volvió anoche. Salí a buscarlo por el Valle del Despertar.
   </p>
   <div style="background:rgba(0,0,0,0.25); border-radius:12px; padding:16px 24px; margin-bottom:28px; font-size:16px; line-height:1.8;">
     ⬅️➡️ / A D — Moverse<br>
@@ -25,7 +25,7 @@
   <button id="boton-jugar" style="
       background:#ffd700; color:#333; border:none; font-size:22px; font-weight:bold;
       padding:14px 48px; border-radius:30px; cursor:pointer; box-shadow:0 4px 0 #c9a600;
-    ">Jugar ▶</button>
+    ">🐾 Niveles clásicos ▶</button>
 
   <!-- NUEVO: botón para abrir el selector de niveles -->
   <button id="boton-elegir-nivel" style="
@@ -710,7 +710,7 @@
   personaje.visible = false;
   const btnJugar = document.getElementById('boton-jugar');
   btnJugar.disabled = true; btnJugar.textContent = 'Cargando personaje…';
-  function modeloListo() { personaje.visible = true; btnJugar.disabled = false; btnJugar.textContent = 'Jugar ▶'; }
+  function modeloListo() { personaje.visible = true; btnJugar.disabled = false; btnJugar.textContent = '🐾 Niveles clásicos ▶'; }
   setTimeout(() => { if (!personaje.visible) modeloListo(); }, 60000); // seguro por si la carga tarda demasiado
   // En tu PC (Live Server) usa Running.gltf; en la versión publicada usa Running.json
   const enLocal = ['localhost', '127.0.0.1', ''].includes(location.hostname);
@@ -5827,7 +5827,7 @@
     ['Huellas frescas en el campo… va hacia la ruta.', 'Fresh paw prints in the field… heading to the road.'], ['Encontré su collar entre la hierba.', 'I found his collar in the grass.'], ['Un ladrido lejano, hacia el puente.', 'A distant bark, towards the bridge.'], ['Hay migas de galleta: pasó por aquí.', 'There are cookie crumbs: he came this way.'],
     ['Se ven luces entre los edificios.', 'Lights between the buildings.'], ['Llovió: las huellas se borran, sigue el olfato.', 'It rained: the tracks are fading, follow your nose.'], ['Huele a pan de la ciudad. ¡Cerca!', 'Smells like city bread. Close!'], ['La tormenta no lo detuvo.', 'The storm did not stop him.'],
     ['Casi lo alcanzas, se oye su cola.', 'Almost there, you can hear his tail.'], ['Ahí está… ¡es él!', 'There he is… it is him!'],
-    ['estrellas', 'stars'], ['golpes en total', 'hits in total'], ['Relajado', 'Relaxed'], ['Reto (1 vida)', 'Challenge (1 life)'], ['Contrarreloj', 'Time attack'], ['Tu bufanda:', 'Your scarf:'], ['Jugar', 'Play'], ['Elegir nivel', 'Choose level'], ['Elegí un nivel', 'Choose a level'],
+    ['estrellas', 'stars'], ['golpes en total', 'hits in total'], ['Relajado', 'Relaxed'], ['Reto (1 vida)', 'Challenge (1 life)'], ['Contrarreloj', 'Time attack'], ['Tu bufanda:', 'Your scarf:'], ['Jugar', 'Play'], ['Niveles clásicos', 'Classic levels'], ['Tu perro no volvió anoche. Salí a buscarlo por el Valle del Despertar.', 'Your dog did not come home last night. Go look for him in the Valley of Awakening.'], ['Mundo abierto', 'Open world'], ['Elegir nivel', 'Choose level'], ['Elegí un nivel', 'Choose a level'],
     ['Pantalla completa', 'Fullscreen'], ['Logros', 'Achievements'], ['Tienda de huesos', 'Bone shop'], ['Tienda', 'Shop'], ['Desafío diario', 'Daily challenge'], ['Infinito', 'Endless'], ['Ajustes', 'Settings'], ['Estadísticas', 'Statistics'], ['Misiones de hoy', "Today's missions"], ['Misiones', 'Missions'], ['Bestiario', 'Bestiary'],
     ['Volver al inicio', 'Back to start'], ['Volver', 'Back'], ['Intentos', 'Attempts'], ['Activar sonido', 'Turn sound on'], ['Sonido activado', 'Sound on'], ['Continuar', 'Resume'], ['Reiniciar nivel', 'Restart level'], ['Pausa', 'Pause'], ['Reducir efectos', 'Reduce effects'], ['Vibración', 'Vibration'], ['Guardar foto', 'Save photo'],
     ['Botones: normales', 'Buttons: normal'], ['normales', 'normal'], ['grandes', 'large'], ['pequeños', 'small'], ['Botones', 'Buttons'], ['Fantasma', 'Ghost'], ['Sin HUD', 'No HUD'], ['Práctica', 'Practice'], ['Subtítulos', 'Subtitles'], ['Calidad', 'Quality'], ['Un solo golpe', 'One hit only'], ['Sin doble salto', 'No double jump'],
@@ -8468,6 +8468,10 @@
       #marco-mundo{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#c9dbe6;display:none}
       #boton-mundo{margin-top:12px;background:linear-gradient(180deg,#6fcf7a,#2f9a4a);color:#fff;border:none;
         font-size:17px;font-weight:bold;padding:12px 28px;border-radius:26px;cursor:pointer;box-shadow:0 4px 0 #1f6a32}
+      #boton-jugar-mundo{background:#ffd700;color:#333;border:none;font-size:24px;font-weight:bold;padding:16px 56px;
+        border-radius:32px;cursor:pointer;box-shadow:0 4px 0 #c9a600;margin:0 0 22px}
+      #boton-jugar{background:rgba(255,255,255,0.2)!important;color:#fff!important;border:2px solid #fff!important;
+        font-size:16px!important;padding:10px 28px!important;box-shadow:none!important}
       #fila-mundos{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
       #fila-mundos button{font-size:15px;padding:10px 20px}
       #pantalla-inicio{overflow-y:auto;justify-content:safe center!important}`;
@@ -8477,20 +8481,14 @@
     marco.title = 'Valle del Despertar';
     marco.allow = 'fullscreen';
     document.body.appendChild(marco);
+    // el mundo abierto es ahora el juego principal: "Jugar ▶" arriba de todo lo abre.
+    // Los 10 niveles clásicos siguen más abajo con su propio botón.
     const boton = document.createElement('button');
-    boton.id = 'boton-mundo';
-    boton.textContent = '🌄 Mundo abierto (prueba)';
-    // los dos mundos extra van en una fila, para que el menú entre en pantallas bajas
-    const carrera = document.getElementById('boton-carrera');
-    if (carrera) {
-      const fila = document.createElement('div'); fila.id = 'fila-mundos';
-      carrera.insertAdjacentElement('afterend', fila);
-      fila.append(carrera, boton);
-    } else {
-      const elegir = document.getElementById('boton-elegir-nivel');
-      if (elegir) elegir.insertAdjacentElement('afterend', boton);
-      else document.getElementById('pantalla-inicio').appendChild(boton);
-    }
+    boton.id = 'boton-jugar-mundo';
+    boton.textContent = 'Jugar ▶';
+    const inicio = document.getElementById('pantalla-inicio');
+    const sub = inicio.querySelector('p');
+    if (sub) sub.insertAdjacentElement('afterend', boton); else inicio.prepend(boton);
 
     let pausoAudio = false;
     function abrir() {
@@ -8506,7 +8504,7 @@
       document.getElementById('pantalla-inicio').style.display = 'flex';
       window.focus();
     }
-    boton.addEventListener('click', abrir);
+    boton.addEventListener('click', () => { inicio.style.display = 'none'; abrir(); });
     window.addEventListener('message', (e) => {
       const d = e.data;
       if (d && d.tipo === 'huellas-mundo' && d.evento === 'salir') cerrar();
