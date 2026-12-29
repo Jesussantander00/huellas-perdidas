@@ -548,7 +548,9 @@
     marcas.push(() => carreraLista() ? [{ x: BANDERA.x, z: BANDERA.z, icono: '🏁' }] : []);
 
     // =====================================================================
-    // 6) Desafíos: los 10 niveles clásicos, en piedras con una huella
+    // 6) Desafíos: los 10 niveles clásicos, detrás de portales.
+    //    Caminás hacia el portal, entrás y se juega el nivel clásico completo (con sus abejas,
+    //    enemigos y animaciones). Al terminar salís por el mismo portal, al mundo abierto.
     // =====================================================================
     const LUGARES_DESAFIO = [
       [14, 26], [-38, 72], [134, -28], [56, -150], [-28, -186],
@@ -567,48 +569,92 @@
       x.font = 'bold 40px system-ui'; x.fillText(String(i + 1), 64, 100);
       return new THREE.CanvasTexture(c);
     }
-    const matPiedra = new THREE.MeshStandardMaterial({ color: 0x5e5852, roughness: 0.95, flatShading: true, envMapIntensity: 0.5 });
-    const geoPiedra = new THREE.DodecahedronGeometry(1, 0); geoPiedra.scale(0.6, 1.25, 0.45);
+    // ---------- el portal: un arco de piedras con un remolino de luz adentro ----------
+    const matArco = new THREE.MeshStandardMaterial({ color: 0x6a645c, roughness: 0.95, flatShading: true, envMapIntensity: 0.4 });
+    const geoBloque = new THREE.DodecahedronGeometry(0.42, 0);
+    const R_PORTAL = 1.35, ALTO_PORTAL = 1.75; // radio del remolino y altura de su centro
+    const vertRemolino = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    const fragRemolino = [
+      'uniform float uT; uniform float uFuerza; uniform vec3 uA; uniform vec3 uB; varying vec2 vUv;',
+      'void main(){',
+      '  vec2 p = vUv * 2.0 - 1.0; float r = length(p); if (r > 1.0) discard;',
+      '  float a = atan(p.y, p.x);',
+      '  float espiral = sin(a * 3.0 + r * 9.0 - uT * 3.2) * 0.5 + 0.5;',
+      '  float espiral2 = sin(a * 5.0 - r * 14.0 + uT * 2.1) * 0.5 + 0.5;',
+      '  vec3 c = mix(uA, uB, espiral * 0.7 + espiral2 * 0.3);',
+      '  c += vec3(1.0) * smoothstep(0.35, 0.0, r) * 0.55;            // centro brillante',
+      '  float borde = smoothstep(1.0, 0.82, r);',
+      '  float alfa = borde * mix(0.25, 0.92, uFuerza);',
+      '  c = mix(vec3(0.32, 0.33, 0.36), c, uFuerza);                 // cerrado: gris y quieto',
+      '  gl_FragColor = vec4(c, alfa);',
+      '}'].join('\n');
+    const geoRemolino = new THREE.CircleGeometry(R_PORTAL, 40);
+    // el portal mira hacia el camino de tierra más cercano, así se ve al pasar
+    function caraHaciaCamino(x, z) {
+      let mejor = null; for (const [cx, cz] of (M.CAMINO || [])) { const d = Math.hypot(cx - x, cz - z); if (!mejor || d < mejor.d) mejor = { d, cx, cz }; }
+      return mejor && mejor.d > 0.5 ? Math.atan2(mejor.cx - x, mejor.cz - z) : 0;
+    }
     const desafios = LUGARES_DESAFIO.map((L, i) => {
-      const g = new THREE.Group(), y = M.alturaEn(L.x, L.z);
-      const p = new THREE.Mesh(geoPiedra, matPiedra); p.position.y = 0.95; p.rotation.y = i * 0.9; p.castShadow = p.receiveShadow = true; g.add(p);
+      const g = new THREE.Group(), y = M.alturaEn(L.x, L.z), cara = caraHaciaCamino(L.x, L.z);
+      // arco: bloques de piedra en semicírculo sobre dos columnas
+      for (let k = 0; k <= 10; k++) {
+        const a = Math.PI * k / 10, b = new THREE.Mesh(geoBloque, matArco);
+        b.position.set(Math.cos(a) * (R_PORTAL + 0.32), ALTO_PORTAL + Math.sin(a) * (R_PORTAL + 0.32), 0); b.rotation.set(k, k * 2, 0);
+        b.castShadow = b.receiveShadow = true; g.add(b);
+      }
+      for (const lado of [-1, 1]) for (let k = 0; k < 3; k++) {
+        const b = new THREE.Mesh(geoBloque, matArco); b.scale.set(1.05, 1.2, 1.05);
+        b.position.set(lado * (R_PORTAL + 0.32), 0.35 + k * 0.62, 0); b.rotation.set(k, k * 1.3 + lado, 0); b.castShadow = b.receiveShadow = true; g.add(b);
+      }
+      const mat = new THREE.ShaderMaterial({ vertexShader: vertRemolino, fragmentShader: fragRemolino, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: { uT: { value: 0 }, uFuerza: { value: 1 }, uA: { value: new THREE.Color(0x2f6bff) }, uB: { value: new THREE.Color(0x7ff0ff) } } });
+      const remolino = new THREE.Mesh(geoRemolino, mat); remolino.position.y = ALTO_PORTAL; g.add(remolino);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cartelDesafio(i), depthWrite: false, fog: false }));
-      sp.scale.set(1.1, 1.1, 1); sp.position.y = 3.0; g.add(sp);
-      const luz = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.05, 20), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.35, depthWrite: false }));
-      luz.position.y = 0.05; g.add(luz);
-      g.position.set(L.x, y, L.z); escena.add(g);
-      C.circulo(L.x, L.z, 0.7, 2.6);
-      return { g, sp, luz, i, x: L.x, z: L.z };
+      sp.scale.set(0.9, 0.9, 1); sp.position.y = ALTO_PORTAL + R_PORTAL + 1.1; g.add(sp);
+      const luz = new THREE.Mesh(new THREE.CircleGeometry(1.6, 28), new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.3, depthWrite: false }));
+      luz.rotation.x = -Math.PI / 2; luz.position.y = 0.04; luz.scale.set(1, 0.6, 1); g.add(luz);
+      g.position.set(L.x, y, L.z); g.rotation.y = cara; escena.add(g);
+      // se choca con las columnas; por el medio se pasa
+      const nx = Math.sin(cara), nz = Math.cos(cara), lx = nz, lz = -nx; // n: hacia donde mira; l: de costado
+      for (const lado of [-1, 1]) C.circulo(L.x + lx * lado * (R_PORTAL + 0.32), L.z + lz * lado * (R_PORTAL + 0.32), 0.5, 3);
+      return { g, sp, luz, remolino, i, x: L.x, z: L.z, nx, nz, lx, lz, cara };
     });
     function refrescarDesafios() {
-      desafios.forEach((d) => { d.sp.material.map.dispose(); d.sp.material.map = cartelDesafio(d.i); d.sp.material.needsUpdate = true; d.luz.visible = abierto(d.i); d.luz.material.color.set(hecho(d.i) ? 0xffc23a : 0xffffff); });
+      desafios.forEach((d) => {
+        d.sp.material.map.dispose(); d.sp.material.map = cartelDesafio(d.i); d.sp.material.needsUpdate = true;
+        const ok = hecho(d.i), ab = abierto(d.i), u = d.remolino.material.uniforms;
+        u.uFuerza.value = ab ? 1 : 0;
+        u.uA.value.set(ok ? 0xff9a1f : 0x2f6bff); u.uB.value.set(ok ? 0xffe27a : 0x7ff0ff);
+        d.luz.visible = ab; d.luz.material.color.set(ok ? 0xffc23a : 0x7fd8ff);
+      });
     }
     refrescarDesafios();
     let jugandoDesafio = -1;
+    let ladoEntrada = 1, bloqueoPortal = -1; // por dónde entraste, y el portal recién usado (no vuelve a tragarte al salir)
     function jugarDesafio(i) {
-      if (!abierto(i)) { mensaje('Desafío ' + (i + 1) + ' cerrado: primero superá el desafío ' + i + '.'); return; }
-      // se juega acá mismo, en el mundo: la pista del nivel clásico aparece junto a la piedra
-      if (!HP.desafios3d) return;
+      if (!abierto(i)) { mensaje('Portal ' + (i + 1) + ' cerrado: primero superá el desafío ' + i + '.'); return; }
+      if (!enJuego()) { mensaje('Los portales se abren desde el juego completo: abrí Huellas Perdidas y tocá «Jugar ▶».'); return; }
+      const d = desafios[i]; ladoEntrada = Math.sign((jugador.pos.x - d.x) * d.nx + (jugador.pos.z - d.z) * d.nz) || 1;
+      HP.sonido && HP.sonido.portal && HP.sonido.portal();
       jugandoDesafio = i;
-      mensaje('Desafío ' + (i + 1) + ': llegá al hueso dorado. Si te caés, volvés a la última bandera. (Q para salir)');
-      HP.desafios3d.empezar(i, desafios[i], (n, ok, r) => terminarDesafio(n, ok, r));
-    }
-    function terminarDesafio(i, ok, r) {
-      jugandoDesafio = -1;
-      if (ok) {
-        const nuevo = !hecho(i); if (nuevo) D.clasicos.completados.push(i);
-        const t = r ? ' en ' + Math.floor(r.tiempo / 60) + ':' + String(Math.floor(r.tiempo % 60)).padStart(2, '0') + (r.caidas ? ' (' + r.caidas + (r.caidas === 1 ? ' caída)' : ' caídas)') : ' sin caerte') : '';
-        refrescarDesafios(); HP.guardado.guardar();
-        const n = D.clasicos.completados.length;
-        mensaje('🏆 ¡Desafío ' + (i + 1) + ' superado' + t + '! ' + (n === 10 ? 'Completaste los 10 desafíos.' : nuevo && i < 9 ? 'Se abrió el desafío ' + (i + 2) + '.' : n + ' de 10.'));
-        HP.sonido && HP.sonido.objeto && HP.sonido.objeto();
-      } else mensaje('Desafío ' + (i + 1) + ' sin terminar. Podés volver cuando quieras.');
+      if (document.pointerLockElement) document.exitPointerLock();
+      HP.guardado.guardar();
+      HP.pausado = true; HP.sonido && HP.sonido.pausar && HP.sonido.pausar(true);
+      parent.postMessage({ tipo: 'huellas-mundo', evento: 'desafio', nivel: i }, '*');
     }
     addEventListener('message', (ev) => {
       const d = ev.data;
       if (!d || d.tipo !== 'huellas-desafio' || d.evento !== 'fin') return;
       HP.pausado = false; HP.sonido && HP.sonido.pausar && HP.sonido.pausar(false);
       const i = d.nivel; jugandoDesafio = -1;
+      // salís por el mismo portal, del lado por donde entraste, mirando hacia afuera
+      const pd = desafios[i];
+      if (pd && jugador.teletransportar) {
+        const sx = pd.x + pd.nx * ladoEntrada * 2.8, sz = pd.z + pd.nz * ladoEntrada * 2.8, r = Math.atan2(pd.nx * ladoEntrada, pd.nz * ladoEntrada);
+        jugador.teletransportar(sx, sz, r);
+        HP.camaraTP && HP.camaraTP.mirarHacia(r, 0.8); // la cámara lo ve de frente, con el portal detrás
+        bloqueoPortal = i;
+      }
       if (d.ok) {
         const nuevo = !hecho(i); if (nuevo) D.clasicos.completados.push(i);
         refrescarDesafios(); HP.guardado.guardar();
@@ -619,8 +665,7 @@
     });
     desafios.forEach((d) => HP.puntos.push({
       extra: true, x: d.x, z: d.z, r: 2.6,
-      aviso: () => 'Desafío ' + (d.i + 1) + (hecho(d.i) ? ' · superado ✔ (jugar otra vez)' : abierto(d.i) ? ' · nivel clásico, acá en el mundo' : ' · 🔒 primero el ' + d.i),
-      activo: () => !(HP.pista && HP.pista.activa),
+      aviso: () => 'Portal ' + (d.i + 1) + (hecho(d.i) ? ' · superado ✔ (entrar otra vez)' : abierto(d.i) ? ' · entrar al nivel clásico' : ' · 🔒 primero el ' + d.i),
       al: () => jugarDesafio(d.i),
     }));
     // en el mapa solo aparecen los de las regiones que ya descubriste
@@ -695,7 +740,19 @@
         ramon.h += angulo(meta - ramon.h) * Math.min(1, dt * 3); ramon.g.rotation.y = ramon.h;
       }
       if (BANDERA.g) { BANDERA.g.visible = carreraLista(); BANDERA.g.userData.tela.rotation.y = Math.sin(t * 3) * 0.25; }
-      for (const d of desafios) if (d.luz.visible) d.luz.material.opacity = 0.25 + Math.sin(t * 2.5 + d.i) * 0.12;
+      for (const d of desafios) {
+        if (!cerca(d.x, d.z, 90)) continue;
+        d.remolino.material.uniforms.uT.value = t + d.i;
+        if (d.luz.visible) d.luz.material.opacity = 0.22 + Math.sin(t * 2.5 + d.i) * 0.1;
+        // caminar a través del remolino te mete en el portal
+        const rx = jugador.pos.x - d.x, rz = jugador.pos.z - d.z, dn = rx * d.nx + rz * d.nz, dl = rx * d.lx + rz * d.lz, dist = Math.hypot(rx, rz);
+        if (bloqueoPortal === d.i) { if (dist > 3.6) bloqueoPortal = -1; continue; }
+        if (jugandoDesafio < 0 && !HP.pausado && Math.abs(dn) < 0.45 && Math.abs(dl) < R_PORTAL - 0.25 && !(HP.vehiculos && HP.vehiculos.conduciendo)) {
+          if (abierto(d.i) && enJuego()) jugarDesafio(d.i);
+          else if (!abierto(d.i)) { bloqueoPortal = d.i; mensaje('🔒 Portal ' + (d.i + 1) + ' cerrado: primero superá el desafío ' + d.i + '.'); }
+          else { bloqueoPortal = d.i; jugarDesafio(d.i); }
+        }
+      }
       actualizarCarrera(dt);
       sonidosYPerro(dt, noche);
       actualizarPedido(dt, t);

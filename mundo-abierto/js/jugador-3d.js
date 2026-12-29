@@ -107,7 +107,7 @@
     cargarNino(cuerpo).catch((e) => console.info('[jugador] sin modelo del niño (se usa el muñeco): ' + e.message));
     const pos = new THREE.Vector3(inicio.x, M.alturaEn(inicio.x, inicio.z), inicio.z);
     const vel = new THREE.Vector3();
-    let vy = 0, enSuelo = true, rumbo = inicio.rumbo || Math.PI, fase = 0, coyote = 0, dobleUsado = false;
+    let vy = 0, enSuelo = true, rumbo = inicio.rumbo || Math.PI, fase = 0, coyote = 0;
 
     // ---- arriba de un vehículo: el cuerpo va en el asiento y la física la hace el vehículo ----
     let montado = null;
@@ -120,10 +120,10 @@
       montado = null; escena.add(cuerpo.g); cuerpo.g.visible = true; cuerpo.g.rotation.set(0, r, 0);
       pos.set(x, M.alturaEn(x, z), z); vel.set(0, 0, 0); vy = 0; enSuelo = true; rumbo = r;
     }
-    // llevar al jugador a otro lugar (las pistas de desafío): y opcional, si no, al suelo
-    function teletransportar(x, z, r, y) {
-      pos.set(x, y != null ? y : M.alturaEn(x, z), z); vel.set(0, 0, 0); vy = 0; enSuelo = true; if (r != null) rumbo = r;
-      cuerpo.g.position.copy(pos);
+    // llevar al jugador a otro lugar (al salir de un portal): al suelo, con el rumbo dado
+    function teletransportar(x, z, r) {
+      pos.set(x, M.alturaEn(x, z), z); vel.set(0, 0, 0); vy = 0; enSuelo = true; if (r != null) rumbo = r;
+      cuerpo.g.position.copy(pos); cuerpo.g.rotation.y = rumbo;
     }
     function actualizar(dt, E, yawCamara) {
       if (montado) { if (cuerpo.nino) animarNino(cuerpo.nino, dt, 0, true, 0, false, false); return; }
@@ -140,9 +140,8 @@
 
       // paso horizontal con colisión de pendiente: si es muy empinado y subimos, se frena
       let nx = pos.x + vel.x * dt, nz = pos.z + vel.z * dt;
-      const enPista = !!(HP.pista && HP.pista.activa);
       const hA = M.alturaEn(pos.x, pos.z), hN = M.alturaEn(nx, nz);
-      if (!enPista && hN > hA + 0.02) {
+      if (hN > hA + 0.02) {
         const n = M.normalEn(nx, nz);
         if (n.y < PENDIENTE_MAX) {
           // se desliza a lo largo de la pendiente (quita la parte que va cuesta arriba)
@@ -154,28 +153,24 @@
       }
       // límite del mundo: el valle, la carretera y el desierto (además las montañas ya son muy empinadas).
       // Si el paso entero sale del mundo, se prueba deslizando solo en X o solo en Z.
-      if (!enPista && !M.dentro(nx, nz)) {
+      if (!M.dentro(nx, nz)) {
         if (M.dentro(nx, pos.z)) { nz = pos.z; vel.z = 0; }
         else if (M.dentro(pos.x, nz)) { nx = pos.x; vel.x = 0; }
         else { nx = pos.x; nz = pos.z; vel.x = vel.z = 0; }
       }
       pos.x = nx; pos.z = nz;
       // árboles, rocas, casas y cercas
-      // en una pista de desafío solo cuentan sus plataformas (flota por encima de árboles y casas)
-      if (enPista ? HP.pista.resolver(pos) : M.colisiones.resolver(pos, 0.35, pos.y)) {
+      if (M.colisiones.resolver(pos, 0.35, pos.y)) {
         // si chocó, la velocidad que iba contra el obstáculo se pierde (no "empuja" para siempre)
         const dx = pos.x - (nx), dz = pos.z - (nz), l = Math.hypot(dx, dz);
         if (l > 1e-4) { const ux = dx / l, uz = dz / l, c = vel.x * ux + vel.z * uz; if (c < 0) { vel.x -= ux * c; vel.z -= uz * c; } }
       }
 
       // vertical: salto y gravedad
-      const suelo = enPista ? Math.max(M.alturaEn(pos.x, pos.z), HP.pista.suelo(pos.x, pos.z, pos.y)) : M.alturaEn(pos.x, pos.z);
+      const suelo = M.alturaEn(pos.x, pos.z);
       coyote = enSuelo ? 0.12 : coyote - dt;
-      if (enSuelo) dobleUsado = false;
       let saltoNuevo = false; const estabaEnSuelo = enSuelo;
-      const fSalto = HP.saltoPista || 1;
-      if (E.saltar && coyote > 0) { vy = SALTO * fSalto; enSuelo = false; coyote = 0; saltoNuevo = true; }
-      else if (E.saltar && HP.dobleSalto && !dobleUsado && !enSuelo) { vy = SALTO * fSalto * 0.9; dobleUsado = true; saltoNuevo = true; }
+      if (E.saltar && coyote > 0) { vy = SALTO; enSuelo = false; coyote = 0; saltoNuevo = true; }
       E.saltar = false;
       vy -= GRAVEDAD * dt;
       pos.y += vy * dt;

@@ -62,7 +62,6 @@
   const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
   const vehiculos = HP.vehiculos = HP.crearVehiculos(escena, jugador, perro, camaraTP);
   HP.camaraTP = camaraTP;
-  const desafios3d = HP.desafios3d = HP.crearDesafios3D(escena, jugador);
   const vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
   const agua = HP.crearAgua(escena, entorno);
 
@@ -190,7 +189,6 @@
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
     vivo.actualizar(dt, ahora / 1000);
-    desafios3d.actualizar(dt, ahora / 1000);
     agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
@@ -225,5 +223,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { desafios3d, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

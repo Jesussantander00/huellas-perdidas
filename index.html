@@ -8514,9 +8514,32 @@
     volver.id = 'boton-volver-mundo'; volver.textContent = '← Volver al mundo';
     volver.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:none;background:rgba(20,30,40,.72);color:#fff;border:1px solid rgba(255,255,255,.5);font-size:14px;font-weight:bold;padding:8px 18px;border-radius:18px;cursor:pointer';
     document.body.appendChild(volver);
+    // ---- el portal: un remolino de luz que tapa la pantalla mientras se cambia de mundo ----
+    const portal = document.createElement('div');
+    portal.id = 'portal-transicion';
+    document.body.appendChild(portal);
+    const estiloPortal = document.createElement('style');
+    estiloPortal.textContent =
+      '#portal-transicion{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;transition:opacity .45s ease;' +
+      'background:radial-gradient(circle at 50% 50%,#ffffff 0%,#bff4ff 14%,rgba(80,170,255,.95) 34%,rgba(30,60,180,.97) 62%,#0a1030 100%)}' +
+      '#portal-transicion::before{content:"";position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;' +
+      'background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.28) 0deg 10deg,rgba(255,255,255,0) 10deg 30deg);border-radius:50%;' +
+      'animation:portal-gira 1.1s linear infinite;-webkit-mask:radial-gradient(circle,transparent 6%,#000 40%);mask:radial-gradient(circle,transparent 6%,#000 40%)}' +
+      '#portal-transicion.activo{opacity:1}' +
+      '@keyframes portal-gira{from{transform:rotate(0) scale(1.15)}to{transform:rotate(360deg) scale(.85)}}' +
+      '@media (prefers-reduced-motion:reduce){#portal-transicion::before{animation:none}}';
+    document.head.appendChild(estiloPortal);
+    // tapa, hace el cambio detrás del remolino y destapa
+    function atravesarPortal(cambio) {
+      portal.classList.add('activo');
+      setTimeout(() => { try { cambio(); } finally { setTimeout(() => portal.classList.remove('activo'), 350); } }, 650);
+    }
     function abrirDesafio(n) {
-      if (!(n >= 0 && n < 10)) return;
+      if (!(n >= 0 && n < 10) || desafio != null) return;
       desafio = n;
+      atravesarPortal(() => entrarAlNivel(n));
+    }
+    function entrarAlNivel(n) {
       marco.style.visibility = 'hidden'; marco.style.pointerEvents = 'none';
       inicio.style.display = 'none';
       const pn = document.getElementById('pantalla-niveles'); if (pn) pn.style.display = 'none';
@@ -8528,6 +8551,12 @@
       window.focus();
     }
     function terminarDesafio(ok) {
+      if (desafio == null || saliendo) return;
+      saliendo = true;
+      atravesarPortal(() => { saliendo = false; salirDelNivel(ok); });
+    }
+    let saliendo = false;
+    function salirDelNivel(ok) {
       if (desafio == null) return;
       const n = desafio; desafio = null;
       clearTimeout(G.tVic); G.sigNivel = null;

@@ -153,6 +153,12 @@
       if (!listo() || vol < 0.02) return; const t = ctx.currentTime;
       rafaga(t, 0.5 + Math.random() * 0.4, 900 + Math.random() * 500, 'bandpass', 0.05 * vol, 0.8, pan);
     };
+    // entrar a un portal: un barrido que sube, con brillo
+    ef.portal = function () {
+      if (!listo()) return; const t = ctx.currentTime;
+      tono(t, 0.9, 180, 1400, 0.07, 'sine'); tono(t + 0.05, 0.85, 270, 2100, 0.04, 'triangle');
+      rafaga(t, 0.9, 1800, 'bandpass', 0.05, 2);
+    };
     // sacudirse (el perro al salir del agua)
     ef.sacudon = function () {
       if (!listo()) return; const t = ctx.currentTime;
