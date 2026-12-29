@@ -1,0 +1,31 @@
+import { chromium } from 'playwright';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const raiz = process.cwd(), T128 = '/tmp/claude-0/-home-user/d0efd3be-3111-5a30-9df1-71df39657076/scratchpad/t128/package';
+const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(raiz, u); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
+const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const pag = await nav.newPage({ viewport: { width: 1100, height: 680 } });
+const errores = []; pag.on('pageerror', (e) => errores.push(String(e))); pag.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+await pag.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', (r) => r.fulfill({ path: T128 + '/build/three.min.js', contentType: 'text/javascript' }));
+await pag.route('https://cdn.jsdelivr.net/npm/three@0.128.0/**', (r) => r.fulfill({ path: T128 + '/' + r.request().url().split('three@0.128.0/')[1], contentType: 'text/javascript' }));
+await pag.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (r) => r.fulfill({ path: path.join(raiz, 'node_modules/three', r.request().url().split('three@0.170.0/')[1]), contentType: 'text/javascript' }));
+await pag.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
+await pag.goto(`http://localhost:${srv.address().port}/index.html`);
+await pag.waitForTimeout(4000);
+await pag.screenshot({ path: 'capturas/inicio.png' });
+await pag.screenshot({ path: 'capturas/inicio.png' }); await pag.click('#boton-jugar-mundo');
+const marco = pag.frameLocator('#marco-mundo');
+await marco.locator('#b-menu').waitFor({ timeout: 120000 });
+await pag.waitForFunction(() => { const w = document.getElementById('marco-mundo').contentWindow; return w.__mundo && !w.document.getElementById('carga'); }, null, { timeout: 200000 });
+const info = await pag.evaluate(() => { const w = document.getElementById('marco-mundo').contentWindow; return { nino: !!w.__mundo.jugador.cuerpo?.nino || !!w.__mundo.jugador.nino, perro: w.__mundo.perro.listo, objetivo: w.document.getElementById('texto-objetivo').textContent }; });
+console.log('mundo:', JSON.stringify(info));
+await pag.screenshot({ path: 'capturas/mundo-desde-menu.png' });
+await marco.locator('#b-menu').dispatchEvent('click');
+await pag.waitForTimeout(1500);
+console.log('marco visible tras volver:', await pag.evaluate(() => getComputedStyle(document.getElementById('marco-mundo')).display), 'inicio:', await pag.evaluate(() => document.getElementById('pantalla-inicio').style.display));
+// el juego clásico: empezar el nivel 1 y ver que dibuja
+const boton = (await pag.$$('#pantalla-inicio button')).find ? null : null; const todos = await pag.$$('#pantalla-inicio button'); let jugar = null; for (const b of todos) if ((await b.textContent()).includes('Niveles clásicos')) jugar = b;
+console.log('boton clasico:', jugar ? await jugar.textContent() : 'no');
+if (jugar) { await jugar.dispatchEvent('click'); await pag.waitForTimeout(15000); await pag.screenshot({ path: 'capturas/clasico.png' }); console.log('inicio tras jugar:', await pag.evaluate(() => getComputedStyle(document.getElementById('pantalla-inicio')).display)); }
+console.log('errores:', errores.filter((e) => !/ReadPixels|GL Driver/.test(e)).slice(0, 5));
+await nav.close(); srv.close();
