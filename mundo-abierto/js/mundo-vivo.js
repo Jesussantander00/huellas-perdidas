@@ -587,12 +587,22 @@
     let jugandoDesafio = -1;
     function jugarDesafio(i) {
       if (!abierto(i)) { mensaje('Desafío ' + (i + 1) + ' cerrado: primero superá el desafío ' + i + '.'); return; }
-      if (!enJuego()) { mensaje('Los desafíos se juegan desde el juego completo: abrí Huellas Perdidas y tocá «Jugar ▶».'); return; }
+      // se juega acá mismo, en el mundo: la pista del nivel clásico aparece junto a la piedra
+      if (!HP.desafios3d) return;
       jugandoDesafio = i;
-      if (document.pointerLockElement) document.exitPointerLock();
-      HP.guardado.guardar();
-      HP.pausado = true; HP.sonido && HP.sonido.pausar && HP.sonido.pausar(true);
-      parent.postMessage({ tipo: 'huellas-mundo', evento: 'desafio', nivel: i }, '*');
+      mensaje('Desafío ' + (i + 1) + ': llegá al hueso dorado. Si te caés, volvés a la última bandera. (Q para salir)');
+      HP.desafios3d.empezar(i, desafios[i], (n, ok, r) => terminarDesafio(n, ok, r));
+    }
+    function terminarDesafio(i, ok, r) {
+      jugandoDesafio = -1;
+      if (ok) {
+        const nuevo = !hecho(i); if (nuevo) D.clasicos.completados.push(i);
+        const t = r ? ' en ' + Math.floor(r.tiempo / 60) + ':' + String(Math.floor(r.tiempo % 60)).padStart(2, '0') + (r.caidas ? ' (' + r.caidas + (r.caidas === 1 ? ' caída)' : ' caídas)') : ' sin caerte') : '';
+        refrescarDesafios(); HP.guardado.guardar();
+        const n = D.clasicos.completados.length;
+        mensaje('🏆 ¡Desafío ' + (i + 1) + ' superado' + t + '! ' + (n === 10 ? 'Completaste los 10 desafíos.' : nuevo && i < 9 ? 'Se abrió el desafío ' + (i + 2) + '.' : n + ' de 10.'));
+        HP.sonido && HP.sonido.objeto && HP.sonido.objeto();
+      } else mensaje('Desafío ' + (i + 1) + ' sin terminar. Podés volver cuando quieras.');
     }
     addEventListener('message', (ev) => {
       const d = ev.data;
@@ -609,7 +619,8 @@
     });
     desafios.forEach((d) => HP.puntos.push({
       extra: true, x: d.x, z: d.z, r: 2.6,
-      aviso: () => 'Desafío ' + (d.i + 1) + (hecho(d.i) ? ' · superado ✔ (jugar otra vez)' : abierto(d.i) ? ' · nivel clásico' : ' · 🔒 primero el ' + d.i),
+      aviso: () => 'Desafío ' + (d.i + 1) + (hecho(d.i) ? ' · superado ✔ (jugar otra vez)' : abierto(d.i) ? ' · nivel clásico, acá en el mundo' : ' · 🔒 primero el ' + d.i),
+      activo: () => !(HP.pista && HP.pista.activa),
       al: () => jugarDesafio(d.i),
     }));
     // en el mapa solo aparecen los de las regiones que ya descubriste

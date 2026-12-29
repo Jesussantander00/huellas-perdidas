@@ -84,6 +84,9 @@
         // salta de alegría un momento y después corre hacia vos
         perro.rumboObj = Math.atan2(jugador.pos.x - pos.x, jugador.pos.z - pos.z);
         if (tEstado < 1.4) poner('Gallop_Jump', 0.15); else perro.estado = 'sigue';
+      } else if (HP.pista && HP.pista.activa) {
+        // estás en una pista de desafío: te espera sentado y te mira
+        perro.rumboObj = Math.atan2(jugador.pos.x - pos.x, jugador.pos.z - pos.z); vMax = 0;
       } else if (perro.foco && perro.foco.hasta > 0 && dJ < 30) {
         // algo le llamó la atención (un jabalí, las gallinas): corre hasta ahí y se queda mirando
         const f = perro.foco.obj, fx = f.x - pos.x, fz = f.z - pos.z, df = Math.hypot(fx, fz) || 1;

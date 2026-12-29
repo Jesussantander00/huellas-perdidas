@@ -61,6 +61,8 @@
   if (params.get('perro') === 'sigue') perro.estado = 'sigue';
   const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
   const vehiculos = HP.vehiculos = HP.crearVehiculos(escena, jugador, perro, camaraTP);
+  HP.camaraTP = camaraTP;
+  const desafios3d = HP.desafios3d = HP.crearDesafios3D(escena, jugador);
   const vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
   const agua = HP.crearAgua(escena, entorno);
 
@@ -181,13 +183,14 @@
     if (sim.usar) { sim.usar = false; misiones.usar && misiones.usar(); }
     return Object.assign({}, E, { mx: sim.x || 0, mz: -(sim.y || 0), correr: !!sim.correr, saltar: !!sim.saltar });
   }
-  function paso(dt, ahora) {
+  function paso(dt, ahora, simulado = false) {
     const E = leer();
     jugador.actualizar(dt, E, camaraTP.yaw);
     perro.actualizar(dt, jugador);
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
     vivo.actualizar(dt, ahora / 1000);
+    desafios3d.actualizar(dt, ahora / 1000);
     agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
@@ -196,8 +199,8 @@
     sonidos(dt);
     streaming.actualizar(dt, jugador.pos);
     terreno.actualizar(jugador.pos);
-    post.render();
-    HP.gobernarCalidad(ahora, renderizador, entorno.sol, streaming);
+    if (!simulado) post.render();
+    if (!simulado) HP.gobernarCalidad(ahora, renderizador, entorno.sol, streaming);
 
     recorrido += Math.hypot(jugador.vel.x, jugador.vel.z) * dt;
     if (recorrido > 6 && !ayuda.classList.contains('oculta')) ayuda.classList.add('oculta');
@@ -214,7 +217,7 @@
   // ---------- puente de prueba: un script juega con el reloj fijo, sin depender de la computadora ----------
   globalThis.__juego = { version: 1, semilla: 1, mundo: { scene: escena, camera: camara, renderer: renderizador },
     detener() { detenido = true; }, seguir() { detenido = false; anterior = performance.now(); },
-    avanzar(segundos, dibujar = true) { const h = 1 / 30, n = Math.max(1, Math.round(segundos / h)); for (let i = 0; i < n; i++) { tSim += h; paso(h, tSim * 1000); } if (dibujar) post.render(); return this.estado(); },
+    avanzar(segundos, dibujar = true) { const h = 1 / 30, n = Math.max(1, Math.round(segundos / h)); for (let i = 0; i < n; i++) { tSim += h; paso(h, tSim * 1000, true); } if (dibujar) post.render(); return this.estado(); },
     dibujar: () => post.render(),
     estado: () => ({ x: +jugador.pos.x.toFixed(2), y: +jugador.pos.y.toFixed(2), z: +jugador.pos.z.toFixed(2), paso: misiones.estado.paso, perro: perro.estado, hora: +diaNoche.hora.toFixed(2), maneja: vehiculos.conduciendo ? vehiculos.conduciendo.id : null, cargando, pausado: !!HP.pausado }),
     entrada: (a) => { sim = a ? Object.assign({}, a) : null; },
@@ -222,5 +225,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { desafios3d, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

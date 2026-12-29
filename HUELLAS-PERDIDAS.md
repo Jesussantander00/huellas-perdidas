@@ -223,8 +223,15 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 
 - **Diez piedras con una huella** 🐾 repartidas por el mundo: cinco en el valle, dos en la zona de búsqueda, una en el paso y dos en el desierto. Cada una es uno de los 10 niveles clásicos. En el mapa: 🐾 abierto, 🏆 superado, 🔒 cerrado; solo aparecen los de las regiones que ya descubriste.
 - Van en orden: el 1 está abierto desde el principio y cada uno abre el siguiente.
-- Con E o ✋ el nivel se abre **encima del mundo**. El mundo queda en pausa (también el sonido). Al llegar a la meta aparece «¡Desafío superado!» y a los 3 s volvés al **mismo lugar** donde estabas. Con «← Volver al mundo» arriba, o con «Volver al inicio» del menú de pausa, salís sin terminarlo.
-- Los desafíos superados se guardan con la partida. Funcionan dentro del juego completo («Jugar ▶»). Si el mundo se abre suelto, la piedra avisa que hay que abrirlo desde el juego.
+- **Se juegan en el mundo libre.** Con E o ✋ el nivel clásico aparece **en 3D, junto a su piedra**: una pista elevada (por encima de árboles y casas) armada con los mismos datos del nivel 2D (`niveles-clasicos.js`, copia de `configuracionNiveles`): plataformas, pinchos, trampas de oso (algunas se mueven), banderas de control, el poder de doble salto y la meta, que es un **hueso dorado**. Se juega con los mismos controles del mundo (`desafios-3d.js`).
+- Niveles de campo: pasto y tierra. Niveles de ciudad: baldosas con línea amarilla y costados de ladrillo. Todo dibujado con código.
+- Escala: 1 unidad del nivel 2D = 1,3 m a lo largo y 0,8 m en altura (el salto corriendo del mundo llega más lejos que el del 2D). En la pista el salto es un poco más alto.
+- **Doble salto**, como en el original: se consigue en el nivel 1 (el rombo celeste) y se tiene en todos los siguientes. El pozo grande del nivel 1 pide el doble salto.
+- Los pinchos y las trampas cubren todo el ancho: hay que saltarlos, no se esquivan por el costado.
+- Si te caés o tocás un obstáculo, volvés a la última bandera. Arriba se ve el desafío, el tiempo, las caídas y el botón «Salir» (o la tecla Q). El perro te espera abajo.
+- Al llegar al hueso dorado: «🏆 ¡Desafío superado en m:ss!», volvés al lado de la piedra y se abre el siguiente.
+- Comprobado: con la física del mundo, los 10 niveles se pueden completar del inicio a la meta. Un piloto automático superó 6 de los 10 jugando de verdad (los otros 4 los pierde por correr siempre a fondo; el 5 es una torre en zigzag que no sabe trepar).
+- Los desafíos superados se guardan con la partida y funcionan también con el mundo abierto suelto.
 
 ### Agua, brillo y color
 
@@ -296,6 +303,8 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `jugador-3d.js` | Movimiento, física y animaciones del niño |
 | `vehiculos.js` | La camioneta y el buggy: modelos, manejo, subir y bajar |
 | `mundo-vivo.js` | Don Ramón, gallinas, jabalíes, pájaros, luciérnagas, misiones secundarias y desafíos |
+| `niveles-clasicos.js` | Los datos de los 10 niveles clásicos (plataformas, obstáculos, poderes, banderas y meta) |
+| `desafios-3d.js` | Arma cada nivel clásico en 3D junto a su piedra y lo hace jugable en el mundo |
 | `agua.js` | Superficie de la laguna, anillos y chapoteo |
 | `posprocesado.js` | Brillo, corrección de color, viñeta y antialias |
 | `perro-3d.js` | El perro: perdido, feliz y compañero |
@@ -443,6 +452,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Niveles en el mundo libre | Los 10 niveles clásicos se juegan en 3D dentro del mundo, junto a su piedra, con doble salto, banderas y hueso dorado |
 | Con Game Architect | Pedido del día de Tomás, campamento con detalles, mapa sin nombres encimados, menos movimiento y puente de prueba |
 | Segunda prueba | Cámara en las subidas y objetos que se veían blancos al sol |
 | Mejoras 6 a 10 | Orilla de la laguna, sonidos de animales y agua, perro que reacciona, récord de la carrera en 0:21 y Cañón del desierto dentro del juego en un archivo |
