@@ -65,7 +65,7 @@ Cada fase se prueba jugando (con pruebas automáticas que ganan y pierden) y se 
 
 | Fase | Qué se construye | Listo cuando |
 |---|---|---|
-| **1 · Pelear** | Vida y aguante, combo de golpes, golpe fuerte, esquive, bloqueo, fijar al enemigo, honda; perder y reaparecer en la fogata | Se gana y se pierde una pelea contra slimes, en compu y en celular |
+| **1 · Pelear** ✅ | Vida y aguante, combo de golpes, golpe fuerte, esquive, bloqueo, fijar al enemigo, honda; perder y reaparecer en la fogata | Se gana y se pierde una pelea contra slimes, en compu y en celular |
 | **2 · Brasa, el tigre** | Modelo del tigre (base libre, un gato grande con rayas), que crece en 3 tamaños; te sigue, ataca a quien marcás, ruge, rastrea; al final se monta. Reemplaza al perro | Brasa gana sola una pelea chica y se lo puede montar |
 | **3 · Monstruos** | Las 9 familias con su forma de atacar (aviso antes del golpe) y las 5 esencias; monstruos de noche en el valle; gemas | Una prueba automática pelea contra las 45 combinaciones |
 | **4 · Motos y autos** | La moto (se inclina en las curvas, hace caballito y salta) con la física de los autos; subirse a cualquier auto estacionado; Los Cuervos en moto; carreras y persecuciones | Se gana una carrera y una persecución |

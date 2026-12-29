@@ -116,6 +116,7 @@
   const telefono = HP.crearTelefono(escena, jugador, misiones);
   const misPueblo = HP.crearMisionesPueblo(escena, jugador, misiones, pueblo, vivo, telefono, trafico, cine);
   const rendimiento = HP.crearRendimiento(escena, camara, renderizador, jugador, Q, cine);
+  const combate = HP.crearCombate(escena, camara, jugador, camaraTP, cine);
   // en calidad baja, lo chico (menos de 35 cm) no proyecta sombra: casi no se nota y cada sombra es un dibujo más
   if (Q.nombre === 'baja') {
     const esc = new THREE.Vector3(); let sinSombra = 0;
@@ -230,8 +231,9 @@
     return Object.assign({}, E, { mx: sim.x || 0, mz: -(sim.y || 0), correr: !!sim.correr, saltar: !!sim.saltar });
   }
   function paso(dt, ahora, simulado = false) {
-    const E = leer();
+    const E = combate.antes(leer(), dt); // mientras pega, bloquea o rueda se mueve menos
     jugador.actualizar(dt, E, camaraTP.yaw);
+    combate.actualizar(dt);
     perro.actualizar(dt, jugador);
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
@@ -242,6 +244,7 @@
     { const maneja = !!vehiculos.conduciendo; radio.actualizar(dt, maneja); if (bVista.hidden === maneja) { bVista.hidden = bRadio.hidden = !maneja; } }
     agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
+    combate.despuesCamara(dt);
     cine.actualizar(dt);
     camara.updateMatrixWorld(); streaming.recortar(camara);
     rendimiento.actualizar(dt);
@@ -279,5 +282,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

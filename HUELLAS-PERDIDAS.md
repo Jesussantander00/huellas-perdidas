@@ -319,6 +319,40 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Suena por un filtro de parlante de auto. Al cambiar de emisora, el **locutor** la anuncia con la voz del navegador (si hay una en español) y cada tanto dice la hora.
 - **Persecución**: el auto negro de la historia agarra y frena un poco más, para que no cambie.
 
+### Pelear (plan del juego, fase 1)
+
+- **Controles**:
+
+  | Acción | Computadora | Celular |
+  |---|---|---|
+  | Golpe (combo de 3: barrido a la izquierda, a la derecha y de arriba hacia abajo) | clic (con el mouse ya tomado) o **J** | ⚔️ |
+  | Golpe fuerte (rompe la guardia, gasta aguante) | mantener clic o **J** | mantener ⚔️ |
+  | Esquivar (voltereta) | **K** o Ctrl | ↪ |
+  | Bloquear | clic derecho o **L** | 🛡️ |
+  | Fijar al enemigo | **Q** | 🎯 |
+  | Honda (piedras de lejos) | **F** | 🪨 |
+
+  En el celular, los botones de pelea aparecen solo cuando hay monstruos cerca.
+- **Defenderse**:
+  - **Bloqueo justo** (apretarlo justo antes del golpe): contraataque. El monstruo queda aturdido y le pegás doble.
+  - **Bloqueo normal**: frena el golpe y gasta aguante; si se acaba el aguante, se rompe la guardia.
+  - **Esquive perfecto** (voltereta justo cuando salta): cámara lenta para los monstruos.
+- **Vida y aguante**:
+  - 6 corazones, que se pierden de a medio. Arriba a la izquierda, al lado de «Menú».
+  - El aguante se recupera solo cuando no lo usás.
+- **Si perdés**: «Te desmayaste…» y reaparecés en la última fogata donde descansaste (o en la más cercana), con la vida llena.
+- **Fogatas** (descansar = curarse y guardar dónde reaparecés): en el claro de práctica, en tu casa y en San Huellas.
+- **Claro de práctica** (−25, 114):
+  - En el cartel llamás oleadas de slimes, cada vez más grandes (oleada N: 2+N slimes, con slimes rosas desde la 2).
+  - Si te alejás, la oleada se termina.
+- **Monstruos (slimes)**:
+  - Te ven, se acercan y **avisan antes de atacar**: se aplastan y brillan rojo.
+  - Después saltan a morder y quedan quietos un momento; ahí es cuando conviene pegarles.
+  - Al golpearlos hay destello, estrellitas, una pausa cortita y sacudón de cámara.
+  - Al morir hacen «puf» de humo y sueltan **gemas** 💎.
+- **Animación**: el chico no tiene animaciones de pelea, así que los golpes, el bloqueo y la voltereta mueven sus huesos con código, encima de la animación de caminar. Lleva un palo en la mano.
+- **Créditos**: slimes animados de **Quaternius** (CC0), del paquete @netforge/asset-library-files, descomprimidos para el juego (`monstruos-datos.js`).
+
 ### Rendimiento y prueba de fluidez (plan de realismo, fase 8)
 
 - **Qué pesaba**:

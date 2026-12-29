@@ -1,0 +1,679 @@
+// ============================================================
+// Mundo abierto · pelear (plan del juego, fase 1)
+// ============================================================
+// · Vos: 6 corazones (se pierden de a medio), aguante que se recupera solo.
+//   Golpe (clic / J / ⚔️): combo de 3. Mantener: golpe fuerte (rompe la guardia, gasta aguante).
+//   Esquivar (K o Ctrl / ↪): voltereta; si la hacés justo cuando te pegan, todo se pone lento un momento.
+//   Bloquear (clic derecho / L / 🛡️): si bloqueás justo, contraataque (el enemigo queda aturdido y le pegás doble).
+//   Fijar (Q / 🎯): la cámara sigue al enemigo y los golpes van hacia él. Honda (F / 🪨): piedras de lejos.
+// · Los golpes, la voltereta y el bloqueo mueven los huesos del chico encima de su animación.
+// · Monstruos (por ahora slimes verdes y rosas, Quaternius CC0): te ven, se acercan, AVISAN antes de
+//   atacar (se aplastan y brillan rojo), saltan a morder y quedan quietos un momento (ahí es cuando pegarles).
+// · Fogatas: curan y son donde reaparecés si perdés. Claro de práctica: oleadas de slimes cada vez más grandes.
+// · Gemas: las sueltan los monstruos (para mejorar armas más adelante).
+(function () {
+  const HP = (window.HP = window.HP || {});
+
+  HP.crearCombate = function (escena, camara, jugador, camaraTP, cine) {
+    const M = HP.mundo, D = HP.guardado.datos;
+    const C = (D.combate = D.combate || { gemas: 0, fogata: null, oleadaMax: 0 });
+    const tactil = !!HP.esTactil;
+    const V3 = THREE.Vector3;
+
+    // =====================================================================
+    // sonidos (hechos con código)
+    // =====================================================================
+    const S = HP.sonido;
+    const ctxA = () => { const c = S && S.contexto && S.contexto(); return c && c.state === 'running' ? c : null; };
+    let bufRuido = null;
+    function ruido(dur, f0, f1, q, vol, tipo = 'bandpass', t0 = 0) {
+      const c = ctxA(); if (!c) return;
+      if (!bufRuido) { bufRuido = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = bufRuido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const t = c.currentTime + t0, src = c.createBufferSource(); src.buffer = bufRuido;
+      const f = c.createBiquadFilter(); f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+      const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(f).connect(g).connect(S.salida()); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+    }
+    function tono(f0, f1, dur, vol, tipo = 'sine', t0 = 0) {
+      const c = ctxA(); if (!c) return;
+      const t = c.currentTime + t0, o = c.createOscillator(), g = c.createGain(); o.type = tipo;
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g).connect(S.salida()); o.start(t); o.stop(t + dur + 0.05);
+    }
+    const SON = {
+      zumbido: (k = 1) => ruido(0.2, 700 * k, 2400 * k, 1.1, 0.13),
+      golpe: () => { tono(170, 55, 0.15, 0.3, 'triangle'); ruido(0.09, 1600, 500, 0.8, 0.18); },
+      squish: () => { tono(330, 110, 0.2, 0.13); ruido(0.14, 900, 250, 2, 0.1, 'lowpass'); },
+      duele: () => { tono(460, 250, 0.18, 0.13, 'square'); ruido(0.1, 800, 300, 1, 0.1, 'lowpass'); },
+      bloqueo: () => { tono(880, 640, 0.14, 0.12, 'triangle'); ruido(0.07, 3200, 2000, 3, 0.1); },
+      contra: () => { tono(1320, 1320, 0.28, 0.1); tono(1980, 1980, 0.34, 0.07, 'sine', 0.05); },
+      esquive: () => ruido(0.24, 450, 1500, 0.9, 0.11),
+      perfecto: () => { tono(220, 110, 0.7, 0.1); ruido(0.5, 3000, 400, 0.7, 0.05); },
+      puf: () => { ruido(0.32, 1300, 180, 0.7, 0.14, 'lowpass'); tono(660, 990, 0.12, 0.07, 'triangle', 0.08); },
+      gema: () => [1047, 1319, 1568].forEach((f, i) => tono(f, f, 0.12, 0.07, 'triangle', i * 0.06)),
+      aviso: () => tono(240, 320, 0.28, 0.07, 'sawtooth'),
+      honda: () => ruido(0.16, 1500, 3800, 1.5, 0.09),
+      fogata: () => { ruido(0.6, 600, 300, 0.5, 0.06, 'lowpass'); [523, 659, 784].forEach((f, i) => tono(f, f, 0.3, 0.05, 'sine', i * 0.1)); },
+      desmayo: () => { tono(392, 196, 0.9, 0.12, 'triangle'); tono(294, 147, 1.1, 0.1, 'triangle', 0.25); },
+      oleada: () => [392, 523, 659, 784].forEach((f, i) => tono(f, f, 0.22, 0.07, 'square', i * 0.09)),
+    };
+
+    // =====================================================================
+    // pantalla: corazones, aguante, gemas, avisos y botones del celular
+    // =====================================================================
+    const css = document.createElement('style');
+    css.textContent = `
+      #hud-pelea{position:fixed;top:14px;left:118px;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;transition:opacity .4s}
+      #corazones{display:flex;gap:2px;font-size:22px;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+      #corazones b{color:#e53935} #corazones b.medio{background:linear-gradient(90deg,#e53935 50%,rgba(40,40,40,.65) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+      #corazones b.vacio{color:rgba(40,40,40,.65)}
+      #aguante{width:132px;height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden} #aguante i{display:block;height:100%;width:100%;background:#7bd389;transition:background .2s}
+      #aguante.bajo i{background:#ffb74d} #gemas-hud{color:#bff3ff;font:700 13px system-ui;text-shadow:0 1px 3px #000}
+      body.tactil #hud-pelea{left:112px;top:12px} body.tactil #corazones{font-size:19px}
+      #dolor{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 120px 30px rgba(200,0,0,.65)}
+      #desmayo{position:fixed;inset:0;z-index:15;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;display:flex;align-items:center;justify-content:center;color:#fff;font:400 30px Georgia,serif}
+      #pelea-msj{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);z-index:8;color:#fff;font:800 30px system-ui;text-shadow:0 3px 10px #000;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
+      #pelea-msj.visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
+      #botones-pelea{display:none} body.tactil.en-pelea #botones-pelea{display:block}
+      #botones-pelea button{position:fixed;z-index:6;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,24,20,.45);color:#fff;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+      #botones-pelea button.activo{background:rgba(255,211,107,.55)}
+      #bp-golpe{right:104px;bottom:118px;width:74px;height:74px;font-size:30px!important} #bp-esquivar{right:24px;bottom:120px;width:58px;height:58px}
+      #bp-bloquear{right:192px;bottom:104px;width:54px;height:54px} #bp-fijar{right:30px;bottom:196px;width:46px;height:46px;font-size:18px!important}
+      #bp-honda{right:118px;bottom:206px;width:46px;height:46px;font-size:18px!important}
+      #ayuda-pelea{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:5;color:#fff;font-size:13px;background:rgba(20,24,20,.55);padding:4px 12px;border-radius:12px;display:none;white-space:nowrap}
+      body.en-pelea:not(.tactil) #ayuda-pelea{display:block}`;
+    document.head.appendChild(css);
+    const hud = document.createElement('div'); hud.id = 'hud-pelea'; hud.className = 'hud';
+    hud.innerHTML = '<div id="corazones"></div><div id="aguante"><i></i></div><div id="gemas-hud"></div>'; document.body.appendChild(hud);
+    const dolor = document.createElement('div'); dolor.id = 'dolor'; document.body.appendChild(dolor);
+    const desmayo = document.createElement('div'); desmayo.id = 'desmayo'; desmayo.textContent = 'Te desmayaste…'; document.body.appendChild(desmayo);
+    const msj = document.createElement('div'); msj.id = 'pelea-msj'; document.body.appendChild(msj);
+    const ayuda = document.createElement('div'); ayuda.id = 'ayuda-pelea'; ayuda.textContent = 'Clic/J: golpe (mantener: fuerte) · K: esquivar · clic der./L: bloquear · Q: fijar · F: honda'; document.body.appendChild(ayuda);
+    let tMsj = 0;
+    function mensaje(t, seg = 1.1, color = '#fff') { msj.textContent = t; msj.style.color = color; msj.classList.add('visible'); tMsj = seg; }
+
+    // =====================================================================
+    // estado del jugador
+    // =====================================================================
+    const J = { vidaMax: 12, vida: 12, aguante: 100, tAguante: 0, inv: 0, accion: null, combo: 0, tCombo: 0, cola: false,
+      bloqueando: false, tBloqueo: 0, cargando: -1, fijado: null, muerto: false, tMuerto: 0, contra: 0, hitstop: 0, lento: 0, sacudon: 0, tHonda: 0 };
+    let ultimoPintado = '';
+    function pintarHud() {
+      const k = J.vida + '|' + Math.round(J.aguante) + '|' + C.gemas;
+      if (k === ultimoPintado) return; ultimoPintado = k;
+      let h = ''; for (let i = 0; i < J.vidaMax / 2; i++) { const v = J.vida - i * 2; h += '<b class="' + (v >= 2 ? '' : v === 1 ? 'medio' : 'vacio') + '">♥</b>'; }
+      document.getElementById('corazones').innerHTML = h;
+      const ag = document.getElementById('aguante'); ag.firstChild.style.width = Math.max(0, J.aguante) + '%'; ag.classList.toggle('bajo', J.aguante < 30);
+      document.getElementById('gemas-hud').textContent = C.gemas ? '💎 ' + C.gemas : '';
+    }
+    // el HUD de vida se ve cuando importa: con enemigos cerca, herido, o recién curado
+    let tHudVisible = 0;
+
+    // =====================================================================
+    // ataques y poses
+    // =====================================================================
+    const ATAQUES = {
+      g1: { dur: 0.42, activo: [0.12, 0.25], dano: 1, alcance: 2.0, angulo: 1.3, empuje: 2.2, avance: 2.4, aguante: 6, sig: 'g2' },
+      g2: { dur: 0.42, activo: [0.12, 0.25], dano: 1, alcance: 2.0, angulo: 1.3, empuje: 2.2, avance: 2.4, aguante: 6, sig: 'g3' },
+      g3: { dur: 0.58, activo: [0.22, 0.34], dano: 1.5, alcance: 2.2, angulo: 1.0, empuje: 4.5, avance: 3.0, aguante: 8, sig: 'g1' },
+      fuerte: { dur: 0.66, activo: [0.16, 0.3], dano: 2.5, alcance: 2.4, angulo: 1.5, empuje: 6, avance: 2.0, aguante: 28, sig: null, rompe: true },
+    };
+    const U = new V3(0, 1, 0), F = new V3(), R = new V3(), qW = new THREE.Quaternion(), qP = new THREE.Quaternion(), qR = new THREE.Quaternion();
+    // gira un hueso alrededor de un eje del mundo (así sirve sin conocer los ejes de cada hueso)
+    function rotW(b, eje, ang) {
+      if (!b || !b.parent || !ang) return;
+      b.getWorldQuaternion(qW); b.parent.getWorldQuaternion(qP); qR.setFromAxisAngle(eje, ang);
+      qW.premultiply(qR); b.quaternion.copy(qP.invert().multiply(qW)); b.updateMatrixWorld(true);
+    }
+    // curva por puntos [p, valor]
+    const curva = (p, ks) => { if (p <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (p <= ks[i][0]) { const [a, va] = ks[i - 1], [b, vb] = ks[i]; const t = (p - a) / (b - a), s = t * t * (3 - 2 * t); return va + (vb - va) * s; } return ks[ks.length - 1][1]; };
+    // cada pose: torso (giro, inclinación), brazo derecho (adelante, barrido), antebrazo
+    const POSES = {
+      g1: (p) => ({ tGiro: curva(p, [[0, 0], [0.25, -0.55], [0.5, 0.7], [1, 0]]), brazoA: curva(p, [[0, 0], [0.25, 1.4], [0.55, 1.3], [1, 0]]), brazoB: curva(p, [[0, 0], [0.25, -1.3], [0.55, 1.0], [1, 0]]) }),
+      g2: (p) => ({ tGiro: curva(p, [[0, 0], [0.25, 0.6], [0.5, -0.75], [1, 0]]), brazoA: curva(p, [[0, 0], [0.25, 1.3], [0.55, 1.35], [1, 0]]), brazoB: curva(p, [[0, 0], [0.25, 1.0], [0.55, -1.2], [1, 0]]) }),
+      g3: (p) => ({ tIncl: curva(p, [[0, 0], [0.35, 0.25], [0.55, -0.45], [1, 0]]), brazoA: curva(p, [[0, 0], [0.35, 2.9], [0.58, 0.5], [1, 0]]), salto: curva(p, [[0, 0], [0.3, 0.12], [0.5, 0], [1, 0]]) }),
+      fuerte: (p) => ({ tIncl: curva(p, [[0, 0.3], [0.2, 0.3], [0.4, -0.6], [1, 0]]), tGiro: curva(p, [[0, -0.4], [0.2, -0.4], [0.45, 0.3], [1, 0]]), brazoA: curva(p, [[0, 3.0], [0.2, 3.0], [0.42, 0.3], [1, 0]]) }),
+      carga: () => ({ tIncl: 0.3, tGiro: -0.4, brazoA: 3.0 }),
+      honda: (p) => ({ tGiro: curva(p, [[0, 0], [0.3, -0.5], [0.6, 0.4], [1, 0]]), brazoA: curva(p, [[0, 0], [0.3, 2.6], [0.6, 1.1], [1, 0]]) }),
+      golpeado: (p) => ({ tIncl: curva(p, [[0, 0], [0.2, 0.35], [1, 0]]) }),
+    };
+    let rodando = false;
+    function poner(N, dt, rumbo) {
+      if (!N || !N.huesos) return;
+      const H = N.huesos;
+      F.set(Math.sin(rumbo), 0, Math.cos(rumbo)); R.set(-Math.cos(rumbo), 0, Math.sin(rumbo)); // R: el lado derecho del chico
+      let pose = null;
+      const a = J.accion;
+      if (a && a.tipo === 'ataque') pose = POSES[a.nombre](a.t / ATAQUES[a.nombre].dur);
+      else if (a && a.tipo === 'honda') pose = POSES.honda(a.t / a.dur);
+      else if (a && a.tipo === 'golpeado') pose = POSES.golpeado(a.t / a.dur);
+      else if (J.cargando >= 0.25) pose = POSES.carga();
+      // voltereta: todo el cuerpo gira hacia adelante alrededor de la cintura
+      if (a && a.tipo === 'esquive') {
+        const p = Math.min(1, a.t / a.dur), ang = curva(p, [[0, 0], [0.85, Math.PI * 2], [1, Math.PI * 2]]), piv = 0.45;
+        N.modelo.rotation.x = ang; N.modelo.position.y += piv - piv * Math.cos(ang); N.modelo.position.z = -piv * Math.sin(ang) * 0.6;
+        rotW(H.Spine, R, 0.6); rotW(H.LeftUpLeg, R, 1.2); rotW(H.RightUpLeg, R, 1.2); rotW(H.LeftLeg, R, -1.6); rotW(H.RightLeg, R, -1.6);
+        rodando = true;
+      } else if (rodando) { N.modelo.position.z = 0; rodando = false; }
+      if (J.bloqueando && !a) {
+        rotW(H.Spine1, R, -0.15);
+        rotW(H.RightArm, R, 1.45); rotW(H.LeftArm, R, 1.45);
+        rotW(H.RightForeArm, U, 1.25); rotW(H.LeftForeArm, U, -1.25);
+      }
+      if (pose) {
+        if (pose.tGiro) rotW(H.Spine1, U, pose.tGiro);
+        if (pose.tIncl) rotW(H.Spine1, R, -pose.tIncl);
+        if (pose.brazoA) rotW(H.RightArm, R, pose.brazoA);
+        if (pose.brazoB) rotW(H.RightArm, U, pose.brazoB);
+        if (pose.salto) N.modelo.position.y += pose.salto;
+      }
+      ubicarPalo(H);
+    }
+    // el palo: va en la mano derecha, siguiendo al antebrazo
+    const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.86, 7), new THREE.MeshStandardMaterial({ color: 0x7a5434, roughness: 0.9 }));
+    palo.castShadow = true; palo.visible = false; escena.add(palo);
+    const pa = new V3(), pb = new V3(), dirP = new V3();
+    function ubicarPalo(H) {
+      if (!H.RightHand || !H.RightForeArm) return;
+      H.RightForeArm.getWorldPosition(pa); H.RightHand.getWorldPosition(pb);
+      dirP.subVectors(pb, pa); if (dirP.lengthSq() < 1e-6) return; dirP.normalize();
+      // con el brazo colgando, el palo va inclinado hacia adelante (si no, se clava en el piso)
+      if (dirP.y < -0.3) { dirP.addScaledVector(F, (-dirP.y - 0.3) * 1.6).normalize(); }
+      palo.position.copy(pb).addScaledVector(dirP, 0.36); palo.quaternion.setFromUnitVectors(U, dirP);
+      palo.visible = true;
+    }
+    jugador.pose = (N, dt, rumbo) => poner(N, dt, rumbo);
+
+    // =====================================================================
+    // monstruos
+    // =====================================================================
+    const TIPOS = {
+      verde: { glb: 'slime_verde', nombre: 'Slime', vida: 3, vel: 2.3, dano: 1, escala: 0.55, radio: 0.5, detecta: 14, aviso: 0.6, salto: 3.4, enfriar: 1.5, gemas: 1 },
+      rosa: { glb: 'slime_rosa', nombre: 'Slime rosa', vida: 2, vel: 3.2, dano: 1, escala: 0.43, radio: 0.4, detecta: 16, aviso: 0.42, salto: 3.8, enfriar: 1.0, gemas: 1 },
+    };
+    const enemigos = [];
+    const barraCanvas = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 10; return c; };
+    function pintarBarra(e) {
+      const x = e.barra.c.getContext('2d'); x.clearRect(0, 0, 64, 10); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, 0, 64, 10);
+      x.fillStyle = e.vida / e.T.vida > 0.4 ? '#e53935' : '#ff7043'; x.fillRect(2, 2, 60 * Math.max(0, e.vida) / e.T.vida, 6); e.barra.t.needsUpdate = true;
+    }
+    function crearEnemigo(tipo, x, z, opciones = {}) {
+      const T = TIPOS[tipo], e = { tipo, T, x, z, y: M.alturaEn(x, z), h: Math.random() * 6.28, vida: T.vida, estado: 'aparece', t: 0, vx: 0, vz: 0, hop: 0,
+        tAtaque: 1 + Math.random(), g: new THREE.Group(), mats: [], acc: {}, actual: null, base: { x, z }, flash: 0, oleada: !!opciones.oleada, pego: false };
+      e.g.position.set(x, e.y, z); e.g.scale.setScalar(0.01); escena.add(e.g);
+      const c = barraCanvas(); e.barra = { c, t: new THREE.CanvasTexture(c) };
+      e.barra.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: e.barra.t, depthTest: false, transparent: true })); e.barra.s.scale.set(0.9, 0.14, 1); e.barra.s.visible = false; e.barra.s.renderOrder = 7; escena.add(e.barra.s);
+      pintarBarra(e);
+      const url = HP.MONSTRUOS_GLB && HP.MONSTRUOS_GLB[T.glb];
+      if (url) HP.cargarGLB(null, url).then((gltf) => {
+        if (e.quitado) return;
+        const m = gltf.scene; m.scale.multiplyScalar(T.escala);
+        m.traverse((n) => { if (!n.isMesh) return; n.castShadow = true; n.frustumCulled = false; n.material = n.material.clone(); n.material.emissive = n.material.emissive || new THREE.Color(); e.mats.push(n.material); });
+        e.g.add(m); e.mixer = new THREE.AnimationMixer(m);
+        for (const clip of gltf.animations) { const k = clip.name.split('|').pop(); e.acc[k] = e.mixer.clipAction(clip); }
+        for (const k of ['Death', 'Bite_Front', 'HitRecieve', 'Jump']) if (e.acc[k]) { e.acc[k].setLoop(THREE.LoopOnce); e.acc[k].clampWhenFinished = true; }
+        jugar(e, 'Idle');
+      }).catch((err) => console.warn('[combate] sin modelo ' + T.glb, err));
+      enemigos.push(e); return e;
+    }
+    function jugar(e, nombre, fundido = 0.15, desde0 = false) {
+      if (!e.mixer || !e.acc[nombre]) return;
+      if (e.actual === nombre && !desde0) return;
+      const nueva = e.acc[nombre]; nueva.reset().play();
+      if (e.actual && e.acc[e.actual]) nueva.crossFadeFrom(e.acc[e.actual], fundido, false);
+      e.actual = nombre;
+    }
+    function quitarEnemigo(e) {
+      e.quitado = true; escena.remove(e.g); escena.remove(e.barra.s);
+      const i = enemigos.indexOf(e); if (i >= 0) enemigos.splice(i, 1);
+      if (J.fijado === e) J.fijado = null;
+    }
+    function aturdir(e, seg) { if (e.estado === 'muere') return; e.estado = 'aturdido'; e.t = 0; e.tAturdido = seg; e.vx = e.vz = 0; jugar(e, 'HitRecieve', 0.1, true); }
+    function danarEnemigo(e, dano, dirX, dirZ, empuje) {
+      if (e.estado === 'muere' || e.estado === 'aparece') return;
+      e.vida -= dano; e.flash = 0.18; pintarBarra(e); e.barra.s.visible = true;
+      e.vx = dirX * empuje; e.vz = dirZ * empuje;
+      particulas(6, 'estrella', e.x, e.y + 0.5, e.z, 3);
+      SON.golpe(); SON.squish();
+      J.hitstop = 0.07; J.sacudon = Math.max(J.sacudon, 0.12);
+      if (e.vida <= 0) { e.estado = 'muere'; e.t = 0; jugar(e, 'Death', 0.1, true); e.barra.s.visible = false; if (J.fijado === e) J.fijado = null; return; }
+      if (e.estado !== 'aturdido') { e.estado = 'golpeado'; e.t = 0; jugar(e, 'HitRecieve', 0.08, true); }
+    }
+    const v1 = new V3();
+    function actualizarEnemigo(e, dt) {
+      e.t += dt; e.tAtaque -= dt;
+      const p = jugador.pos, dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), T = e.T;
+      let mover = 0, girarA = null;
+      switch (e.estado) {
+        case 'aparece': e.g.scale.setScalar(Math.min(1, 0.01 + e.t * 2.2)); if (e.t > 0.45) { e.g.scale.setScalar(1); e.estado = 'quieto'; e.t = 0; } break;
+        case 'quieto':
+          jugar(e, 'Idle');
+          if (!J.muerto && d < T.detecta) { e.estado = 'persigue'; e.t = 0; }
+          break;
+        case 'persigue':
+          jugar(e, 'Walk'); girarA = Math.atan2(dx, dz); mover = T.vel * (0.75 + 0.25 * Math.abs(Math.sin(e.t * 5)));
+          if (d < T.radio + 1.0) mover = 0; // no se mete encima tuyo
+          if (J.muerto || d > T.detecta * 2.2 || Math.hypot(e.x - e.base.x, e.z - e.base.z) > 40) { e.estado = 'vuelve'; e.t = 0; }
+          else if (d < T.radio + 1.9 && e.tAtaque <= 0) { e.estado = 'aviso'; e.t = 0; if (d < 20) SON.aviso(); }
+          break;
+        case 'aviso': // se aplasta y brilla rojo: ¡va a saltar!
+          jugar(e, 'Idle'); girarA = Math.atan2(dx, dz);
+          if (e.t >= T.aviso) { e.estado = 'ataca'; e.t = 0; e.pego = false; e.dir = Math.atan2(dx, dz); jugar(e, 'Bite_Front', 0.06, true); }
+          break;
+        case 'ataca': {
+          const dur = 0.46; mover = e.t < 0.36 ? T.salto / 0.36 : 0; girarA = e.dir; e.hop = Math.sin(Math.min(1, e.t / 0.36) * Math.PI) * 0.5;
+          if (!e.pego && e.t > 0.1 && e.t < 0.38 && d < T.radio + 0.85 && Math.abs(p.y - e.y) < 1.6) { e.pego = true; const r = recibir(T.dano, e.x, e.z, e); if (r === 'contra') break; }
+          if (e.t >= dur) { e.estado = 'recupera'; e.t = 0; e.hop = 0; }
+          break;
+        }
+        case 'recupera': jugar(e, 'Idle'); if (e.t > 0.75) { e.estado = 'persigue'; e.t = 0; e.tAtaque = T.enfriar + Math.random() * 0.8; } break;
+        case 'golpeado': if (e.t > 0.42) { e.estado = 'persigue'; e.t = 0; e.tAtaque = Math.max(e.tAtaque, 0.5); } break;
+        case 'aturdido': e.hop = Math.abs(Math.sin(e.t * 9)) * 0.06; if (e.t > (e.tAturdido || 1.5)) { e.estado = 'persigue'; e.t = 0; e.hop = 0; } if (Math.random() < dt * 6) particulas(1, 'estrella', e.x, e.y + 1.0 * (e.T.escala / 0.55), e.z, 0.6); break;
+        case 'vuelve': {
+          jugar(e, 'Walk'); const bx = e.base.x - e.x, bz = e.base.z - e.z, db = Math.hypot(bx, bz); girarA = Math.atan2(bx, bz); mover = T.vel * 0.8;
+          e.vida = Math.min(T.vida, e.vida + dt * 0.5); if (db < 1.5) { e.estado = 'quieto'; e.t = 0; e.barra.s.visible = false; pintarBarra(e); }
+          if (!J.muerto && d < T.detecta * 0.8) { e.estado = 'persigue'; e.t = 0; }
+          break;
+        }
+        case 'muere':
+          if (e.t > 0.65) { particulas(14, 'humo', e.x, e.y + 0.4, e.z, 2.2); particulas(8, 'estrella', e.x, e.y + 0.4, e.z, 3); SON.puf(); soltarGemas(e.x, e.z, T.gemas); quitarEnemigo(e); return; }
+          break;
+      }
+      // girar y moverse
+      if (girarA !== null) { let dd = girarA - e.h; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); e.h += dd * Math.min(1, dt * 8); }
+      const k = Math.exp(-6 * dt); e.vx *= k; e.vz *= k;
+      let mx = e.vx + Math.sin(e.h) * mover, mz = e.vz + Math.cos(e.h) * mover;
+      // no se encimen entre ellos
+      for (const o of enemigos) { if (o === e) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz), min = e.T.radio + o.T.radio + 0.2; if (od < min && od > 1e-3) { mx += ox / od * (min - od) * 6; mz += oz / od * (min - od) * 6; } }
+      let nx = e.x + mx * dt, nz = e.z + mz * dt;
+      if (M.dentro(nx, nz)) { v1.set(nx, 0, nz); M.colisiones.resolver(v1, e.T.radio, null); e.x = v1.x; e.z = v1.z; }
+      e.y = M.alturaEn(e.x, e.z);
+      e.g.position.set(e.x, e.y + e.hop, e.z); e.g.rotation.y = e.h;
+      // aviso: se aplasta y brilla rojo; golpe: destello blanco
+      if (e.estado === 'aviso') { const q = Math.min(1, e.t / e.T.aviso); e.g.scale.set(1 + q * 0.18, 1 - q * 0.25, 1 + q * 0.18); }
+      else if (e.estado !== 'aparece') e.g.scale.set(1, 1, 1);
+      e.flash = Math.max(0, e.flash - dt);
+      const rojo = e.estado === 'aviso' ? 0.5 + 0.5 * Math.sin(e.t * 30) : 0;
+      for (const m of e.mats) m.emissive.setRGB(e.flash > 0 ? 1 : rojo * 0.9, e.flash > 0 ? 1 : 0.05 * rojo, e.flash > 0 ? 1 : 0.05 * rojo);
+      if (e.mixer) e.mixer.update(dt);
+      if (e.barra.s.visible) e.barra.s.position.set(e.x, e.y + 1.25 * (e.T.escala / 0.55) + e.hop, e.z);
+    }
+
+    // =====================================================================
+    // golpear, esquivar, bloquear, honda
+    // =====================================================================
+    const enSuelo = () => jugador.enSuelo;
+    const puede = () => !J.muerto && !jugador.montado && !(HP.vehiculos && HP.vehiculos.conduciendo) && !(cine && cine.activa);
+    function dirEntrada() {
+      const E = HP.entrada, l = Math.hypot(E.mx, E.mz); if (l < 0.2) return null;
+      const y = camaraTP.yaw, s = Math.sin(y), c = Math.cos(y);
+      return Math.atan2(E.mx * c + E.mz * s, -E.mx * s + E.mz * c);
+    }
+    // a quién apuntar: el fijado, o el más cercano adelante (ayuda a apuntar), o hacia donde empujás
+    function apuntar(alcance = 4) {
+      if (J.fijado && !J.fijado.quitado) return Math.atan2(J.fijado.x - jugador.pos.x, J.fijado.z - jugador.pos.z);
+      const base = dirEntrada() ?? jugador.rumbo; let mejor = null, dm = Infinity;
+      for (const e of enemigos) { if (e.estado === 'muere') continue; const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz); if (d > alcance) continue; let da = Math.atan2(dx, dz) - base; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (da < 1.8 && d + da * 1.5 < dm) { dm = d + da * 1.5; mejor = Math.atan2(dx, dz); } }
+      return mejor ?? base;
+    }
+    function atacar(nombre) {
+      if (!puede() || !enSuelo()) return false;
+      const A = ATAQUES[nombre]; if (J.aguante < A.aguante * 0.5) { mensaje('Sin aguante', 0.7, '#ffb74d'); return false; }
+      J.accion = { tipo: 'ataque', nombre, t: 0, dir: apuntar(), golpeados: new Set() };
+      J.aguante -= A.aguante; J.tAguante = 0.7; jugador.fijarRumbo(J.accion.dir);
+      SON.zumbido(nombre === 'fuerte' ? 0.7 : nombre === 'g3' ? 0.85 : 1);
+      return true;
+    }
+    function pedirGolpe() {
+      if (!puede()) return;
+      const a = J.accion;
+      if (a && a.tipo === 'ataque') { if (a.t > ATAQUES[a.nombre].activo[0] * 0.5) J.cola = true; return; } // se anota y sale al terminar este
+      if (a) return;
+      J.combo = J.tCombo > 0 && ATAQUES[J.ultimo] && ATAQUES[J.ultimo].sig ? ATAQUES[J.ultimo].sig : 'g1';
+      if (atacar(J.combo)) J.ultimo = J.combo;
+    }
+    function golpeFuerte() {
+      if (!puede()) return;
+      if (J.accion && J.accion.tipo === 'ataque') { J.cola = 'fuerte'; return; } // sale al terminar el golpe en curso
+      if (J.accion) return;
+      if (atacar('fuerte')) J.ultimo = 'fuerte';
+    }
+    function esquivar() {
+      if (!puede() || !enSuelo()) return;
+      if (J.accion && J.accion.tipo !== 'ataque') return;
+      if (J.accion && J.accion.tipo === 'ataque' && J.accion.t < ATAQUES[J.accion.nombre].activo[1]) return; // no se cancela un golpe que ya sale
+      if (J.aguante < 15) { mensaje('Sin aguante', 0.7, '#ffb74d'); return; }
+      const dir = dirEntrada() ?? (jugador.rumbo + Math.PI);
+      J.accion = { tipo: 'esquive', t: 0, dur: 0.5, dir }; J.aguante -= 22; J.tAguante = 0.7; J.bloqueando = false; J.cargando = -1;
+      const justo = enemigos.some((e) => Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < e.T.radio + 2.6 && ((e.estado === 'aviso' && e.t > e.T.aviso - 0.22) || (e.estado === 'ataca' && e.t < 0.25)));
+      if (justo) { J.accion.perfecto = true; J.lento = 0.9; mensaje('¡Esquive perfecto!', 1, '#9ee6ff'); SON.perfecto(); }
+      jugador.fijarRumbo(dir); SON.esquive();
+    }
+    function honda() {
+      if (!puede() || J.accion || J.tHonda > 0) return;
+      J.tHonda = 0.45;
+      // a quién: el fijado o el más cercano adelante de la cámara, hasta 28 m
+      let blanco = J.fijado && !J.fijado.quitado ? J.fijado : null;
+      if (!blanco) { const yc = camaraTP.yaw + Math.PI; let dm = Infinity; for (const e of enemigos) { if (e.estado === 'muere') continue; const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz); let da = Math.atan2(dx, dz) - yc; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (d < 28 && da < 0.6 && d < dm) { dm = d; blanco = e; } } }
+      const dir = blanco ? Math.atan2(blanco.x - jugador.pos.x, blanco.z - jugador.pos.z) : camaraTP.yaw + Math.PI;
+      J.accion = { tipo: 'honda', t: 0, dur: 0.32, dir, tirada: false, blanco }; jugador.fijarRumbo(dir);
+    }
+    const piedras = [];
+    const geoPiedra = new THREE.IcosahedronGeometry(0.08, 0), matPiedra = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.9 });
+    function tirarPiedra(a) {
+      const o = new V3(jugador.pos.x + Math.sin(a.dir) * 0.5, jugador.pos.y + 1.4, jugador.pos.z + Math.cos(a.dir) * 0.5);
+      let vx = Math.sin(a.dir) * 24, vz = Math.cos(a.dir) * 24, vy = 2.2;
+      if (a.blanco) { const b = a.blanco, dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz), t = d / 24; vx = dx / t; vz = dz / t; vy = ((b.y + 0.4) - o.y) / t + 4.9 * t; }
+      const m = new THREE.Mesh(geoPiedra, matPiedra); m.position.copy(o); escena.add(m);
+      piedras.push({ m, v: new V3(vx, vy, vz), vida: 2 }); SON.honda();
+    }
+    function actualizarPiedras(dt) {
+      for (let i = piedras.length - 1; i >= 0; i--) {
+        const pd = piedras[i]; pd.vida -= dt; pd.v.y -= 9.8 * dt; pd.m.position.addScaledVector(pd.v, dt); pd.m.rotation.x += dt * 12;
+        let fin = pd.vida <= 0 || pd.m.position.y < M.alturaEn(pd.m.position.x, pd.m.position.z);
+        for (const e of enemigos) { if (fin) break; if (e.estado === 'muere') continue; const dx = pd.m.position.x - e.x, dz = pd.m.position.z - e.z, dy = pd.m.position.y - (e.y + 0.4); if (dx * dx + dz * dz < (e.T.radio + 0.3) ** 2 && Math.abs(dy) < 0.9) { const l = Math.hypot(pd.v.x, pd.v.z) || 1; danarEnemigo(e, 0.75, pd.v.x / l, pd.v.z / l, 1.5); fin = true; } }
+        if (fin) { escena.remove(pd.m); piedras.splice(i, 1); }
+      }
+    }
+    function fijar() {
+      if (J.fijado) { J.fijado = null; return; }
+      let mejor = null, dm = Infinity; const yc = camaraTP.yaw + Math.PI;
+      for (const e of enemigos) { if (e.estado === 'muere') continue; const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz); if (d > 16) continue; let da = Math.atan2(dx, dz) - yc; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); const s = d + da * 6; if (s < dm) { dm = s; mejor = e; } }
+      J.fijado = mejor; if (!mejor) mensaje('Nadie cerca', 0.6);
+    }
+    // recibir un golpe: esquive, bloqueo, contraataque o daño
+    function recibir(dano, ox, oz, atacante) {
+      if (J.muerto) return 'nada';
+      const a = J.accion;
+      if (a && a.tipo === 'esquive' && a.t > 0.02 && a.t < 0.4) {
+        if (a.t < 0.22 && !a.perfecto) { a.perfecto = true; J.lento = 0.9; mensaje('¡Esquive perfecto!', 1, '#9ee6ff'); SON.perfecto(); }
+        return 'esquivado';
+      }
+      if (J.inv > 0) return 'nada';
+      const haciaEl = Math.atan2(ox - jugador.pos.x, oz - jugador.pos.z); let da = haciaEl - jugador.rumbo; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
+      if (J.bloqueando && da < 1.3) {
+        if (J.tBloqueo < 0.28 && atacante) { aturdir(atacante, 1.6); J.contra = 1.6; mensaje('¡Contraataque!', 1, '#ffd36b'); SON.contra(); J.sacudon = 0.1; particulas(8, 'estrella', (ox + jugador.pos.x) / 2, jugador.pos.y + 1, (oz + jugador.pos.z) / 2, 3); return 'contra'; }
+        J.aguante -= 16; J.tAguante = 0.9; SON.bloqueo(); J.sacudon = 0.08;
+        jugador.empuje.set(-Math.sin(haciaEl) * 3, 0, -Math.cos(haciaEl) * 3);
+        if (J.aguante <= 0) { J.aguante = 0; J.bloqueando = false; mensaje('¡Guardia rota!', 1, '#ff8a65'); J.accion = { tipo: 'golpeado', t: 0, dur: 0.7 }; }
+        return 'bloqueado';
+      }
+      J.vida = Math.max(0, J.vida - dano); J.inv = 0.9; J.cargando = -1; J.bloqueando = false;
+      J.accion = { tipo: 'golpeado', t: 0, dur: 0.32 };
+      jugador.empuje.set(-Math.sin(haciaEl) * 6, 0, -Math.cos(haciaEl) * 6);
+      SON.duele(); J.sacudon = 0.25; dolor.style.opacity = '1'; setTimeout(() => { dolor.style.opacity = '0'; }, 160);
+      tHudVisible = 6;
+      if (J.vida <= 0) morir();
+      return 'dano';
+    }
+
+    // =====================================================================
+    // perder y reaparecer en una fogata
+    // =====================================================================
+    function morir() {
+      J.muerto = true; J.tMuerto = 0; J.accion = null; J.fijado = null; J.bloqueando = false;
+      desmayo.style.opacity = '1'; desmayo.style.pointerEvents = 'auto'; SON.desmayo();
+      if (document.pointerLockElement) document.exitPointerLock();
+    }
+    function reaparecer() {
+      const f = fogatas.find((q) => q.id === C.fogata) || fogatas.reduce((a, b) => (Math.hypot(b.x - jugador.pos.x, b.z - jugador.pos.z) < Math.hypot(a.x - jugador.pos.x, a.z - jugador.pos.z) ? b : a));
+      // los monstruos de cerca vuelven a su lugar; la oleada se termina
+      terminarOleada(false);
+      for (const e of [...enemigos]) if (Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < 40) { e.estado = 'vuelve'; e.t = 0; }
+      jugador.teletransportar(f.x + 1.6, f.z + 1.6, 0);
+      J.vida = J.vidaMax; J.aguante = 100; J.muerto = false; J.inv = 2; jugador.empuje.set(0, 0, 0);
+      desmayo.style.opacity = '0'; desmayo.style.pointerEvents = 'none';
+      mensaje('Reapareciste en ' + f.nombre, 2);
+    }
+
+    // =====================================================================
+    // fogatas
+    // =====================================================================
+    const CLARO = { x: -25, z: 114 };
+    const lzFuego = document.createElement('canvas'); lzFuego.width = lzFuego.height = 64;
+    { const x = lzFuego.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,230,150,1)'); g.addColorStop(0.4, 'rgba(255,140,40,.7)'); g.addColorStop(1, 'rgba(255,80,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+    const matBrillo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lzFuego), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+    const matLlama = new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.9 }), matLlama2 = new THREE.MeshBasicMaterial({ color: 0xffe080, transparent: true, opacity: 0.85 });
+    const matPiedraF = new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 1 }), matLena = new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: 1 });
+    const libre = (x, z, r) => { v1.set(x, 0, z); M.colisiones.resolver(v1, r, null); return Math.hypot(v1.x - x, v1.z - z) < 0.01; };
+    function lugarLibre(x, z) { for (let r = 0; r < 12; r += 1.5) for (let a = 0; a < 8; a++) { const px = x + Math.cos(a / 8 * 6.283) * r, pz = z + Math.sin(a / 8 * 6.283) * r; if (libre(px, pz, 1.4) && M.dentro(px, pz)) return [px, pz]; } return [x, z]; }
+    const fogatas = [];
+    function crearFogata(id, nombre, x0, z0) {
+      const [x, z] = lugarLibre(x0, z0), y = M.alturaEn(x, z), g = new THREE.Group(); g.position.set(x, y, z);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, p = new THREE.Mesh(new THREE.DodecahedronGeometry(0.17, 0), matPiedraF); p.position.set(Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.55); p.rotation.set(a, a * 2, 0); g.add(p); }
+      for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.8, 6), matLena); l.rotation.set(Math.PI / 2 - 0.25, i / 3 * 6.283, 0); l.position.y = 0.16; g.add(l); }
+      if (HP.fusionar) HP.fusionar(g);
+      const llama = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.7, 7), matLlama); llama.position.y = 0.45; g.add(llama);
+      const llama2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 6), matLlama2); llama2.position.y = 0.38; g.add(llama2);
+      const brillo = new THREE.Sprite(matBrillo); brillo.scale.set(2.4, 2.4, 1); brillo.position.y = 0.6; g.add(brillo);
+      escena.add(g); M.colisiones.circulo && M.colisiones.circulo(x, z, 0.55, 1);
+      const f = { id, nombre, x, z, y, g, llama, llama2, brillo };
+      fogatas.push(f);
+      HP.puntos.push({ extra: true, x, z, r: 2.4, aviso: 'Descansar en la fogata 🔥', al: () => descansar(f) });
+      return f;
+    }
+    function descansar(f) {
+      J.vida = J.vidaMax; J.aguante = 100; C.fogata = f.id; HP.guardado.guardar(); tHudVisible = 4;
+      SON.fogata(); mensaje('Descansaste · ' + f.nombre, 1.6, '#ffd36b');
+      if (jugador.gesto) jugador.gesto('agachado', 1.2);
+    }
+    crearFogata('claro', 'el Claro de práctica', CLARO.x - 6, CLARO.z - 6);
+    crearFogata('casa', 'tu casa', -8, 62);
+    crearFogata('pueblo', 'San Huellas', -60, -20);
+
+    // =====================================================================
+    // claro de práctica: oleadas de slimes
+    // =====================================================================
+    let oleada = null; // { n, quedan }
+    const cartel = (() => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = '#6b4a2e'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#f2e6c8'; x.font = 'bold 30px Georgia'; x.textAlign = 'center'; x.fillText('Claro de', 128, 50); x.fillText('práctica', 128, 88);
+      const g = new THREE.Group(), [px, pz] = lugarLibre(CLARO.x + 4, CLARO.z - 8), y = M.alturaEn(px, pz);
+      const tabla = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 0.06), [matLena, matLena, matLena, matLena, new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c) }), matLena]); tabla.position.y = 1.35; g.add(tabla);
+      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.4, 6), matLena); poste.position.y = 0.7; g.add(poste);
+      g.position.set(px, y, pz); g.rotation.y = Math.atan2(CLARO.x - px, CLARO.z - pz) + Math.PI; escena.add(g);
+      return { x: px, z: pz };
+    })();
+    HP.puntos.push({ extra: true, x: cartel.x, z: cartel.z, r: 2.6, aviso: () => (oleada ? 'Oleada ' + oleada.n + ' en curso' : 'Llamar slimes · oleada ' + (C.oleadaMax + 1)), activo: () => !J.muerto, al: () => { if (!oleada) empezarOleada(C.oleadaMax + 1); } });
+    function empezarOleada(n) {
+      const cuantos = Math.min(9, 2 + n), rosas = n >= 2 ? Math.min(cuantos - 1, Math.floor(n / 2)) : 0;
+      oleada = { n, lista: [] };
+      for (let i = 0; i < cuantos; i++) {
+        const a = Math.random() * 6.283, r = 7 + Math.random() * 3, x = CLARO.x + Math.cos(a) * r, z = CLARO.z + Math.sin(a) * r;
+        const e = crearEnemigo(i < rosas ? 'rosa' : 'verde', x, z, { oleada: true });
+        e.base = { x: CLARO.x, z: CLARO.z }; e.t = -i * 0.25; oleada.lista.push(e);
+        particulas(6, 'humo', x, M.alturaEn(x, z) + 0.3, z, 1.4);
+      }
+      SON.oleada(); mensaje('Oleada ' + n, 1.4, '#ffd36b'); tHudVisible = 5;
+    }
+    function terminarOleada(ganada) {
+      if (!oleada) return;
+      if (ganada) { C.oleadaMax = Math.max(C.oleadaMax, oleada.n); C.gemas += oleada.n; HP.guardado.guardar(); mensaje('¡Oleada ' + oleada.n + ' superada! +' + oleada.n + ' 💎', 2.2, '#9ee6ff'); SON.oleada(); }
+      else for (const e of oleada.lista) if (!e.quitado) { particulas(5, 'humo', e.x, e.y + 0.3, e.z, 1.2); quitarEnemigo(e); }
+      oleada = null;
+    }
+
+    // =====================================================================
+    // gemas y partículas
+    // =====================================================================
+    const gemas = [], geoGema = new THREE.OctahedronGeometry(0.13, 0), matGema = new THREE.MeshStandardMaterial({ color: 0x5fe0ff, emissive: 0x1a8cb0, emissiveIntensity: 0.8, roughness: 0.2, metalness: 0.3 });
+    function soltarGemas(x, z, n) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geoGema, matGema); m.position.set(x, M.alturaEn(x, z) + 0.4, z); escena.add(m); gemas.push({ m, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 3, t: 0 }); } }
+    function actualizarGemas(dt) {
+      for (let i = gemas.length - 1; i >= 0; i--) {
+        const g = gemas[i]; g.t += dt; const p = g.m.position, suelo = M.alturaEn(p.x, p.z) + 0.3;
+        const dx = jugador.pos.x - p.x, dz = jugador.pos.z - p.z, d = Math.hypot(dx, dz);
+        if (g.t > 0.5 && d < 3.5) { g.vx = dx / d * 9; g.vz = dz / d * 9; } // imán
+        g.vx *= Math.exp(-2 * dt); g.vz *= Math.exp(-2 * dt); g.vy -= 12 * dt;
+        p.x += g.vx * dt; p.z += g.vz * dt; p.y = Math.max(suelo + Math.sin(g.t * 4) * 0.05, p.y + g.vy * dt); if (p.y <= suelo + 0.06) g.vy = Math.max(0, g.vy);
+        g.m.rotation.y += dt * 3;
+        if (d < 0.8 && g.t > 0.4) { escena.remove(g.m); gemas.splice(i, 1); C.gemas++; SON.gema(); tHudVisible = 3; }
+        else if (g.t > 40) { escena.remove(g.m); gemas.splice(i, 1); }
+      }
+    }
+    const texPart = {};
+    for (const [k, dibujo] of Object.entries({
+      humo: (x) => { const g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(235,235,235,.9)'); g.addColorStop(1, 'rgba(235,235,235,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); },
+      estrella: (x) => { x.fillStyle = '#ffe36b'; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 11 : 28, a = i / 10 * 6.283 - Math.PI / 2; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.fill(); },
+    })) { const c = document.createElement('canvas'); c.width = c.height = 64; dibujo(c.getContext('2d')); texPart[k] = new THREE.CanvasTexture(c); }
+    const parts = [];
+    function particulas(n, tipo, x, y, z, vel) {
+      for (let i = 0; i < n && parts.length < 90; i++) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texPart[tipo], transparent: true, depthWrite: false }));
+        s.position.set(x, y, z); const tam = tipo === 'humo' ? 0.5 : 0.22; s.scale.set(tam, tam, 1); escena.add(s);
+        parts.push({ s, v: new V3((Math.random() - 0.5) * vel, Math.random() * vel * 0.8 + (tipo === 'humo' ? 0.6 : 1.5), (Math.random() - 0.5) * vel), vida: tipo === 'humo' ? 0.9 : 0.6, t: 0, tipo, tam });
+      }
+    }
+    function actualizarParticulas(dt) {
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i]; p.t += dt; const q = p.t / p.vida;
+        if (q >= 1) { escena.remove(p.s); p.s.material.dispose(); parts.splice(i, 1); continue; }
+        p.s.position.addScaledVector(p.v, dt); p.v.y -= (p.tipo === 'humo' ? -0.5 : 6) * dt; p.v.multiplyScalar(Math.exp(-2 * dt));
+        p.s.material.opacity = 1 - q; const k = p.tipo === 'humo' ? p.tam * (1 + q * 1.8) : p.tam; p.s.scale.set(k, k, 1); p.s.material.rotation += dt * 4;
+      }
+    }
+
+    // marca del enemigo fijado
+    const lzMarca = document.createElement('canvas'); lzMarca.width = lzMarca.height = 64;
+    { const x = lzMarca.getContext('2d'); x.strokeStyle = '#ff5a4a'; x.lineWidth = 6; x.beginPath(); x.arc(32, 32, 22, 0, 6.283); x.stroke(); x.fillStyle = '#ff5a4a'; x.beginPath(); x.moveTo(32, 2); x.lineTo(24, 14); x.lineTo(40, 14); x.fill(); }
+    const marca = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lzMarca), depthTest: false, transparent: true })); marca.scale.set(0.7, 0.7, 1); marca.renderOrder = 8; marca.visible = false; escena.add(marca);
+
+    // =====================================================================
+    // entradas: teclado, mouse y botones del celular
+    // =====================================================================
+    const lienzo = () => document.querySelector('canvas');
+    let tPress = -1; // cuándo se apretó el golpe (para distinguir golpe / golpe fuerte)
+    const ahora = () => performance.now() / 1000;
+    function apretarGolpe() { if (!puede()) return; tPress = ahora(); }
+    function soltarGolpe() {
+      if (tPress < 0) return; const dur = ahora() - tPress; tPress = -1;
+      if (J.cargando >= 0.25 || dur >= 0.3) golpeFuerte(); else pedirGolpe();
+      J.cargando = -1;
+    }
+    function apretarBloqueo(si) { if (si && !puede()) return; if (si && !J.bloqueando) J.tBloqueo = 0; J.bloqueando = !!si && !J.accion; J.quiereBloquear = !!si; }
+    const enMenu = () => document.querySelector('.panel:not([hidden])') && !document.querySelector('#panel-fluidez[hidden]');
+    addEventListener('keydown', (e) => {
+      if (e.repeat || (cine && cine.activa)) return;
+      if (e.code === 'KeyJ') apretarGolpe();
+      else if (e.code === 'KeyK' || e.code === 'ControlLeft') esquivar();
+      else if (e.code === 'KeyL') apretarBloqueo(true);
+      else if (e.code === 'KeyQ') fijar();
+      else if (e.code === 'KeyF') honda();
+    });
+    addEventListener('keyup', (e) => { if (e.code === 'KeyJ') soltarGolpe(); else if (e.code === 'KeyL') apretarBloqueo(false); });
+    addEventListener('mousedown', (e) => {
+      if (e.target !== lienzo() || !document.pointerLockElement) return; // el primer clic es para mirar con el mouse
+      if (e.button === 0) apretarGolpe(); else if (e.button === 2) apretarBloqueo(true);
+    });
+    addEventListener('mouseup', (e) => { if (e.button === 0) soltarGolpe(); else if (e.button === 2) apretarBloqueo(false); });
+    addEventListener('contextmenu', (e) => { if (document.pointerLockElement || e.target === lienzo()) e.preventDefault(); });
+    // celular
+    const botones = document.createElement('div'); botones.id = 'botones-pelea';
+    botones.innerHTML = '<button id="bp-golpe" aria-label="Golpe">⚔️</button><button id="bp-esquivar" aria-label="Esquivar">↪</button><button id="bp-bloquear" aria-label="Bloquear">🛡️</button><button id="bp-fijar" aria-label="Fijar">🎯</button><button id="bp-honda" aria-label="Honda">🪨</button>';
+    document.body.appendChild(botones);
+    const tocar = (id, abajo, arriba) => { const b = botones.querySelector(id); b.addEventListener('touchstart', (e) => { e.preventDefault(); b.classList.add('activo'); abajo(); }, { passive: false }); b.addEventListener('touchend', (e) => { e.preventDefault(); b.classList.remove('activo'); if (arriba) arriba(); }, { passive: false }); b.addEventListener('touchcancel', () => { b.classList.remove('activo'); if (arriba) arriba(); }); };
+    tocar('#bp-golpe', apretarGolpe, soltarGolpe); tocar('#bp-esquivar', esquivar); tocar('#bp-bloquear', () => apretarBloqueo(true), () => apretarBloqueo(false)); tocar('#bp-fijar', fijar); tocar('#bp-honda', honda);
+    void enMenu;
+
+    // =====================================================================
+    // antes de mover al jugador: frena el movimiento mientras pega, bloquea o rueda
+    // =====================================================================
+    function antes(E, dt) {
+      if (J.muerto) { const Cp = Object.assign({}, E, { mx: 0, mz: 0, correr: false, saltar: false }); E.saltar = false; return Cp; }
+      const a = J.accion; let f = 1;
+      if (a && (a.tipo === 'ataque' || a.tipo === 'honda')) f = 0.12;
+      else if (a && (a.tipo === 'esquive' || a.tipo === 'golpeado')) f = 0;
+      else if (J.bloqueando || J.cargando >= 0.25) f = 0.35;
+      if (f === 1) return E;
+      const Cp = Object.assign({}, E, { mx: E.mx * f, mz: E.mz * f, correr: false, saltar: false }); E.saltar = false; return Cp;
+      void dt;
+    }
+
+    // =====================================================================
+    // cada cuadro
+    // =====================================================================
+    let tRevisarPelea = 0, enPelea = false;
+    function actualizar(dtReal) {
+      // cámara lenta (esquive perfecto) y pausa corta al pegar (se siente el golpe)
+      J.lento = Math.max(0, J.lento - dtReal); J.hitstop = Math.max(0, J.hitstop - dtReal);
+      const escalaEnemigos = J.hitstop > 0 ? 0.05 : J.lento > 0 ? 0.3 : 1;
+      const dt = dtReal;
+      if (J.muerto) { J.tMuerto += dt; if (J.tMuerto > 2.4) reaparecer(); }
+      // aguante: se recupera cuando no lo usás
+      J.tAguante -= dt; if (J.tAguante <= 0 && !J.bloqueando) J.aguante = Math.min(100, J.aguante + 34 * dt);
+      J.inv = Math.max(0, J.inv - dt); J.tCombo -= dt; J.contra = Math.max(0, J.contra - dt); J.tHonda -= dt;
+      if (J.quiereBloquear && !J.accion && !J.bloqueando && puede()) { J.bloqueando = true; J.tBloqueo = 0; }
+      if (J.bloqueando) { J.tBloqueo += dt; if (J.accion || !puede()) J.bloqueando = false; }
+      if (tPress >= 0) J.cargando = ahora() - tPress; else J.cargando = -1;
+      // la acción en curso
+      const a = J.accion, r = jugador.rumbo;
+      if (a) {
+        a.t += dt;
+        if (a.tipo === 'ataque') {
+          const A = ATAQUES[a.nombre];
+          const av = a.t < A.activo[1] ? A.avance * (1 - a.t / A.activo[1]) : 0; jugador.empuje.set(Math.sin(a.dir) * av, 0, Math.cos(a.dir) * av);
+          let dd = a.dir - r; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); jugador.fijarRumbo(r + dd * Math.min(1, dt * 20));
+          if (a.t >= A.activo[0] && a.t <= A.activo[1]) {
+            for (const e of enemigos) {
+              if (a.golpeados.has(e) || e.estado === 'muere') continue;
+              const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz);
+              let da = Math.atan2(dx, dz) - a.dir; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
+              if (d < A.alcance + e.T.radio && (da < A.angulo || d < 0.9)) { a.golpeados.add(e); danarEnemigo(e, A.dano * (J.contra > 0 ? 2 : 1), dx / (d || 1), dz / (d || 1), A.empuje); }
+            }
+          }
+          if (a.t >= A.dur) { J.accion = null; J.tCombo = 0.45; if (J.cola) { const c = J.cola; J.cola = false; if (c === 'fuerte') golpeFuerte(); else pedirGolpe(); } }
+        } else if (a.tipo === 'esquive') {
+          const p = a.t / a.dur, v = p < 0.75 ? 9.5 * (1 - p * 0.6) : 2; jugador.empuje.set(Math.sin(a.dir) * v, 0, Math.cos(a.dir) * v);
+          if (a.t >= a.dur) J.accion = null;
+        } else if (a.tipo === 'honda') {
+          if (!a.tirada && a.t > a.dur * 0.55) { a.tirada = true; tirarPiedra(a); }
+          if (a.t >= a.dur) J.accion = null;
+        } else if (a.tipo === 'golpeado') { if (a.t >= a.dur) J.accion = null; }
+      }
+      if (!J.accion || J.accion.tipo === 'golpeado') jugador.empuje.multiplyScalar(Math.exp(-9 * dt));
+      // fijado: mirar al enemigo y que la cámara lo siga
+      if (J.fijado && (J.fijado.quitado || J.fijado.estado === 'muere' || Math.hypot(J.fijado.x - jugador.pos.x, J.fijado.z - jugador.pos.z) > 22)) J.fijado = null;
+      jugador.rumboFijo = !!(J.accion && J.accion.tipo !== 'golpeado') || !!J.fijado || J.bloqueando;
+      if (J.fijado && !J.accion) {
+        const f = J.fijado, haciaF = Math.atan2(f.x - jugador.pos.x, f.z - jugador.pos.z); let dd = haciaF - r; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); jugador.fijarRumbo(r + dd * Math.min(1, dt * 10));
+        camaraTP.mirarHacia(Math.atan2(-(f.x - jugador.pos.x), -(f.z - jugador.pos.z)), 0.3);
+      } else if (J.bloqueando && !J.accion) {
+        let cerca = null, dm = 5; for (const e of enemigos) { if (e.estado === 'muere') continue; const d = Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z); if (d < dm) { dm = d; cerca = e; } }
+        if (cerca) { const h = Math.atan2(cerca.x - jugador.pos.x, cerca.z - jugador.pos.z); let dd = h - r; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); jugador.fijarRumbo(r + dd * Math.min(1, dt * 14)); }
+      }
+      marca.visible = !!J.fijado; if (J.fijado) marca.position.set(J.fijado.x, J.fijado.y + 1.5 * (J.fijado.T.escala / 0.55) + J.fijado.hop, J.fijado.z);
+      // monstruos, piedras, gemas, partículas
+      for (const e of [...enemigos]) actualizarEnemigo(e, dt * escalaEnemigos);
+      actualizarPiedras(dt * escalaEnemigos); actualizarGemas(dt); actualizarParticulas(dt);
+      if (oleada && oleada.lista.every((e) => e.quitado)) terminarOleada(true);
+      if (oleada && Math.hypot(jugador.pos.x - CLARO.x, jugador.pos.z - CLARO.z) > 45) { mensaje('Te alejaste: se terminó la oleada', 1.6); terminarOleada(false); }
+      // fogatas que titilan
+      const t = performance.now() / 1000;
+      for (const f of fogatas) { const k = 1 + Math.sin(t * 13 + f.x) * 0.08 + Math.sin(t * 7.3) * 0.06; f.llama.scale.set(1, k, 1); f.llama2.scale.set(1, 2 - k, 1); f.brillo.material.opacity = 0.75 + Math.sin(t * 11) * 0.15; }
+      // ¿hay pelea? (muestra los botones del celular y la vida)
+      if ((tRevisarPelea -= dt) <= 0) {
+        tRevisarPelea = 0.3;
+        const cerca = enemigos.some((e) => e.estado !== 'muere' && Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < 22);
+        const quiere = cerca && puede();
+        if (quiere !== enPelea) { enPelea = quiere; document.body.classList.toggle('en-pelea', enPelea); }
+      }
+      tHudVisible = Math.max(enPelea || J.vida < J.vidaMax ? 0.5 : 0, tHudVisible - dt);
+      hud.style.opacity = tHudVisible > 0 && !(HP.vehiculos && HP.vehiculos.conduciendo) ? '1' : '0';
+      palo.visible = palo.visible && !jugador.montado && !(HP.vehiculos && HP.vehiculos.conduciendo);
+      if (tMsj > 0 && (tMsj -= dt) <= 0) msj.classList.remove('visible');
+      pintarHud();
+    }
+    // después de la cámara: el sacudón de los golpes
+    function despuesCamara(dt) {
+      if (J.sacudon > 0) { const k = J.sacudon; camara.position.x += (Math.random() - 0.5) * k * 0.5; camara.position.y += (Math.random() - 0.5) * k * 0.5; J.sacudon = Math.max(0, J.sacudon - dt * 1.4); }
+    }
+
+    const api = {
+      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, CLARO, TIPOS, ATAQUES, palo,
+      golpe: pedirGolpe, fuerte: golpeFuerte, esquivar, bloquear: apretarBloqueo, fijar, honda, empezarOleada, terminarOleada, descansar,
+      get J() { return J; }, get oleada() { return oleada; }, get gemas() { return C.gemas; }, get enPelea() { return enPelea; },
+    };
+    HP.combate = api;
+    return api;
+  };
+})();

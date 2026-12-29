@@ -224,6 +224,7 @@
 
     // ---- arriba de un vehículo: el cuerpo va en el asiento y la física la hace el vehículo ----
     let montado = null;
+    const empuje = new THREE.Vector3();
     function montar(padre, asiento, verCuerpo) {
       montado = padre; padre.add(cuerpo.g);
       cuerpo.g.position.copy(asiento); cuerpo.g.rotation.set(0, Math.PI, 0); cuerpo.g.visible = verCuerpo;
@@ -252,7 +253,7 @@
       vel.x += (objX - vel.x) * k; vel.z += (objZ - vel.z) * k;
 
       // paso horizontal con colisión de pendiente: si es muy empinado y subimos, se frena
-      let nx = pos.x + vel.x * dt, nz = pos.z + vel.z * dt;
+      let nx = pos.x + (vel.x + empuje.x) * dt, nz = pos.z + (vel.z + empuje.z) * dt;
       const hA = M.alturaEn(pos.x, pos.z), hN = M.alturaEn(nx, nz);
       if (hN > hA + 0.02) {
         const n = M.normalEn(nx, nz);
@@ -293,7 +294,7 @@
 
       // girar hacia donde camina
       const rapidez = Math.hypot(vel.x, vel.z);
-      if (rapidez > 0.3) {
+      if (rapidez > 0.3 && !api.rumboFijo) {
         const obj = Math.atan2(vel.x, vel.z);
         let d = obj - rumbo; d = Math.atan2(Math.sin(d), Math.cos(d));
         rumbo += d * (1 - Math.exp(-12 * dt));
@@ -305,6 +306,7 @@
         cuerpo.g.updateMatrixWorld(true);
         animarNino(cuerpo.nino, dt, rapidez, enSuelo, vy, saltoNuevo, enSuelo && !estabaEnSuelo && !saltoNuevo,
           { vel, rumbo, alturaEn: (x, z) => (HP.pista && HP.pista.activa ? pos.y : M.alturaEn(x, z)), raiz: pos.y, mirar: HP.queMirar ? HP.queMirar(pos) : null });
+        if (api.pose) api.pose(cuerpo.nino, dt, rumbo);
         return;
       }
       // animación simple del muñeco (si no cargó el niño)
@@ -318,6 +320,8 @@
     }
     // un gesto corto con el cuerpo, si está quieto (asentir, agachado…)
     function gesto(nombre, seg = 1.6) { const N = cuerpo.nino; if (!N || !N.acc[nombre]) return; N.gesto = nombre; N.tGesto = seg; N.tQuieto = 0; if (N.acc[nombre].loop === THREE.LoopOnce) N.acc[nombre].reset().play(); }
-    return { pos, vel, actualizar, montar, desmontar, teletransportar, gesto, fijarRumbo(r) { rumbo = r; }, get montado() { return !!montado; }, get enSuelo() { return enSuelo; }, get rumbo() { return rumbo; }, objeto: cuerpo.g };
+    // api.pose(N, dt, rumbo): el combate mueve los huesos después de la animación; api.rumboFijo: no girar solo
+    const api = { pos, vel, empuje, actualizar, montar, desmontar, teletransportar, gesto, pose: null, rumboFijo: false, fijarRumbo(r) { rumbo = r; }, get montado() { return !!montado; }, get enSuelo() { return enSuelo; }, get rumbo() { return rumbo; }, get nino() { return cuerpo.nino; }, objeto: cuerpo.g };
+    return api;
   };
 })();
