@@ -47,7 +47,8 @@ Hecho: agarre por suelo, derrape (freno de mano), marcas y polvo, frenada real, 
 - Una **radio** con música libre de derechos y un locutor del pueblo.
 - **Listo cuando:** manejar el mismo tramo en asfalto y en tierra se siente distinto, y la prueba del piloto automático mide la diferencia de tiempos.
 
-### Fase 5 · Luz y materiales realistas
+### Fase 5 · Luz y materiales realistas — ✅ primera versión hecha
+Hecho (`luz.js`): cielos HDR reales según la hora para la luz y los reflejos, pintura con laca, relieve real en asfalto, veredas y paredes, calle mojada con charcos y reflejos de luces, y niebla de madrugada. Las texturas de fotos de superficies no se pudieron bajar desde acá (Poly Haven no está permitido): siguen dibujadas con código, ahora con relieve real.
 - Materiales con fotos reales de superficies (las texturas de Poly Haven que ya están en el proyecto, con licencia CC0) para asfalto, ladrillo, madera, metal y tierra.
 - Cielo con imagen real de 360° que cambia con la hora, sombras más largas y suaves, sombra de contacto debajo de cada objeto, niebla con volumen al amanecer y haces de luz entre los árboles.
 - **Calles mojadas** cuando llueve, con reflejos de las luces de los autos y los faroles.
@@ -91,5 +92,5 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 - **Estatua del perro en la plaza:** de espaldas parece un muñeco de nieve; darle más forma de perro.
 - **Peatones:** todavía hay solo dos modelos (el granjero y Michelle).
 - **Calle mojada de noche:** los reflejos de los faroles y los faros se notan poco con la cámara alta; hacerlos más marcados.
-- **Luces de cruce:** las sombras siguen iguales que antes (no se tocaron en la fase 5).
+- **Sombras:** siguen como antes; en la fase 5 no se tocaron (se pueden hacer más suaves y largas al atardecer).
 - **Fluidez real:** medir en tu computadora y en tu celular (desde acá no hay tarjeta gráfica).
