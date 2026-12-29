@@ -1,0 +1,8 @@
+[
+  ["eval", "(() => { const W = __mundo, K = W.combate; W.jugador.teletransportar(K.CLARO.x, K.CLARO.z + 3, 0); setInterval(() => { K.J.vida = 12; }, 50); K.danar = () => {}; return 1; })()"],
+  ["espera", 3000],
+  ["eval", "new Promise((ok) => { let n = 0; const t0 = performance.now(); const f = () => { n++; performance.now() - t0 < 4000 ? requestAnimationFrame(f) : ok('sin monstruos ' + (n / 4).toFixed(0)); }; f(); })"],
+  ["eval", "(__mundo.combate.empezarOleada(10), 1)"],
+  ["espera", 7000],
+  ["eval", "new Promise((ok) => { let n = 0; const t0 = performance.now(); const f = () => { n++; performance.now() - t0 < 6000 ? requestAnimationFrame(f) : ok('con ' + __mundo.combate.enemigos.length + ' monstruos ' + (n / 6).toFixed(0) + ' · nivel ' + __juego.info().nivel); }; f(); })"]
+]

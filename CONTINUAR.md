@@ -29,7 +29,7 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
   |---|---|---|
   | 1 | Pelear | ✅ |
   | 2 | Brasa | ✅ |
-  | 3 | Monstruos | en curso |
+  | 3 | Monstruos | ✅ |
   | 4 | Motos y autos | |
   | 5 | Zonas por piezas | |
   | 6 y 7 | Historia nueva | |
@@ -42,47 +42,13 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 
 - **Plan del juego:** `PLAN-JUEGO.md`. La historia está en `HISTORIA.md` y todo lo construido en `HUELLAS-PERDIDAS.md`.
 - **Fase 1 (pelear)** y **Fase 2 (Brasa, el tigre)** están hechas y probadas. Las guarda el commit `cf3d84d` en la rama `claude/mundo-carrera-y-graficos`.
-- **Fase 3 (monstruos)** está **en curso**, en la rama `claude/fase3-monstruos-en-curso`:
-  - El **sistema** está escrito en `mundo-abierto/js/combate.js`, pero **todavía no se probó**:
-    - 9 familias y 5 formas de atacar: salto, golpe, carga, picada y embiste;
-    - 5 esencias: normal, fuego, hielo, veneno y sombra;
-    - efectos en el jugador (frío, veneno, zonas de fuego y esporas);
-    - monstruos de noche con las fogatas como lugares seguros;
-    - oleadas del claro con más familias.
-  - Los **modelos** de `monstruos-datos.js` son de Quaternius (dibujo animado) y **a Jesús no le gustan**: quiere enemigos de **buena calidad, realistas**, del estilo del chico (que es de Mixamo).
-  - La decisión es usar **monstruos de Mixamo**. La lista de qué bajar está en `mixamo/LEEME-QUE-BAJAR.md` (en la computadora; no está en git).
+- **Fase 3 (monstruos)** está **hecha y probada** en la computadora de Jesús, en la carpeta de la rama `claude/fase3-monstruos-en-curso`: 9 monstruos de Mixamo × 5 esencias, noche, oleadas y jefe. El detalle está en `HUELLAS-PERDIDAS.md` («Monstruos»).
 
 ## Lo próximo
 
-1. **Bajar de mixamo.com** (con Claude en Chrome; Jesús inicia sesión con su cuenta de Adobe) los 9 personajes y las 8 animaciones de `mixamo/LEEME-QUE-BAJAR.md`.
-   - Personajes en FBX Binary, T-pose.
-   - Animaciones en FBX Binary, Without Skin, 30 fps, In Place si aparece.
-   - Pueden caer en `D:\Users\USUARIO\Downloads`; hay que moverlos a `mixamo\`.
-2. **Convertir** cada personaje con Blender 5.3 (`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`) y el script `mixamo/convertir_blender.py`:
-   - mete las animaciones como pistas NLA llamadas Idle, Walk, Run, Attack, AttackHeavy, Hit, Death y Scream;
-   - baja los triángulos a ~12.000 y las texturas a 1024 px;
-   - exporta a GLB.
-   - El script **no está probado**: puede necesitar ajustes para la API de Blender 5.
-3. **Meter los GLB en el juego**:
-   - Reemplazar las entradas de `HP.MONSTRUOS_GLB`: ver `herramientas/conversion/armar_monstruos.py`, que arma `monstruos-datos.js` como data URLs.
-   - Ajustar `FAMILIAS` en `combate.js`: nombres de las animaciones (`animAt`, tabla `ROLES`) y altura (`alto`).
-   - Propuesta de qué monstruo va en cada familia:
-
-     | Monstruo de Mixamo | Familia |
-     |---|---|
-     | Zombiegirl | zombi |
-     | Skeletonzombie | ninja/espadachín |
-     | Mutant | diablillo rápido |
-     | Vampire | sombra |
-     | Parasite | salto |
-     | Warrok | bruto que aguanta (el «orco») |
-     | Maw | jefe |
-     | Nightshade | fantasma/embiste |
-     | Pumpkinhulk | hongo con esporas |
-
-   - Los slimes y el murciélago también se pueden reemplazar si Jesús quiere todo realista.
-4. **Probar jugando**: ganar y perder contra cada familia y cada esencia, mirar fotos, y correr las pruebas de siempre: historia, celular, carrera, tráfico, misiones, pelea y tigre.
-5. Seguir con las **Fases 4 a 9** de `PLAN-JUEGO.md`.
+1. Seguir con la **Fase 4 (motos y autos)** de `PLAN-JUEGO.md`.
+2. **Ojo con el peso:** el juego armado pesa unos 31,4 MB y el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos hay que achicar algo o separarlo en otro archivo.
+3. **Fluidez en calidad alta:** en la computadora de Jesús el valle anda a unas 51-55 imágenes por segundo sin monstruos y a unas 48 con 7 juntos (en media, más de 57). Para la fase 9.
 
 ## Herramientas de prueba (`herramientas/`)
 
@@ -93,7 +59,7 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 - **`connino.sh`**: arma `mundo-abierto/__con-nino.html` (el mundo con los modelos del chico adentro, como en el juego completo).
 - **`bundle-completo.py`**: arma `capturas/huellas-perdidas.html`, el juego entero en un solo archivo, que es lo que se sube al artifact.
 - **`pruebas/`**: los guiones de cada prueba (pelea, defensa, tigre, misiones, historia, carrera, tráfico, rendimiento).
-- **Rutas:** las herramientas tienen rutas de la nube (`/tmp/claude-0/...`). En Windows hay que cambiarlas por rutas de la carpeta del proyecto.
+- **En Windows:** correr `npm install` una vez en `herramientas/` y usar `py` en lugar de `python3`. Las pruebas usan el Edge de la computadora; con `GPU=1` usan la placa de video.
 
 ## Cómo trabaja Jesús
 

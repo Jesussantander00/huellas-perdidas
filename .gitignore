@@ -17,3 +17,8 @@ texturas-polyhaven/hdri/*_1k.hdr
 # Archivos del sistema
 Thumbs.db
 desktop.ini
+
+# Pruebas: programas que se bajan con npm install, fotos y el juego armado
+herramientas/node_modules/
+capturas/
+mundo-abierto/__con-nino.html

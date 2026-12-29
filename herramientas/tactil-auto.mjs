@@ -1,9 +1,9 @@
 import { chromium } from 'playwright';
 import http from 'http'; import fs from 'fs'; import path from 'path';
-const raiz = process.cwd(), T128 = '/tmp/claude-0/-home-user/d0efd3be-3111-5a30-9df1-71df39657076/scratchpad/t128/package';
+const raiz = process.cwd(), T128 = path.join(raiz, 'herramientas/node_modules/three');
 const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary' };
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); const f = path.join(raiz, u); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
-const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const nav = await chromium.launch({ channel: process.env.NAVEGADOR || 'msedge', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await nav.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
 const pag = await ctx.newPage(); const errores = []; pag.on('pageerror', (e) => errores.push(String(e)));
 await pag.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', (r) => r.fulfill({ path: T128 + '/build/three.min.js', contentType: 'text/javascript' }));

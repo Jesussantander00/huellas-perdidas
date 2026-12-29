@@ -19,7 +19,7 @@
     R.pelea = { segundos: t, oleadaGanada: !K.oleada, golpesDeBrasa: golpesBrasa, expGanada: Tg.exp - exp0 };
     // 3) rugido: 3 slimes alrededor de Brasa
     for (const e of [...K.enemigos]) { e.quitado = true; W.escena.remove(e.g); W.escena.remove(e.barra.s); } K.enemigos.length = 0;
-    const ss = [0, 2, 4].map((a) => K.crearEnemigo('verde', B.x + Math.cos(a) * 3, B.z + Math.sin(a) * 3)); av(1);
+    const ss = [0, 2, 4].map((a) => K.crearEnemigo('parasito', B.x + Math.cos(a) * 3, B.z + Math.sin(a) * 3)); av(1);
     B.tRugido = 0; const n = Tg.rugir(); av(0.1);
     R.rugido = { aturdidos: n, estados: ss.map((e) => e.estado) };
     av(1.5); R.rugidoEnfriando = Tg.rugir() === false;

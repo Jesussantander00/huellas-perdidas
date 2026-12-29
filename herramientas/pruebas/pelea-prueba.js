@@ -45,12 +45,12 @@
     R.perder = { murio, segundosHastaDesmayo: tMuerte, reaparecio: !K.J.muerto, vida: K.J.vida, cercaDeFogata: +Math.hypot(J.pos.x - f.x, J.pos.z - f.z).toFixed(1), oleadaCancelada: !K.oleada };
     // ---- C) honda: un slime quieto a 10 m ----
     J.teletransportar(K.CLARO.x, K.CLARO.z - 8, 0); av(0.4);
-    const s = K.crearEnemigo('verde', K.CLARO.x, K.CLARO.z + 2); s.T = Object.assign({}, s.T, { detecta: 0.1 }); av(1);
+    const s = K.crearEnemigo('parasito', K.CLARO.x, K.CLARO.z + 2); s.T = Object.assign({}, s.T, { detecta: 0.1 }); av(1);
     const vida0 = s.vida; K.fijar();
     for (let i = 0; i < 3; i++) { K.honda(); av(0.9); }
     R.honda = { vidaAntes: vida0, vidaDespues: s.quitado ? 0 : +s.vida.toFixed(2), fijado: !!K.J.fijado || s.quitado };
     // ---- D) golpe fuerte y combo de 3 ----
-    const s2 = K.crearEnemigo('verde', J.pos.x, J.pos.z + 1.8); s2.T = Object.assign({}, s2.T, { detecta: 0.1, vida: 10 }); s2.vida = 10; av(0.8);
+    const s2 = K.crearEnemigo('parasito', J.pos.x, J.pos.z + 1.8); s2.T = Object.assign({}, s2.T, { detecta: 0.1, vida: 10 }); s2.vida = 10; av(0.8);
     K.J.fijado = s2; K.golpe(); av(0.3); K.golpe(); av(0.3); K.golpe(); av(0.7);
     const trasCombo = s2.vida; K.fuerte(); av(0.9);
     R.combo = { danoCombo: +(10 - trasCombo).toFixed(2), danoFuerte: +(trasCombo - s2.vida).toFixed(2), aguante: Math.round(K.J.aguante) };

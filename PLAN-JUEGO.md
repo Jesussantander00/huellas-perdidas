@@ -37,7 +37,7 @@ Al terminar la historia el juego **no se acaba**. Cada semana del juego (unos 40
 2. **La grieta tiene un rango** (1, 2, 3… sin límite). Cada grieta que cerrás sube el rango de la siguiente.
 3. **Adentro hay una zona armada con piezas**: tramos de obstáculos y trampas que se combinan distinto cada vez (puentes, pinchos, troncos, plataformas, lava), así nunca es igual.
 4. **Enemigos que cambian**. Cada monstruo tiene una **familia** y una **esencia**:
-   - **Familias (9):** slime, duende, esqueleto, zombi, lobo, murciélago, fantasma, orco y hongo.
+   - **Familias (9):** parásito, zombi, calabaza podrida, esqueleto, mutante, bruja de la noche, vampiro, warrok y maw.
    - **Esencias (5):** normal, fuego (deja el piso quemando), hielo (te pone lento), veneno (te saca vida de a poco) y sombra (se vuelve invisible un rato).
    - 9 familias × 5 esencias = **45 enemigos distintos**. Las esencias nuevas aparecen a medida que sube el rango.
 5. **Un jefe armado al azar**: un jefe base (orco, yeti, rey hongo, dragón…) con una esencia y **2 rasgos** de una lista (furioso, con escudo, que invoca ayudantes, que se divide, gigante, rápido, que se cura…). Tiene nombre propio, por ejemplo: **«Yeti de Fuego, el Furioso»**.
@@ -67,7 +67,7 @@ Cada fase se prueba jugando (con pruebas automáticas que ganan y pierden) y se 
 |---|---|---|
 | **1 · Pelear** ✅ | Vida y aguante, combo de golpes, golpe fuerte, esquive, bloqueo, fijar al enemigo, honda; perder y reaparecer en la fogata | Se gana y se pierde una pelea contra slimes, en compu y en celular |
 | **2 · Brasa, el tigre** ✅ | Modelo del tigre (base libre, un gato grande con rayas), que crece en 3 tamaños; te sigue, ataca a quien marcás, ruge, rastrea; al final se monta. Reemplaza al perro | Brasa gana sola una pelea chica y se lo puede montar |
-| **3 · Monstruos** | Las 9 familias con su forma de atacar (aviso antes del golpe) y las 5 esencias; monstruos de noche en el valle; gemas | Una prueba automática pelea contra las 45 combinaciones |
+| **3 · Monstruos** ✅ | Las 9 familias con su forma de atacar (aviso antes del golpe) y las 5 esencias; monstruos de noche en el valle; gemas | Una prueba automática pelea contra las 45 combinaciones |
 | **4 · Motos y autos** | La moto (se inclina en las curvas, hace caballito y salta) con la física de los autos; subirse a cualquier auto estacionado; Los Cuervos en moto; carreras y persecuciones | Se gana una carrera y una persecución |
 | **5 · Zonas por piezas** | Bloques de obstáculos y trampas que se arman en tramos (sirven para los niveles y para el bucle), fogatas para guardar, portales que te llevan a esas zonas dentro del mundo | Se arma una zona distinta con cada semilla y siempre se puede terminar |
 | **6 · Historia: prólogo y acto 1** | Niveles 0 a 3, con escenas, el Orco Bruto y la moto del abuelo | Se juega del 0 al 3 de punta a punta |
@@ -81,7 +81,7 @@ Cada fase se prueba jugando (con pruebas automáticas que ganan y pierden) y se 
 
 Todo de dominio público (CC0), con créditos en el documento del juego:
 
-- **Monstruos animados de Quaternius:** slimes, duende, esqueletos, zombis, lobos, murciélago, fantasma, orco, yeti, rey hongo y dragón.
+- **Monstruos de Mixamo (Adobe):** los 9 de la fase 3, gratuitos para usar dentro del juego (no son CC0: no se reparten sueltos). Los de Quaternius se descartaron por ser de dibujo animado.
 - **Gato animado:** base para Brasa, con rayas de tigre pintadas.
 - **Armas:** espada, hacha y espada grande.
 - **Motos y karts:** de Kenney o Quaternius.

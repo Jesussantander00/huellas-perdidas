@@ -5,8 +5,8 @@
   const esperarAviso = (e, margen) => { let n = 0; while (n++ < 400) { av(0.02); if (e.estado === 'aviso' && e.t >= e.T.aviso - margen) return true; } return false; };
   try {
     av(1.5);
-    J.teletransportar(K.CLARO.x, K.CLARO.z - 4, 0); av(0.4);
-    const e = K.crearEnemigo('verde', K.CLARO.x, K.CLARO.z - 2.2); e.vida = 50; e.T = Object.assign({}, e.T, { vida: 50 }); av(0.8);
+    J.teletransportar(K.CLARO.x, K.CLARO.z + 8, 0); av(0.4); K.danar = () => {}; // lejos de la fogata y sin la ayuda de Brasa
+    const e = K.crearEnemigo('parasito', K.CLARO.x, K.CLARO.z + 9.8); e.vida = 50; e.T = Object.assign({}, e.T, { vida: 50 }); av(0.8);
     // 1) bloqueo justo → contraataque
     R.avisoVisto = esperarAviso(e, 0.15);
     const vida0 = K.J.vida; K.bloquear(true); av(0.5); K.bloquear(false);

@@ -370,15 +370,39 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
 - **Si perdés**: «Te desmayaste…» y reaparecés en la última fogata donde descansaste (o en la más cercana), con la vida llena.
 - **Fogatas** (descansar = curarse y guardar dónde reaparecés): en el claro de práctica, en tu casa y en San Huellas.
 - **Claro de práctica** (−25, 114):
-  - En el cartel llamás oleadas de slimes, cada vez más grandes (oleada N: 2+N slimes, con slimes rosas desde la 2).
+  - En el cartel llamás oleadas de monstruos, cada vez más grandes (oleada N: 2+N monstruos, hasta 7 en la computadora y 5 en el celular). Desde la 2 se suman familias nuevas, desde la 4 aparecen esencias y cada 5 oleadas viene el jefe, Maw.
+  - Durante una oleada la fogata no te protege. Atacan de a 3; los demás te rodean y esperan su turno.
   - Si te alejás, la oleada se termina.
-- **Monstruos (slimes)**:
-  - Te ven, se acercan y **avisan antes de atacar**: se aplastan y brillan rojo.
-  - Después saltan a morder y quedan quietos un momento; ahí es cuando conviene pegarles.
-  - Al golpearlos hay destello, estrellitas, una pausa cortita y sacudón de cámara.
-  - Al morir hacen «puf» de humo y sueltan **gemas** 💎.
+- **Monstruos**: ver «Monstruos» acá abajo.
 - **Animación**: el chico no tiene animaciones de pelea, así que los golpes, el bloqueo y la voltereta mueven sus huesos con código, encima de la animación de caminar. Lleva un palo en la mano.
-- **Créditos**: slimes animados de **Quaternius** (CC0), del paquete @netforge/asset-library-files, descomprimidos para el juego (`monstruos-datos.js`).
+
+### Monstruos (plan del juego, fase 3)
+
+Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monstruos-datos.js` (los modelos).
+
+- **9 familias**, con personajes realistas:
+
+  | Monstruo | Cómo ataca | Vida | Daño (medios corazones) |
+  |---|---|---|---|
+  | Parásito | se te tira encima | 3 | 1 |
+  | Zombi | lento, pega de cerca; de noche andan de a 2 | 6 | 1 |
+  | Calabaza podrida | pega de cerca; al morir deja esporas venenosas | 6 | 1 |
+  | Esqueleto | rápido y pega fuerte | 7 | 2 |
+  | Mutante | te rodea, salta de lejos y escapa; de noche andan de a 2 | 6 | 1 |
+  | Bruja de la noche | te embiste | 6 | 1 |
+  | Vampiro | se hace humo y aparece detrás tuyo | 8 | 2 |
+  | Warrok | grandote: ruge al verte y los golpes comunes no lo frenan | 14 | 3 |
+  | Maw, el devorador | jefe: como Warrok, más grande y con barra dorada | 20 | 3 |
+
+- **5 esencias**: normal, fuego (deja el piso quemando), hielo (te pone lento), veneno (te saca vida de a poco) y sombra (se vuelve casi invisible a ratos). En total, 45 combinaciones.
+- **Avisan antes de atacar**: toman impulso y brillan rojo; después quedan quietos un momento, que es cuando conviene pegarles.
+- **No se los puede trabar a golpes**: después de dos golpes seguidos aguantan y contestan. El golpe fuerte y el contraataque los frenan siempre.
+- Al golpearlos hay destello, estrellitas, una pausa cortita y sacudón de cámara. Al morir caen, hacen humo y sueltan **gemas** 💎.
+- **De noche** salen por el valle, más variados cuantos más derrotaste. Las fogatas son lugares seguros.
+- **Fluidez**: solo los 3 más cercanos tienen sombra y los lejanos se animan cuadro por medio.
+- **Créditos**: los 9 monstruos y sus animaciones son de **Mixamo** (Adobe), gratuitos para usar dentro de un juego; no se pueden repartir sueltos. Brasa usa el lobo de **Quaternius** (CC0).
+- **Cómo se convierten**: `mixamo/convertir_blender.py` les pasa las 8 animaciones y los achica; `herramientas/conversion/monstruos.sh` hace todo junto y `armar_monstruos.mjs` los mete en el juego.
+- **Pruebas**: `herramientas/pruebas/monstruos-pelea.js` (gana y pierde contra las 45 combinaciones), `monstruos-galeria.js` y `monstruos-fotos.js` (fotos), y `monstruos-fluidez.json`.
 
 ### Rendimiento y prueba de fluidez (plan de realismo, fase 8)
 

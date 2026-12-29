@@ -11,6 +11,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
     "three": "^0.128.0"
   }
 }
