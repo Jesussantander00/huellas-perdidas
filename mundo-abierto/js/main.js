@@ -109,6 +109,7 @@
   const diaNoche = HP.diaNoche = HP.crearDiaNoche(entorno, escena);
   const clima = HP.clima = HP.crearClima(escena, entorno, renderizador, Q);
   const sonido = HP.sonido = HP.crearSonido();
+  const audioMundo = HP.crearAudioMundo(jugador, pueblo, vehiculos, trafico);
   // la radio del auto: tecla R o el botón 📻; la vista: tecla C o el botón 🎥 (solo manejando)
   const radio = HP.radio = HP.crearRadio();
   const bVista = document.getElementById('b-vista'), bRadio = document.getElementById('b-radio');
@@ -122,7 +123,11 @@
   const BOSQUE = HP.mundo.SECTORES[1];
   function superficie() {
     const p = jugador.pos;
-    if (p.y - HP.mundo.alturaEn(p.x, p.z) > 0.15) return 'madera'; // piso de la casa o del mirador
+    const W = HP.mundo, mojado = HP.climaU.uMojado.value;
+    if (pueblo.interiorEn(p.x, p.z, p.y + 1)) return 'madera'; // piso de los locales
+    if (W.enManzana(p.x, p.z) || W.enCalle(p.x, p.z) || W.pesoPueblo(p.x, p.z) > 0.97) return mojado > 0.4 ? 'charco' : 'cemento'; // veredas, calles y plaza
+    if (p.y - W.alturaEn(p.x, p.z) > 0.15) return 'madera'; // piso de la casa o del mirador
+    if (W.mascaraDesierto(p.x, p.z) > 0.6) return 'arena';
     const m = HP.mundo.leerMapa(p.x, p.z);
     if (m[0] > 0.35 && HP.climaU.uMojado.value > 0.4) return 'charco';
     return m[0] > 0.35 || m[1] > 0.3 ? 'tierra' : 'pasto';
@@ -144,6 +149,7 @@
     }
     const enBosque = Math.hypot(jugador.pos.x - BOSQUE.x, jugador.pos.z - BOSQUE.z) < BOSQUE.r;
     sonido.ambiente(dt, clima, enBosque, jugador.pos.y);
+    audioMundo.actualizar(dt);
   }
 
   // ---- HUD: nombre del sector al entrar ----
@@ -249,5 +255,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

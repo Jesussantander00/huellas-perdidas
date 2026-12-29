@@ -56,7 +56,8 @@ Hecho (`luz.js`): cielos HDR reales según la hora para la luz y los reflejos, p
 - Luces de noche que importan: faroles, vidrieras iluminadas y luces de casas que se prenden al atardecer.
 - **Listo cuando:** la foto del pueblo de noche con lluvia, en calidad alta, se ve creíble al lado de la versión de ahora, y el celular sigue jugable en calidad baja.
 
-### Fase 6 · Sonido de mundo real
+### Fase 6 · Sonido de mundo real — ✅ primera versión hecha
+Hecho (`audio-mundo.js`): pasos, golpes y puertas grabados (Kenney, CC0), ambiente por zona que se mezcla al caminar, autos del tráfico que se oyen, y eco en locales, pueblo y cañón. Motores, murmullo, grillos y viento siguen hechos con código: no hay grabaciones libres de esos sonidos en los sitios a los que se puede entrar desde acá.
 - Grabaciones libres de derechos en lugar de solo sonidos sintéticos: pasos según el suelo, puertas, motores, gente hablando a lo lejos, perros y pájaros reales.
 - Ambiente por zona: el pueblo con tráfico y murmullo, el campo con viento e insectos, el desierto con silencio y viento fuerte.
 - Eco bajo los puentes y en los interiores.
@@ -93,4 +94,6 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 - **Peatones:** todavía hay solo dos modelos (el granjero y Michelle).
 - **Calle mojada de noche:** los reflejos de los faroles y los faros se notan poco con la cámara alta; hacerlos más marcados.
 - **Sombras:** siguen como antes; en la fase 5 no se tocaron (se pueden hacer más suaves y largas al atardecer).
+- **Escuchar el sonido de verdad:** desde acá solo se puede medir qué capas suenan, no oírlas; ajustar volúmenes después de que lo escuches con auriculares.
+- **Murmullo de gente:** está hecho con ruido filtrado; puede sonar más a viento que a voces.
 - **Fluidez real:** medir en tu computadora y en tu celular (desde acá no hay tarjeta gráfica).

@@ -319,6 +319,43 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Suena por un filtro de parlante de auto. Al cambiar de emisora, el **locutor** la anuncia con la voz del navegador (si hay una en español) y cada tanto dice la hora.
 - **Persecución**: el auto negro de la historia agarra y frena un poco más, para que no cambie.
 
+### Sonido de mundo real (plan de realismo, fase 6)
+
+- **Pasos grabados según el suelo**:
+
+  | Suelo | Dónde |
+  |---|---|
+  | Cemento | veredas, calles y plaza |
+  | Madera | adentro de los locales, en la casa y en el mirador |
+  | Pasto | campo |
+  | Tierra | caminos |
+  | Arena | desierto |
+  | Charco | con lluvia, en el pueblo y en la tierra |
+
+- **Golpes y puertas grabados**:
+  - Los choques del auto suenan a metal: fuerte o leve, según el golpe.
+  - La puerta del auto hace un clic metálico.
+  - Las puertas de los locales se abren y se cierran.
+- **Ambiente por zona**, que se mezcla mientras caminás:
+
+  | Zona | Ambiente |
+  |---|---|
+  | Campo y bosque | pájaros de día (más en el bosque) y grillos de noche |
+  | Pueblo | rumor de tránsito, murmullo de gente de día y, cada tanto, un perro o una puerta a lo lejos |
+  | Desierto | viento fuerte que sube y baja |
+
+  Con lluvia se callan los pájaros y los grillos.
+- **Autos del tráfico**: los tres más cercanos se oyen, con el motor y las gomas según la velocidad, del lado de donde vienen.
+- **Eco**:
+  - **Adentro de un local**: eco de habitación chica; lo de afuera se escucha apagado.
+  - **Entre las casas del pueblo**: un rebote corto.
+  - **En el cañón**: un eco largo con tres rebotes.
+- **Rendimiento**: 0,018 ms por cuadro. El sonido arranca con la primera tecla o el primer toque, como pide el navegador.
+- **Créditos**:
+  - Pasos, golpes y puertas: Kenney, «Impact Sounds» y «RPG Audio» (CC0).
+  - Pájaros: «Forest Ambience» de TinyWorlds (CC0).
+  - Lo demás está hecho con código.
+
 ### Luz y materiales realistas (plan de realismo, fase 5)
 
 - **Cielo real según la hora**:
@@ -567,6 +604,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Sonido de mundo real | Fase 6: pasos grabados según el suelo, golpes y puertas reales, ambiente por zona (pájaros, grillos, pueblo, viento), autos del tráfico que se oyen y eco en locales, pueblo y cañón |
 | Luz y materiales | Fase 5: cielos HDR reales según la hora, pintura con laca, relieve real, calle mojada con charcos y reflejos de luces, niebla de madrugada |
 | Autos con peso | Fase 4: agarre por suelo, derrape con marcas y polvo, frenada real, suspensión, cinco marchas, abolladuras, vista desde adentro y radio con dos emisoras |
 | Personajes que se mueven bien | Fase 3: el chico camina, trota y corre con mezcla por velocidad, se inclina, apoya los pies en las lomas y mira alrededor; acariciar al perro; Michelle entre los peatones |
