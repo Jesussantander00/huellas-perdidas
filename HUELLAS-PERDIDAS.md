@@ -219,6 +219,33 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 - **Misión «Las gallinas de Don Ramón»:** se le escaparon seis gallinas por la granja (🐔 en el mapa). Te acercás a cada una y vuelve corriendo al gallinero: en línea recta si se puede y, si hay cercas en el medio, por el camino de tierra. Cuando están todas, Don Ramón te da una docena de huevos 🥚.
 - **Misión «Carrera del cañón»:** una bandera a cuadros 🏁 en la bajada al desierto, junto al buggy, después de la historia. Con E (o llegando con un vehículo) aparecen 14 aros por la carretera, del desierto al final del cañón. El reloj arranca en el primer aro. Medalla 🥇 si bajás de 0:40 (el récord del sobrino de Don Ramón), 🥈 hasta 0:50 y si no 🥉. Se guarda tu mejor tiempo. Si te bajás o te alejás mucho de los aros, se cancela.
 
+### El pueblo de San Huellas (plan de realismo, fase 1)
+
+En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina y la zona de búsqueda.
+
+- **Calles:** la avenida del Perro Fiel (este–oeste) y dos transversales, la calle Las Huellas y la del Molino. Son de asfalto, con línea amarilla cortada en el medio, sendas peatonales en los cruces, cordón y veredas de baldosas 15 cm más arriba. Hay seis manzanas.
+- **Tres rutas de asfalto** salen del pueblo hacia el bosque, la zona de búsqueda y la pradera. Siguen el terreno, tienen banquina de tierra y un cartel de «Bienvenidos a San Huellas».
+- **Plaza:** baldosas, árboles, ocho bancos alrededor de una fuente con un perro de piedra («Al perro que siempre vuelve a casa») y faroles en las esquinas.
+- **Edificios:**
+  - **Almacén Don Pepe** y **Veterinaria Patitas**, con interior: entrás por la puerta, sin pantalla de carga. Adentro hay mostrador, estanterías llenas de productos, una heladera, una camilla y cuchas.
+  - **Panadería La Espiga**, **Municipalidad de San Huellas** (con columnas y escalinata), **Comisaría** (solo decorativa), **Servicentro El Valle** (techo sobre los surtidores y cartel de precios) y **Taller Mecánico Ruedas**, con su persiana.
+  - Casas de colores con techo de tejas, ventanas con cortinas y puertas de madera.
+- **Vecinos con los que se puede hablar:**
+  - **Don Pepe**, el almacenero, da una pista: el auto negro paró a comprar alimento para perro y se fue hacia el oeste.
+  - **El doctor Martín**, el veterinario, da consejos para buscar al perro.
+  - Los dos dicen cosas distintas según el momento de la historia.
+- **Calle:** faroles, semáforos que cambian solos (verde, amarillo y rojo, alternando la avenida y las transversales), postes de madera con cables, carteles con el nombre de cada calle, árboles en las veredas y tachos de basura.
+- **De noche:** se prenden los faroles, con su charco de luz en el piso y un halo alrededor del foco. Las ventanas brillan con luz cálida detrás de las cortinas y los carteles se iluminan.
+- **Cámara:** no atraviesa las paredes; si una casa tapa al chico, la cámara se acerca o sube. Adentro de un local se queda adentro.
+- **Mapa:** muestra el pueblo con sus calles, manzanas, plaza y edificios. Los que tienen interior van de otro color.
+- **Texturas:** las superficies se dibujaron con código (asfalto, baldosas, revoque, ladrillo, tejas, chapa, madera y ventanas). Cada una se repite según los metros de lo que cubre, así nada se ve estirado.
+- **Rendimiento:**
+  - Todo lo que comparte material se junta en una sola pieza: 47 piezas y unos 19 000 triángulos para todo el pueblo.
+  - Parado en la avenida se hacen 327 llamadas de dibujo, contra 771 que había antes ahí con el bosque.
+  - El pueblo tarda 0,04 ms por cuadro.
+  - Los carteles y los vecinos se dejan de dibujar lejos.
+- **Terreno:** está aplanado a 5 m con un borde largo, para que no quede arriba de un terraplén. Ahí no crecen árboles ni hay lomitas (`PUEBLO` en `mundo-abierto.js`).
+
 ### Portales: los niveles clásicos desde el mundo
 
 - **Diez portales** repartidos por el mundo: cinco en el valle, dos en la zona de búsqueda, uno en el paso y dos en el desierto. Cada portal es un arco de piedras con un remolino de luz adentro y lleva a uno de los 10 niveles clásicos **completos**: con sus abejas, avispas, jabalíes, cofres, tirolesas, enemigos y todas sus animaciones. Cada portal mira hacia el camino más cercano.
@@ -302,6 +329,7 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `jugador-3d.js` | Movimiento, física y animaciones del niño |
 | `vehiculos.js` | La camioneta y el buggy: modelos, manejo, subir y bajar |
 | `mundo-vivo.js` | Don Ramón, gallinas, jabalíes, pájaros, luciérnagas, misiones secundarias y desafíos |
+| `pueblo.js` | El pueblo de San Huellas: calles, veredas, edificios, interiores, plaza, faroles, semáforos y vecinos |
 | `agua.js` | Superficie de la laguna, anillos y chapoteo |
 | `posprocesado.js` | Brillo, corrección de color, viñeta y antialias |
 | `perro-3d.js` | El perro: perdido, feliz y compañero |
@@ -449,6 +477,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Pueblo de San Huellas | Fase 1 del plan de realismo: pueblo en el centro del valle, con calles de asfalto, plaza, almacén y veterinaria con interior, vecinos, faroles, semáforos y rutas |
 | Portales | Las piedras de desafío ahora son portales: entrás caminando, un remolino de luz te lleva al nivel clásico completo y al terminar salís por el mismo portal |
 | Con Game Architect | Pedido del día de Tomás, campamento con detalles, mapa sin nombres encimados, menos movimiento y puente de prueba |
 | Segunda prueba | Cámara en las subidas y objetos que se veían blancos al sol |

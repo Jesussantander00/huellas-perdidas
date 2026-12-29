@@ -45,6 +45,7 @@
     { id: 'rural',    nombre: 'Zona rural',        x: 88,   z: -155, r: 55, aviso: 'Una granja. Quizás alguien vio al perro.' },
     { id: 'colina',   nombre: 'La colina',         x: -45,  z: -200, r: 55, aviso: 'Desde arriba se ve todo el valle.' },
     { id: 'busqueda', nombre: 'Zona de búsqueda',  x: -140, z: -90,  r: 55, aviso: 'Las huellas siguen hacia el oeste.' },
+    { id: 'pueblo',   nombre: 'San Huellas',       x: -20,  z: -42,  r: 48, aviso: 'El pueblo del valle. Alguien tiene que haber visto algo.' },
   ];
   // el camino de tierra que une los sectores (curva suave por estos puntos)
   const PUNTOS_CAMINO = [
@@ -59,6 +60,39 @@
     { x: -44, z: -207, r: 9 },  // mirador en la cima
     { x: -145, z: -88, r: 16 }, // claro de la búsqueda
   ];
+  // ---------- el pueblo de San Huellas, en el centro del valle ----------
+  // Terreno plano a 5 m. Calles de asfalto (8 m) con manzanas a la altura de la vereda (+0,15 m).
+  // Rutas de asfalto salen hacia el bosque, la zona de búsqueda y la pradera.
+  const PUEBLO = {
+    x: -20, z: -45, rx: 62, rz: 50, y: 5, nombre: 'San Huellas',
+    // calles: rectángulos de asfalto [x0, z0, x1, z1] y por dónde corren (para las líneas pintadas)
+    calles: [
+      { r: [-78, -49, 38, -41], eje: 'x', nombre: 'Av. del Perro Fiel' },
+      { r: [-54, -84, -46, -4], eje: 'z', nombre: 'Calle Las Huellas' },
+      { r: [6, -84, 14, -4], eje: 'z', nombre: 'Calle del Molino' },
+    ],
+    // manzanas: entre las calles, a la altura de la vereda
+    manzanas: [
+      [-74, -41, -54, -8], [-46, -41, 6, -8], [14, -41, 34, -8],
+      [-74, -80, -54, -49], [-46, -80, 6, -49], [14, -80, 34, -49],
+    ],
+    plaza: [-32, -37, -8, -12],
+    // rutas que salen del pueblo (polilíneas), de asfalto, siguiendo el terreno
+    rutas: [
+      [[38, -45], [56, -40], [76, -30], [94, -20]],          // al bosque (se une al camino de tierra)
+      [[-78, -45], [-100, -52], [-122, -66], [-142, -82]],    // a la zona de búsqueda
+      [[10, -4], [14, 4], [19, 12]],                          // a la pradera
+    ],
+    anchoRuta: 7,
+  };
+  // cuánto pesa el pueblo en (x, z): 1 adentro (plano), 0 afuera, con un borde suave
+  function pesoPueblo(x, z) {
+    const ex = (x - PUEBLO.x) / PUEBLO.rx, ez = (z - PUEBLO.z) / PUEBLO.rz, e = Math.sqrt(ex * ex + ez * ez);
+    return 1 - suave(0.92, 1.75, e); // borde largo: el pueblo no queda arriba de un terraplén
+  }
+  function enManzana(x, z) { for (const m of PUEBLO.manzanas) if (x >= m[0] && x <= m[2] && z >= m[1] && z <= m[3]) return true; return false; }
+  function enCalle(x, z) { for (const c of PUEBLO.calles) if (x >= c.r[0] && x <= c.r[2] && z >= c.r[1] && z <= c.r[3]) return true; return false; }
+
   const CULTIVOS = [ // rectángulos de campo arado en la zona rural
     { x: 120, z: -150, w: 34, h: 40 }, { x: 70, z: -125, w: 30, h: 18 }, { x: 100, z: -190, w: 40, h: 16 },
   ];
@@ -170,6 +204,9 @@
   for (const c of CULTIVOS) { const [u, v] = aPx(c.x - c.w / 2, c.z - c.h / 2); cx.fillStyle = '#00ff00'; cx.fillRect(u, v, c.w * mPx, c.h * mPx); }
   cx.filter = 'blur(6px)';
   for (const p of PLANOS) { const [u, v] = aPx(p.x, p.z); cx.fillStyle = '#0000ff'; cx.beginPath(); cx.arc(u, v, p.r * mPx, 0, Math.PI * 2); cx.fill(); }
+  { const [u, v] = aPx(PUEBLO.x, PUEBLO.z); cx.fillStyle = '#0000ff'; cx.beginPath(); cx.ellipse(u, v, PUEBLO.rx * 1.05 * mPx, PUEBLO.rz * 1.05 * mPx, 0, 0, Math.PI * 2); cx.fill(); }
+  cx.filter = 'blur(2px)';
+  for (const ruta of PUEBLO.rutas) { cx.strokeStyle = 'rgba(255,0,0,0.9)'; cx.lineWidth = (PUEBLO.anchoRuta + 3) * mPx; cx.beginPath(); ruta.forEach(([x, z], i) => { const [u, v] = aPx(x, z); i ? cx.lineTo(u, v) : cx.moveTo(u, v); }); cx.stroke(); }
   // lagos: el fondo y una orilla de tierra de un par de metros (así no crecen árboles adentro)
   cx.filter = 'blur(4px)';
   // (la tierra llega apenas hasta el borde del agua: la orilla de afuera es pasto, juncos y piedras)
@@ -246,6 +283,9 @@
     if (md > 0) base += (alturaDesierto(x, z, q) - base) * md;
     // en el camino y en lo aplanado se quita el detalle; el camino además se hunde un poco
     let h = base + alturaDetalle(x, z) * (1 - Math.max(cam, plano)) * (1 - md * 0.6) - cam * 0.22;
+    // el pueblo: plano a su altura, con las manzanas (veredas y terrenos) 15 cm más arriba que la calle
+    const wp = pesoPueblo(x, z);
+    if (wp > 0) { h += (PUEBLO.y - h) * wp; if (wp >= 0.999 && enManzana(x, z)) h += 0.15; }
     // la carretera corta la montaña o rellena los pozos: plana hasta 7 m del centro y
     // después un talud que se ensancha cuanto más alto es el corte
     if (q) {
@@ -501,5 +541,5 @@
     return true;
   }
 
-  HP.mundo = { LAGOS, agua, nivelLago, colisiones, libre, dentro, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, DESIERTO, CARRETERA, INICIO_CANON, carretera, mascaraDesierto, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo, MAPA2, lienzo2, ESP };
+  HP.mundo = { PUEBLO, pesoPueblo, enManzana, enCalle, LAGOS, agua, nivelLago, colisiones, libre, dentro, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, DESIERTO, CARRETERA, INICIO_CANON, carretera, mascaraDesierto, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo, MAPA2, lienzo2, ESP };
 })();

@@ -50,7 +50,8 @@
         const dx = Math.sin(yaw) * Math.cos(p), dy = Math.sin(p), dz = Math.cos(yaw) * Math.cos(p);
         for (let i = 1; i <= 10; i++) {
           const t = dist * i / 10;
-          if (M.alturaEn(foco.x + dx * t, foco.z + dz * t) + 0.35 > foco.y + dy * t) return Math.max(1.2, t - dist / 10);
+          const px = foco.x + dx * t, py = foco.y + dy * t, pz = foco.z + dz * t;
+          if (M.alturaEn(px, pz) + 0.35 > py || (HP.pueblo && HP.pueblo.tapa(px, py, pz))) return Math.max(1.2, t - dist / 10);
         }
         return dist;
       };
@@ -66,6 +67,9 @@
       deseada.set(foco.x + dirX * distReal, foco.y + dirY * distReal, foco.z + dirZ * distReal);
       const piso = M.alturaEn(deseada.x, deseada.z) + 0.4;
       if (deseada.y < piso) deseada.y = piso;
+      // adentro de un local (almacén, veterinaria): la cámara no sale por las paredes ni el techo
+      const local = HP.pueblo && HP.pueblo.interiorEn(foco.x, foco.z, foco.y);
+      if (local) { deseada.x = Math.min(local.x1 - 0.3, Math.max(local.x0 + 0.3, deseada.x)); deseada.z = Math.min(local.z1 - 0.3, Math.max(local.z0 + 0.3, deseada.z)); deseada.y = Math.min(local.y1 - 0.25, deseada.y); }
       camara.position.copy(deseada);
       camara.lookAt(foco);
     }

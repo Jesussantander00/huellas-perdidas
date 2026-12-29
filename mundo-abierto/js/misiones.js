@@ -365,6 +365,16 @@
       const etiquetas = vista === VISTAS.valle ? M.SECTORES : (HP.REGIONES || []).filter((r) => desc0.includes(r.id));
       // lagos
       for (const L of M.LAGOS || []) { const [u, v] = aMapa(L.x, L.z, W), [u2] = aMapa(L.x + L.r * 0.92, L.z, W); x.fillStyle = 'rgba(70,140,190,.9)'; x.beginPath(); x.arc(u, v, Math.max(2, u2 - u), 0, 7); x.fill(); }
+      // el pueblo: rutas, calles (gris oscuro), manzanas (gris claro) y edificios
+      if (M.PUEBLO) {
+        const rect = (r, c) => { const [a, b] = aMapa(r[0], r[1], W), [c2, d] = aMapa(r[2], r[3], W); x.fillStyle = c; x.fillRect(a, b, c2 - a, d - b); };
+        x.strokeStyle = 'rgba(70,72,78,.95)'; x.lineCap = 'round'; x.lineWidth = Math.max(2, M.PUEBLO.anchoRuta / (2 * vista.mitad) * W);
+        for (const ruta of M.PUEBLO.rutas) { x.beginPath(); ruta.forEach(([wx, wz], i) => { const [u, v] = aMapa(wx, wz, W); i ? x.lineTo(u, v) : x.moveTo(u, v); }); x.stroke(); }
+        for (const m of M.PUEBLO.manzanas) rect(m, 'rgba(200,196,186,.9)');
+        for (const c of M.PUEBLO.calles) rect(c.r, 'rgba(70,72,78,.95)');
+        rect(M.PUEBLO.plaza, 'rgba(176,103,63,.85)');
+        if (HP.pueblo) for (const e of HP.pueblo.edificios) rect([e.x0, e.z0, e.x1, e.z1], e.interior ? 'rgba(150,70,40,.95)' : 'rgba(95,80,70,.95)');
+      }
             // regiones sin descubrir: una flecha en el borde, hacia donde quedan
       const R = HP.REGIONES || [], desc = HP.guardado.datos.regiones.descubiertas;
       for (const r of R.filter((q) => !desc.includes(q.id)).slice(0, 1)) { // solo la próxima por descubrir

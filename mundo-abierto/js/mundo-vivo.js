@@ -415,7 +415,7 @@
       // la pista sale de la zona donde quedó de verdad
       let zona = null, dz = Infinity;
       for (const sc of (M.SECTORES || [])) { const d = Math.hypot(sc.x - pedido.x, sc.z - pedido.z); if (d < dz) { dz = d; zona = sc.id; } }
-      const pista = { pradera: 'por la pradera', bosque: 'por el bosque', rural: 'por la granja', busqueda: 'por la zona de búsqueda, al oeste', colina: 'por la colina' }[zona] || 'por el valle';
+      const pista = { pradera: 'por la pradera', bosque: 'por el bosque', rural: 'por la granja', busqueda: 'por la zona de búsqueda, al oeste', colina: 'por la colina', pueblo: 'por el pueblo' }[zona] || 'por el valle';
       decir('Tomás, el vecino', '¡Qué cabeza la mía! Perdí ' + pedido.cosa.nombre + ' ' + pedido.cosa.icono + '. Creo que fue ' + pista + '. ¿Me ayudás a buscar? Te marqué el lugar en el mapa con una ⭐.', 7);
       return true;
     }

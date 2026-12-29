@@ -12,7 +12,8 @@ Objetivo: que el mundo abierto se sienta como un juego de mundo abierto moderno,
 
 ## Las fases, en el orden que recomiendo
 
-### Fase 1 · Un pueblo de verdad (la base de todo lo demás)
+### Fase 1 · Un pueblo de verdad (la base de todo lo demás) — ✅ primera versión hecha
+Hecho: San Huellas en el centro del valle (`pueblo.js`), con avenida y dos calles, seis manzanas, plaza con fuente, almacén y veterinaria con interior, panadería, municipalidad, comisaría, estación de servicio, taller, casas, faroles, semáforos, postes con cables, carteles, vecinos que hablan y tres rutas de asfalto. Falta medir en tu computadora y en tu celular.
 El mayor salto de realismo: hoy el mundo es campo, granja, montaña y desierto. Falta un lugar con calles.
 - **Pueblo de San Huellas** entre la granja y el paso: una calle principal, dos o tres transversales, veredas con cordón, plaza, almacén, estación de servicio, veterinaria, casas con patio y la comisaría del pueblo, solo decorativa.
 - Calles con asfalto, líneas pintadas, cordones, alcantarillas, postes de luz con cables, carteles y semáforos.
