@@ -70,7 +70,8 @@ Hecho (`cine.js`, `telefono.js`, `misiones-pueblo.js`): teléfono con mensajes, 
 - Misiones nuevas en el pueblo, todas alrededor de la historia: buscar carteles de «perro perdido», seguir al auto negro por las calles, la veterinaria que pide ayuda, carreras de reparto en bicicleta.
 - **Listo cuando:** la historia completa se puede jugar de punta a punta en una prueba automática, igual que ahora.
 
-### Fase 8 · Rendimiento y aparato real
+### Fase 8 · Rendimiento y aparato real — ✅ primera versión hecha (falta medir en tus aparatos)
+Hecho (`rendimiento.js`, `HP.fusionar`, recorte en `streaming-mundo.js`): en el celular se dibuja la mitad que antes (de 592–806 a unos 320–375 dibujos por cuadro). La prueba de fluidez está en ⚙️ Ajustes. Lo que falta es correrla en tu computadora y tu celular, porque desde acá no hay tarjeta de video.
 - Medir en tu computadora y en un celular de verdad (desde acá solo se puede simular).
 - Bajar el costo de lo que más pese: agrupar objetos iguales, versiones simples a distancia, cargar el mundo por partes a medida que te movés (ya está para el valle; se amplía al pueblo).
 - **Listo cuando:** computadora a 60 imágenes por segundo en calidad alta y celular a 30 en calidad baja, medidos en el aparato.
@@ -100,4 +101,5 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 - **Mandados:** el tiempo (55 s) está pensado sin haberlo corrido de verdad; ajustarlo cuando lo juegues.
 - **Bicicleta:** el plan decía carreras de reparto en bici; se hicieron a pie o en auto. Si querés bici, es un vehículo nuevo.
 - **El auto negro estacionado** frente al taller desaparece al recargar el juego.
+- **Distancia de dibujo:** si en el celular se nota que los autos o la gente aparecen de golpe a 70 m, se puede estirar (cuesta un poco de fluidez).
 - **Fluidez real:** medir en tu computadora y en tu celular (desde acá no hay tarjeta gráfica).

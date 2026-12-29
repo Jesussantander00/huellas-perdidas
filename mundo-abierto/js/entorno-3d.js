@@ -215,7 +215,8 @@
 
     const radios = { arbol: calidad.radioArboles, roca: calidad.radioArboles, arbusto: calidad.radioPasto * 1.5, pasto: calidad.radioPasto };
     const tams = { arbol: 64, roca: 96, arbusto: 48, pasto: 32 };
-    const sombras = { arbol: 45, roca: 30, arbusto: 15, pasto: 0 };
+    // sombras de la vegetación: en el celular (baja) solo los árboles muy cerca; cada sombra es un dibujo más
+    const sombras = calidad.nombre === 'baja' ? { arbol: 18, roca: 0, arbusto: 0, pasto: 0 } : calidad.nombre === 'media' ? { arbol: 30, roca: 15, arbusto: 0, pasto: 0 } : { arbol: 45, roca: 30, arbusto: 15, pasto: 0 };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
     const matriz = (p) => { e.set(0, p.giro, 0); q.setFromEuler(e); s.setScalar(p.esc); v.set(p.x, p.y - plantillas[p.tipo].base * p.esc - 0.05, p.z); return m4.compose(v, q, s); };
 

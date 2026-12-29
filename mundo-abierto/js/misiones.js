@@ -239,6 +239,7 @@
       g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       return g;
     })();
+    if (HP.fusionar) HP.fusionar(geoHueso);
     const huesos = HUESOS.map(([x, z], i) => {
       // si cayó sobre un obstáculo, se corre un poco
       const p = new THREE.Vector3(x, 0, z); M.colisiones.resolver(p, 0.6, null);

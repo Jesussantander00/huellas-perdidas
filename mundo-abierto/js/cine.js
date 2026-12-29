@@ -43,17 +43,18 @@
       if (document.pointerLockElement) document.exitPointerLock();
       if (HP.sonido && HP.sonido.cine) HP.sonido.cine();
     }
-    function terminar() {
+    // saltada: true si la persona la salteó (no terminó sola)
+    function terminar(saltada) {
       if (!actual) return;
       const fin = actual.alTerminar; actual = null;
       document.body.classList.remove('en-cine'); sub.classList.remove('visible');
       camara.up.set(0, 1, 0);
-      if (fin) fin();
+      if (fin) fin(!!saltada);
     }
     // saltear (sin que la misma tecla haga otra cosa en el juego)
     const quiereSaltar = (e) => actual && actual.t > 0.4 && (e.type !== 'keydown' || ['KeyE', 'Space', 'Enter', 'Escape'].includes(e.code));
-    addEventListener('keydown', (e) => { if (quiereSaltar(e)) { e.stopImmediatePropagation(); e.preventDefault(); terminar(); } }, true);
-    addEventListener('pointerdown', (e) => { if (quiereSaltar(e)) { e.stopImmediatePropagation(); terminar(); } }, true);
+    addEventListener('keydown', (e) => { if (quiereSaltar(e)) { e.stopImmediatePropagation(); e.preventDefault(); terminar(true); } }, true);
+    addEventListener('pointerdown', (e) => { if (quiereSaltar(e)) { e.stopImmediatePropagation(); terminar(true); } }, true);
 
     // cada cuadro, después de la cámara del juego: la escena la reemplaza
     function actualizar(dt) {

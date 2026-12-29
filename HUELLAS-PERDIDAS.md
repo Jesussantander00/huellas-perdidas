@@ -319,6 +319,35 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Suena por un filtro de parlante de auto. Al cambiar de emisora, el **locutor** la anuncia con la voz del navegador (si hay una en español) y cada tanto dice la hora.
 - **Persecución**: el auto negro de la historia agarra y frena un poco más, para que no cambie.
 
+### Rendimiento y prueba de fluidez (plan de realismo, fase 8)
+
+- **Qué pesaba**:
+  - El cálculo es liviano: menos de 0,8 ms por cuadro en el peor lugar.
+  - Lo pesado es lo que se dibuja: los «dibujos» (draw calls) que el juego le pide a la tarjeta de video en cada cuadro, y las sombras.
+- **Qué se hizo**:
+  - **Piezas juntas** (`HP.fusionar`): las piezas quietas que comparten material se dibujan como una sola. Se aplica a la granja y lo construido, a la camioneta y al buggy (ruedas y cuerpo, menos la carrocería que se abolla), a los huesos y a los autos del tráfico. Son 185 dibujos menos y la camioneta pasa de 57 piezas a 25.
+  - **Distancia de dibujo** (`rendimiento.js`): lo chico deja de dibujarse lejos (70 m en baja, 110 en media, 150 en alta) y lo mediano un poco más allá. Lo grande, como edificios y el terreno, siempre se ve.
+  - **Recorte por cámara de la vegetación**: los trozos de árboles, rocas y pasto que quedan detrás de la cámara no se dibujan.
+  - **Sombras**:
+    - En calidad baja, los árboles dan sombra hasta 18 m y las rocas y arbustos no dan sombra.
+    - En calidad media, los árboles dan sombra hasta 30 m, las rocas hasta 15 m y los arbustos no.
+    - En calidad baja, lo que mide menos de 35 cm no da sombra y la sombra se recalcula 15 veces por segundo.
+- **Medido** (dibujos por cuadro, con sombra):
+
+  | Lugar | Celular (baja) antes | Celular (baja) ahora | Computadora (alta) antes | Computadora (alta) ahora |
+  |---|---|---|---|---|
+  | Pueblo de noche con lluvia | 743 | 487 | 779 | 616 |
+  | Bosque | 592 | 397 | 770 | 601 |
+  | Valle | 806 | 441 | 966 | 714 |
+  | Desierto | 163 | 133 | 256 | 221 |
+
+  En el celular, con la sombra a 15 por segundo, el promedio queda en unos 320 a 375 dibujos por cuadro: es la mitad que antes.
+- **Prueba de fluidez** (⚙️ Ajustes → «▶ Medir fluidez (45 s)»):
+  - Recorre el pueblo, el bosque, la granja y el desierto con la cámara girando y mide las imágenes por segundo reales del aparato: el promedio, el peor 1 % y el porcentaje de tirones.
+  - Al final muestra el resultado con la tarjeta de video y un texto para copiar y mandar.
+  - La meta es 60 fps en computadora y 30 en celular.
+  - Se cancela tocando la pantalla o con E y deja al jugador donde estaba.
+
 ### Misiones con escenas, teléfono y GPS (plan de realismo, fase 7)
 
 - **Teléfono** (botón 📱 o tecla **T**; en el celular está arriba a la derecha). Tiene tres pantallas:
@@ -628,6 +657,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Rendimiento | Fase 8: piezas quietas juntas, distancia de dibujo, recorte por cámara de la vegetación, menos sombras en baja y media, prueba de fluidez en Ajustes |
 | Misiones con escenas | Fase 7: teléfono (mensajes, misiones y GPS), ruta por las calles con flechas en el piso, escenas de película, misiones de carteles, mandados y seguir al auto negro |
 | Sonido de mundo real | Fase 6: pasos grabados según el suelo, golpes y puertas reales, ambiente por zona (pájaros, grillos, pueblo, viento), autos del tráfico que se oyen y eco en locales, pueblo y cañón |
 | Luz y materiales | Fase 5: cielos HDR reales según la hora, pintura con laca, relieve real, calle mojada con charcos y reflejos de luces, niebla de madrugada |

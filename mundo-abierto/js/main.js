@@ -31,7 +31,9 @@
   const guardadoJ = HP.guardado.datos.jugador;
   if (guardadoJ && !params.get('x')) Object.assign(inicio, { x: guardadoJ.x, z: guardadoJ.z, rumbo: guardadoJ.rumbo || inicio.rumbo });
   terreno.actualizar(new THREE.Vector3(inicio.x, 0, inicio.z), 999); // las baldosas de alrededor, ya
+  const antesConstr = new Set(escena.children);
   HP.crearConstrucciones(escena, renderizador);
+  { let menos = 0; for (const o of [...escena.children]) if (!antesConstr.has(o) && o.isGroup) menos += HP.fusionar(o); HP.fusionadas = (HP.fusionadas || 0) + menos; }
   const jugador = HP.crearJugador(escena, inicio);
   // vegetación y rocas: se cargan aparte (el valle ya se puede recorrer mientras tanto)
   const streaming = HP.crearStreaming();
@@ -113,6 +115,19 @@
   const cine = HP.crearCine(camara);
   const telefono = HP.crearTelefono(escena, jugador, misiones);
   const misPueblo = HP.crearMisionesPueblo(escena, jugador, misiones, pueblo, vivo, telefono, trafico, cine);
+  const rendimiento = HP.crearRendimiento(escena, camara, renderizador, jugador, Q, cine);
+  // en calidad baja, lo chico (menos de 35 cm) no proyecta sombra: casi no se nota y cada sombra es un dibujo más
+  if (Q.nombre === 'baja') {
+    const esc = new THREE.Vector3(); let sinSombra = 0;
+    escena.updateMatrixWorld(true);
+    escena.traverse((o) => {
+      if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.isInstancedMesh || !o.geometry) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      o.getWorldScale(esc);
+      if (o.geometry.boundingSphere.radius * Math.max(esc.x, esc.y, esc.z) < 0.35) { o.castShadow = false; sinSombra++; }
+    });
+    HP.sinSombraChicas = sinSombra;
+  }
   // la radio del auto: tecla R o el botón 📻; la vista: tecla C o el botón 🎥 (solo manejando)
   const radio = HP.radio = HP.crearRadio();
   const bVista = document.getElementById('b-vista'), bRadio = document.getElementById('b-radio');
@@ -228,6 +243,8 @@
     agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
     cine.actualizar(dt);
+    camara.updateMatrixWorld(); streaming.recortar(camara);
+    rendimiento.actualizar(dt);
     telefono.actualizar(dt, ahora / 1000);
     misPueblo.actualizar(dt, ahora / 1000);
     entorno.seguir(jugador.pos, ahora / 1000);
@@ -262,5 +279,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

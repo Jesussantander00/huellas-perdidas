@@ -60,6 +60,7 @@
     const ruedas = [];
     for (const ez of T.ejes) for (const sx of [-1, 1]) { const r = new THREE.Group(); r.position.set(sx * (T.ancho / 2 - 0.12), 0.35, ez); r.add(new THREE.Mesh(G.rueda, C.goma), new THREE.Mesh(G.llanta, C.llanta)); r.children.forEach((o) => { o.castShadow = true; }); cuerpo.add(r); ruedas.push(r); }
     const sombra = new THREE.Mesh(G.sombra, C.sombra); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.04; sombra.renderOrder = 1; g.add(sombra);
+    if (HP.fusionar) HP.fusionar(cuerpo, { directos: true });
     return { g, cuerpo, ruedas, faro, piloto, tipo, T };
   }
 

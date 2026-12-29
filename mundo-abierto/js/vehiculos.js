@@ -123,6 +123,12 @@
     const texT = new THREE.CanvasTexture(lzT); texT.encoding = THREE.sRGBEncoding;
     const tablero = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 0.4), m.oscuro); tablero.position.set(0, buggy ? 1.16 : 1.24, buggy ? -0.62 : -0.5); tablero.scale.set(1, buggy ? 1 : 0.6, buggy ? 1 : 0.6); cuerpo.add(tablero);
     const reloj = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshBasicMaterial({ map: texT })); reloj.position.set(-0.4, tablero.position.y + (buggy ? 0.14 : 0.1), tablero.position.z + 0.06); reloj.rotation.set(-0.5, Math.PI, 0); cuerpo.add(reloj);
+    // menos dibujos: se juntan las piezas quietas que comparten material
+    if (HP.fusionar) {
+      let menos = 0; for (const rd of ruedas) menos += HP.fusionar(rd.gira);
+      menos += HP.fusionar(cuerpo, { directos: true, excluir: (o) => o.material === m.pintura || fuegos.includes(o) || o === reloj });
+      HP.fusionadas = (HP.fusionadas || 0) + menos;
+    }
     return { g, cuerpo, ruedas, fuegos, asientos, tablero: { lz: lzT, tex: texT, malla: reloj }, mats: m };
   }
   // los dos relojes del tablero (velocidad y vueltas del motor)
