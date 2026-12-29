@@ -8539,7 +8539,20 @@
       desafio = n;
       atravesarPortal(() => entrarAlNivel(n));
     }
+    // En celulares (o con poca memoria) tener el mundo abierto y el nivel clásico cargados a la vez
+    // puede dejar al teléfono sin memoria y recargar la página: mientras jugás el nivel, el mundo se
+    // descarga (ya se guardó al entrar al portal) y al volver se recarga saliendo del portal.
+    const liberarMundo = (typeof esDispositivoTactil !== 'undefined' && esDispositivoTactil) || (navigator.deviceMemory && navigator.deviceMemory <= 4) || /[?&]liberar=1/.test(location.search);
+    let srcMundo = '', mundoLiberado = false;
+    // sin vidas en un desafío: además de reintentar, se puede volver al mundo
+    const volverGO = document.createElement('button');
+    volverGO.type = 'button'; volverGO.textContent = '← Volver al mundo'; volverGO.style.display = 'none';
+    volverGO.style.cssText += ';margin-top:6px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:10px 22px;font:700 16px system-ui;cursor:pointer';
+    pantallaGameOver.appendChild(volverGO);
+    volverGO.addEventListener('click', () => { pantallaGameOver.style.display = 'none'; vidas = 3; juegoTerminado = false; terminarDesafio(false); });
     function entrarAlNivel(n) {
+      if (liberarMundo) { srcMundo = marco.src.split('#')[0]; marco.src = 'about:blank'; mundoLiberado = true; }
+      volverGO.style.display = '';
       marco.style.visibility = 'hidden'; marco.style.pointerEvents = 'none';
       inicio.style.display = 'none';
       const pn = document.getElementById('pantalla-niveles'); if (pn) pn.style.display = 'none';
@@ -8564,7 +8577,15 @@
       document.getElementById('mensaje-victoria').style.display = 'none';
       const mp = document.getElementById('menu-pausa'); if (mp && mp.style.display !== 'none' && typeof cerrarPausa === 'function') cerrarPausa();
       if (contextoAudio.state === 'running') { contextoAudio.suspend(); pausoAudio = true; }
+      volverGO.style.display = 'none'; pantallaGameOver.style.display = 'none'; juegoTerminado = false;
       marco.style.visibility = ''; marco.style.pointerEvents = '';
+      if (mundoLiberado) {
+        // el mundo se recarga y, al terminar de cargar, te pone saliendo del portal (lo lee de la dirección)
+        mundoLiberado = false;
+        marco.src = srcMundo + '#portal=' + n + '&ok=' + (ok ? 1 : 0);
+        marco.addEventListener('load', () => { try { marco.contentWindow.focus(); } catch (e) {} }, { once: true });
+        return;
+      }
       try { marco.contentWindow.postMessage({ tipo: 'huellas-desafio', evento: 'fin', nivel: n, ok, tiempo: tiempoNivel }, '*'); marco.contentWindow.focus(); } catch (err) {}
     }
     volver.addEventListener('click', () => terminarDesafio(false));
@@ -8590,6 +8611,7 @@
       const d = e.data;
       if (d && d.tipo === 'huellas-mundo' && d.evento === 'salir') cerrar();
       if (d && d.tipo === 'huellas-mundo' && d.evento === 'desafio') abrirDesafio(+d.nivel);
+      if (d && d.tipo === 'huellas-mundo' && d.evento === 'hola') { try { e.source.postMessage({ tipo: 'huellas-juego', evento: 'aca' }, '*'); } catch (err) {} }
     });
     window.__mundoAbierto = { abrir, cerrar, abrirDesafio, terminarDesafio, get desafio() { return desafio; }, llegarMeta() { personaje.position.copy(meta.position); } }; // llegarMeta: para las pruebas
   })();

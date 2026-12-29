@@ -226,7 +226,9 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 - Van en orden: el 1 está abierto desde el principio y cada uno abre el siguiente.
 - **Se entra caminando a través del remolino** (también con E o ✋ cerca). Suena un barrido, la pantalla se envuelve en un remolino de luz y aparecés en el nivel clásico. El mundo queda en pausa (también el sonido).
 - Al llegar a la meta: «¡Desafío superado!», otra vez el remolino y **salís por el mismo portal**, del lado por donde entraste, mirando hacia afuera, con la cámara de frente y el portal detrás. Ese portal no te vuelve a tragar hasta que te alejás unos pasos.
-- Con «← Volver al mundo» arriba, o con «Volver al inicio» del menú de pausa, salís sin terminarlo.
+- Con «← Volver al mundo» arriba, o con «Volver al inicio» del menú de pausa, salís sin terminarlo. Si te quedás sin vidas, además de «Reintentar nivel» aparece **«← Volver al mundo»**.
+- **En celulares** (o con poca memoria) el mundo se descarga mientras jugás el nivel (ya quedó guardado al entrar) y se recarga al volver, para que el teléfono no se quede sin memoria y recargue la página solo. Al recargarse te deja saliendo del portal, del mismo lado, sin repetir el cartel de la zona ni la ayuda. En computadora el mundo sigue cargado y la vuelta es instantánea.
+- El mundo pregunta por mensaje si está dentro del juego completo, así los portales andan aunque el juego corra en un marco protegido.
 - Los desafíos superados se guardan con la partida. Los portales funcionan dentro del juego completo («Jugar ▶»). Si el mundo se abre suelto, el portal avisa que hay que abrirlo desde el juego.
 - Con «menos movimiento» en la computadora o el celular, el remolino de la transición no gira (solo se funde).
 

@@ -556,7 +556,11 @@
       [14, 26], [-38, 72], [134, -28], [56, -150], [-28, -186],
       [-128, -66], [-170, -112], [325, -160], [620, -300], [905, -244],
     ].map(([x, z], i) => lugar(x, z, 1.4, i >= 7));
-    const enJuego = () => { try { return parent !== window && !!parent.__mundoAbierto; } catch (e) { return false; } };
+    // ¿estamos dentro del juego completo? Se pregunta con un mensaje (anda aunque el marco sea estricto)
+    let dentroDelJuego = false;
+    addEventListener('message', (ev) => { if (ev.data && ev.data.tipo === 'huellas-juego' && ev.data.evento === 'aca') dentroDelJuego = true; });
+    if (parent !== window) try { parent.postMessage({ tipo: 'huellas-mundo', evento: 'hola' }, '*'); } catch (e) {}
+    const enJuego = () => { if (dentroDelJuego) return true; try { return parent !== window && !!parent.__mundoAbierto; } catch (e) { return false; } };
     const hecho = (i) => D.clasicos.completados.includes(i);
     const abierto = (i) => i === 0 || hecho(i - 1) || hecho(i);
     function cartelDesafio(i) {
@@ -635,6 +639,7 @@
       if (!abierto(i)) { mensaje('Portal ' + (i + 1) + ' cerrado: primero superá el desafío ' + i + '.'); return; }
       if (!enJuego()) { mensaje('Los portales se abren desde el juego completo: abrí Huellas Perdidas y tocá «Jugar ▶».'); return; }
       const d = desafios[i]; ladoEntrada = Math.sign((jugador.pos.x - d.x) * d.nx + (jugador.pos.z - d.z) * d.nz) || 1;
+      D.ultimoLadoPortal = ladoEntrada;
       HP.sonido && HP.sonido.portal && HP.sonido.portal();
       jugandoDesafio = i;
       if (document.pointerLockElement) document.exitPointerLock();
@@ -645,8 +650,23 @@
     addEventListener('message', (ev) => {
       const d = ev.data;
       if (!d || d.tipo !== 'huellas-desafio' || d.evento !== 'fin') return;
+      volverDelPortal(d.nivel, d.ok);
+    });
+    // al volver de un nivel: por mensaje (el mundo siguió cargado) o por la dirección #portal=n&ok=1
+    // (en celulares el mundo se descarga mientras jugás el nivel y se recarga al volver)
+    let vueltaRevisada = false;
+    function revisarVueltaPorDireccion() {
+      if (vueltaRevisada) return; vueltaRevisada = true;
+      const m = /portal=(\d+)&ok=(\d)/.exec(location.hash || '');
+      if (!m) return;
+      ladoEntrada = D.ultimoLadoPortal || 1;
+      volverDelPortal(+m[1], m[2] === '1');
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    }
+    function volverDelPortal(i, ok) {
       HP.pausado = false; HP.sonido && HP.sonido.pausar && HP.sonido.pausar(false);
-      const i = d.nivel; jugandoDesafio = -1;
+      const d = { nivel: i, ok };
+      jugandoDesafio = -1;
       // salís por el mismo portal, del lado por donde entraste, mirando hacia afuera
       const pd = desafios[i];
       if (pd && jugador.teletransportar) {
@@ -662,7 +682,8 @@
         mensaje('🏆 ¡Desafío ' + (i + 1) + ' superado! ' + (n === 10 ? 'Completaste los 10 desafíos.' : nuevo && i < 9 ? 'Se abrió el desafío ' + (i + 2) + '.' : n + ' de 10.'));
         HP.sonido && HP.sonido.objeto && HP.sonido.objeto();
       } else mensaje('Desafío ' + (i + 1) + ' sin terminar. Podés volver cuando quieras.');
-    });
+      HP.guardado.guardar();
+    }
     desafios.forEach((d) => HP.puntos.push({
       extra: true, x: d.x, z: d.z, r: 2.6,
       aviso: () => 'Portal ' + (d.i + 1) + (hecho(d.i) ? ' · superado ✔ (entrar otra vez)' : abierto(d.i) ? ' · entrar al nivel clásico' : ' · 🔒 primero el ' + d.i),
@@ -719,6 +740,7 @@
     }
 
     function actualizar(dt, t) {
+      if (!vueltaRevisada) revisarVueltaPorDireccion();
       const dn = HP.diaNoche, dia = dn ? dn.dia : 1, noche = dn ? dn.esNoche : false;
       if (cerca(CASA_GALLINAS.x, CASA_GALLINAS.z, 160)) for (const ga of gallinas) actualizarGallina(ga, dt, t, noche);
       for (const j of jabalies) if (cerca(j.x, j.z, 140)) { j.g.visible = true; actualizarJabali(j, dt, t); } else j.g.visible = false;

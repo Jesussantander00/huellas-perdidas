@@ -145,7 +145,8 @@
       const d = Math.hypot(jugador.pos.x - s.x, jugador.pos.z - s.z);
       if (d < s.r && d < dMejor) { mejor = s; dMejor = d; }
     }
-    if (mejor && mejor !== sectorActual) mostrarCartel(mejor);
+    // volviendo de un portal (el mundo se recargó): no repetir el cartel de la zona donde ya estabas
+    if (mejor && mejor !== sectorActual && !(sectorActual === null && VUELTA_PORTAL)) mostrarCartel(mejor);
     if (mejor) sectorActual = mejor;
   }
   const RUMBOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
@@ -158,6 +159,8 @@
   });
   // la ayuda se va sola cuando el jugador empieza a moverse
   const ayuda = document.getElementById('ayuda');
+  const VUELTA_PORTAL = /portal=\d/.test(location.hash);
+  if (VUELTA_PORTAL) ayuda.classList.add('oculta'); // ya sabés los controles: venís de un nivel
   ayuda.textContent = HP.esTactil
     ? 'Palanca: moverte · Arrastrá a la derecha: mirar · ⤒ saltar · » correr · ✋ usar'
     : 'WASD: moverte · Shift: correr · Espacio: saltar · E: usar · M: mapa · I: mochila · Clic: mirar con el mouse';
