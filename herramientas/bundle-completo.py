@@ -1,0 +1,41 @@
+# Junta todo el juego (menú, niveles clásicos y mundo abierto) en un solo archivo.
+import re, base64, json, os
+ESB = '/tmp/claude-0/-home-user/d0efd3be-3111-5a30-9df1-71df39657076/scratchpad/esb/node_modules/.bin/esbuild'
+TMP_CARRERA = '/tmp/claude-0/-home-user/d0efd3be-3111-5a30-9df1-71df39657076/scratchpad/carrera-bundle.js'
+os.chdir('/home/user/hp-v54')
+d = 'mundo-abierto/'
+def b64(p, m): return 'data:%s;base64,%s' % (m, base64.b64encode(open(p, 'rb').read()).decode())
+# 1) el mundo, sin los modelos (dentro del juego los toma del menú)
+h = open(d + 'index.html').read()
+tex = {n: b64('texturas-polyhaven/juego/' + n, 'image/jpeg') for n in os.listdir('texturas-polyhaven/juego') if n.endswith('_diff.jpg')}
+pre = '<script>window.TEX_VALLE=%s;window.HDR_VALLE=%s;</script>\n' % (json.dumps(tex), json.dumps(b64('texturas-polyhaven/hdri/cielo_juego_256.hdr', 'application/octet-stream')))
+def js(m):
+    c = open(d + m.group(1)).read()
+    c = c.replace("carga.load('../texturas-polyhaven/juego/' + nombre)", "carga.load((window.TEX_VALLE && window.TEX_VALLE[nombre]) || '../texturas-polyhaven/juego/' + nombre)")
+    c = c.replace("load('../texturas-polyhaven/hdri/cielo_juego_256.hdr',", "load(window.HDR_VALLE || '../texturas-polyhaven/hdri/cielo_juego_256.hdr',")
+    return '<script>\n' + c.replace('</script', '<\\/script') + '\n</script>'
+h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
+k = h.index('GLTFLoader.js"></script>') + len('GLTFLoader.js"></script>')
+h = h[:k] + '\n' + pre + h[k:]
+mundo64 = base64.b64encode(h.encode()).decode()
+# 2) el juego principal, con graficos.js adentro y el mundo como Blob
+g = open('index.html', encoding='utf-8').read()
+g = g.replace('<script src="graficos.js"></script>', '<script>\n' + open('graficos.js', encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>')
+a = "marco.src = 'mundo-abierto/index.html';"
+assert g.count(a) == 1
+g = g.replace(a, "marco.src = window.__urlMundo || (window.__urlMundo = URL.createObjectURL(new Blob([Uint8Array.from(atob(window.__MUNDO64), (c) => c.charCodeAt(0))], { type: 'text/html' })));")
+k = g.index('<script'); g = g[:k] + '<script>window.__MUNDO64="%s";</script>\n' % mundo64 + g[k:]
+# 3) el mundo extra viejo (Cañón del desierto): sus módulos juntos en uno solo (esbuild) y como Blob
+import subprocess
+subprocess.run([ESB, 'carrera/js/main.js', '--bundle', '--format=esm', '--external:three', '--external:three/addons/*', '--outfile=' + TMP_CARRERA, '--log-level=warning'], check=True)
+c = open('carrera/index.html', encoding='utf-8').read()
+a2 = '<script type="module" src="js/main.js"></script>'
+assert c.count(a2) == 1
+c = c.replace(a2, '<script type="module">\n' + open(TMP_CARRERA, encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>')
+carrera64 = base64.b64encode(c.encode()).decode()
+a3 = "marco.src = 'carrera/index.html';"
+assert g.count(a3) == 1
+g = g.replace(a3, "marco.src = window.__urlCarrera || (window.__urlCarrera = URL.createObjectURL(new Blob([Uint8Array.from(atob(window.__CARRERA64), (c) => c.charCodeAt(0))], { type: 'text/html' })));")
+k = g.index('<script'); g = g[:k] + '<script>window.__CARRERA64="%s";</script>\n' % carrera64 + g[k:]
+open('capturas/huellas-perdidas.html', 'w', encoding='utf-8').write(g)
+print(os.path.getsize('capturas/huellas-perdidas.html') // 1024, 'KB')

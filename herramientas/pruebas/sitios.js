@@ -1,0 +1,1 @@
+window.__sitios = [{ n: 'pueblo_noche_lluvia', x: -30, z: -45, hora: 21.5, r: 1.57 }, { n: 'bosque', x: 118, z: -40, hora: 11 }, { n: 'valle', x: 40, z: 20, hora: 11 }, { n: 'desierto', x: 700, z: -240, hora: 14 }]; 1

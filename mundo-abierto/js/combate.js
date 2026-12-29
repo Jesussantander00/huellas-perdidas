@@ -85,7 +85,7 @@
       body.en-pelea:not(.tactil) #ayuda-pelea{display:block}`;
     document.head.appendChild(css);
     const hud = document.createElement('div'); hud.id = 'hud-pelea'; hud.className = 'hud';
-    hud.innerHTML = '<div id="corazones"></div><div id="aguante"><i></i></div><div id="gemas-hud"></div>'; document.body.appendChild(hud);
+    hud.innerHTML = '<div id="corazones"></div><div id="aguante"><i></i></div><div id="gemas-hud"></div><div id="efectos-hud"></div>'; document.body.appendChild(hud);
     const dolor = document.createElement('div'); dolor.id = 'dolor'; document.body.appendChild(dolor);
     const desmayo = document.createElement('div'); desmayo.id = 'desmayo'; desmayo.textContent = 'Te desmayaste…'; document.body.appendChild(desmayo);
     const msj = document.createElement('div'); msj.id = 'pelea-msj'; document.body.appendChild(msj);
@@ -186,42 +186,106 @@
     jugador.pose = (N, dt, rumbo) => poner(N, dt, rumbo);
 
     // =====================================================================
-    // monstruos
+    // monstruos: 9 familias × 5 esencias (plan del juego, fase 3)
     // =====================================================================
-    const TIPOS = {
-      verde: { glb: 'slime_verde', nombre: 'Slime', vida: 3, vel: 2.3, dano: 1, escala: 0.55, radio: 0.5, detecta: 14, aviso: 0.6, salto: 3.4, enfriar: 1.5, gemas: 1 },
-      rosa: { glb: 'slime_rosa', nombre: 'Slime rosa', vida: 2, vel: 3.2, dano: 1, escala: 0.43, radio: 0.4, detecta: 16, aviso: 0.42, salto: 3.8, enfriar: 1.0, gemas: 1 },
+    // ataque: 'salto' (se tira encima), 'golpe' (pega donde está), 'carga' (corre y salta de lejos),
+    //         'picada' (vuela alto y baja a morder), 'embiste' (flota y embiste)
+    // alto: altura en metros (la escala sale de los huesos); escala: fija (slimes, hongo, murciélago, lobo)
+    const FAMILIAS = {
+      verde: { glb: 'slime_verde', nombre: 'Slime', escala: 0.55, altoVis: 0.9, vida: 3, vel: 2.3, dano: 1, radio: 0.5, detecta: 14, aviso: 0.6, enfriar: 1.5, ataque: 'salto', alcanceAt: 1.9, salto: 3.4, gemas: 1, animAt: 'Bite_Front' },
+      rosa: { glb: 'slime_rosa', nombre: 'Slime rosa', escala: 0.43, altoVis: 0.7, vida: 2, vel: 3.2, dano: 1, radio: 0.4, detecta: 16, aviso: 0.42, enfriar: 1.0, ataque: 'salto', alcanceAt: 1.9, salto: 3.8, gemas: 1, animAt: 'Bite_Front' },
+      hongo: { glb: 'hongo', nombre: 'Hongo', escala: 0.36, altoVis: 0.95, vida: 3, vel: 1.8, dano: 1, radio: 0.45, detecta: 11, aviso: 0.55, enfriar: 1.6, ataque: 'salto', alcanceAt: 1.7, salto: 2.4, gemas: 1, animAt: 'Bite_Front', alMorir: 'esporas' },
+      diablillo: { glb: 'diablillo', nombre: 'Diablillo', alto: 1.25, vida: 3, vel: 4.2, dano: 1, radio: 0.45, detecta: 18, aviso: 0.45, enfriar: 1.2, ataque: 'golpe', alcanceAt: 1.6, gemas: 2, animAt: 'Punch', huye: true },
+      ninja: { glb: 'ninja', nombre: 'Ninja de la grieta', alto: 1.8, vida: 5, vel: 3.0, dano: 2, radio: 0.55, detecta: 16, aviso: 0.7, enfriar: 1.7, ataque: 'golpe', alcanceAt: 2.0, gemas: 3, animAt: 'Weapon' },
+      zombi: { glb: 'zombi', nombre: 'Zombi', alto: 1.75, vida: 5, vel: 1.25, dano: 1, radio: 0.5, detecta: 12, aviso: 0.75, enfriar: 1.8, ataque: 'golpe', alcanceAt: 1.6, gemas: 2, animAt: 'Punch' },
+      lobo: { glb: 'tigre', nombre: 'Lobo', escala: 0.3, altoVis: 0.9, color: 'lobo', vida: 4, vel: 6.5, dano: 1, radio: 0.55, detecta: 20, aviso: 0.5, enfriar: 2.0, ataque: 'carga', alcanceAt: 4.5, salto: 5.5, gemas: 2, animAt: 'Attack', rodea: true },
+      murcielago: { glb: 'murcielago', nombre: 'Murciélago', escala: 0.24, altoVis: 0.6, vida: 2, vel: 4.5, dano: 1, radio: 0.4, detecta: 18, aviso: 0.55, enfriar: 1.6, ataque: 'picada', alcanceAt: 2.8, vuela: 2.6, gemas: 2, animAt: 'Bat_Attack' },
+      fantasma: { glb: 'fantasma', nombre: 'Fantasma', alto: 1.4, vida: 4, vel: 2.6, dano: 1, radio: 0.5, detecta: 16, aviso: 0.6, enfriar: 1.7, ataque: 'embiste', alcanceAt: 3.2, salto: 4, vuela: 0.7, gemas: 3, animAt: 'Headbutt' },
+      orco: { glb: 'orco', nombre: 'Orco Bruto', alto: 2.35, vida: 14, vel: 2.0, dano: 3, radio: 0.8, detecta: 16, aviso: 0.95, enfriar: 2.2, ataque: 'golpe', alcanceAt: 2.4, gemas: 8, animAt: 'Weapon', aguanta: true, jefe: true },
+    };
+    const TIPOS = FAMILIAS;
+    const ESENCIAS = {
+      normal: { nombre: '', color: null, vida: 1, gemas: 1, icono: '' },
+      fuego: { nombre: 'de fuego', color: 0xff5a1a, vida: 1.2, gemas: 2, icono: '🔥' },
+      hielo: { nombre: 'de hielo', color: 0x6ad8ff, vida: 1.3, gemas: 2, icono: '❄️' },
+      veneno: { nombre: 'venenoso', color: 0x8be04a, vida: 1.2, gemas: 2, icono: '☠️' },
+      sombra: { nombre: 'de sombra', color: 0x8a4dff, vida: 1.4, gemas: 3, icono: '🌑' },
+    };
+    // cada modelo se lee una vez; cada monstruo es una copia (con su esqueleto) de ese original
+    const modelos = {};
+    const vB = new V3();
+    function modelo(glb) {
+      if (!modelos[glb]) {
+        const url = HP.MONSTRUOS_GLB && HP.MONSTRUOS_GLB[glb];
+        modelos[glb] = url ? HP.cargarGLB(null, url).then((gltf) => {
+          // altura por los huesos (la caja de una malla con esqueleto engaña)
+          const m = gltf.scene; m.updateMatrixWorld(true); let yMin = Infinity, yMax = -Infinity;
+          m.traverse((n) => { if (n.isBone) { n.getWorldPosition(vB); yMin = Math.min(yMin, vB.y); yMax = Math.max(yMax, vB.y); } });
+          gltf.altoHuesos = isFinite(yMax - yMin) ? (yMax - yMin) * 1.08 : 1;
+          return gltf;
+        }) : Promise.reject(new Error('sin ' + glb));
+      }
+      return modelos[glb];
+    }
+    const copiar = (m) => (THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(m) : m.clone());
+    const ROLES = {
+      idle: ['Idle', 'Flying_Idle', 'Bat_Flying', 'Idle_2'],
+      walk: ['Walk', 'Bat_Flying', 'Flying_Idle'],
+      run: ['Run', 'Gallop', 'Fast_Flying', 'Bat_Flying', 'Walk'],
+      hit: ['HitRecieve', 'HitReact', 'Idle_HitReact_Left', 'Bat_Hit'],
+      death: ['Death', 'Bat_Death'],
+      attack: ['Bite_Front', 'Attack', 'Punch', 'Weapon', 'Headbutt', 'Bat_Attack'],
     };
     const enemigos = [];
     const barraCanvas = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 10; return c; };
     function pintarBarra(e) {
       const x = e.barra.c.getContext('2d'); x.clearRect(0, 0, 64, 10); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, 0, 64, 10);
-      x.fillStyle = e.vida / e.T.vida > 0.4 ? '#e53935' : '#ff7043'; x.fillRect(2, 2, 60 * Math.max(0, e.vida) / e.T.vida, 6); e.barra.t.needsUpdate = true;
+      x.fillStyle = e.T.jefe ? '#ffb300' : e.vida / e.vidaMax > 0.4 ? '#e53935' : '#ff7043'; x.fillRect(2, 2, 60 * Math.max(0, e.vida) / e.vidaMax, 6); e.barra.t.needsUpdate = true;
     }
+    const texAura = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
     function crearEnemigo(tipo, x, z, opciones = {}) {
-      const T = TIPOS[tipo], e = { tipo, T, x, z, y: M.alturaEn(x, z), h: Math.random() * 6.28, vida: T.vida, estado: 'aparece', t: 0, vx: 0, vz: 0, hop: 0,
-        tAtaque: 1 + Math.random(), g: new THREE.Group(), mats: [], acc: {}, actual: null, base: { x, z }, flash: 0, oleada: !!opciones.oleada, pego: false };
+      const F = FAMILIAS[tipo] || FAMILIAS.verde, esencia = ESENCIAS[opciones.esencia] ? opciones.esencia : 'normal', ES = ESENCIAS[esencia];
+      const e = { tipo, T: F, esencia, ES, x, z, y: M.alturaEn(x, z), h: Math.random() * 6.28, vidaMax: F.vida * ES.vida, estado: 'aparece', t: 0, vx: 0, vz: 0, hop: 0,
+        tAtaque: 1 + Math.random(), g: new THREE.Group(), mats: [], acc: {}, anim: {}, actual: null, base: { x, z }, flash: 0, oleada: !!opciones.oleada, noche: !!opciones.noche, pego: false,
+        alto: F.altoVis || F.alto || 1, vueloActual: F.vuela || 0, angRodeo: Math.random() * 6.28, tSombra: 2 + Math.random() * 3, invisible: false };
+      e.vida = e.vidaMax;
+      e.nombre = F.nombre + (ES.nombre ? ' ' + ES.nombre : '');
       e.g.position.set(x, e.y, z); e.g.scale.setScalar(0.01); escena.add(e.g);
       const c = barraCanvas(); e.barra = { c, t: new THREE.CanvasTexture(c) };
-      e.barra.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: e.barra.t, depthTest: false, transparent: true })); e.barra.s.scale.set(0.9, 0.14, 1); e.barra.s.visible = false; e.barra.s.renderOrder = 7; escena.add(e.barra.s);
+      e.barra.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: e.barra.t, depthTest: false, transparent: true })); e.barra.s.scale.set(F.jefe ? 1.6 : 0.9, F.jefe ? 0.2 : 0.14, 1); e.barra.s.visible = !!F.jefe; e.barra.s.renderOrder = 7; escena.add(e.barra.s);
       pintarBarra(e);
-      const url = HP.MONSTRUOS_GLB && HP.MONSTRUOS_GLB[T.glb];
-      if (url) HP.cargarGLB(null, url).then((gltf) => {
+      if (ES.color) { e.aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: texAura, color: ES.color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 })); e.aura.scale.setScalar(e.alto * 1.6); e.aura.position.y = e.alto * 0.5; e.g.add(e.aura); }
+      modelo(F.glb).then((gltf) => {
         if (e.quitado) return;
-        const m = gltf.scene; m.scale.multiplyScalar(T.escala);
-        m.traverse((n) => { if (!n.isMesh) return; n.castShadow = true; n.frustumCulled = false; n.material = n.material.clone(); n.material.emissive = n.material.emissive || new THREE.Color(); e.mats.push(n.material); });
+        const m = copiar(gltf.scene);
+        const k = F.alto ? F.alto / gltf.altoHuesos : F.escala; m.scale.multiplyScalar(k);
+        if (F.alto) e.alto = F.alto;
+        const tinte = ES.color ? new THREE.Color(ES.color) : null;
+        m.traverse((n) => {
+          if (!n.isMesh) return; n.castShadow = true; n.frustumCulled = false;
+          n.material = (Array.isArray(n.material) ? n.material : [n.material]).map((mt) => {
+            const cm = mt.clone(); cm.metalness = 0; cm.emissive = cm.emissive || new THREE.Color();
+            if (F.color === 'lobo') { if (mt.name === 'Main') cm.color.setHex(0x5d5954); else if (mt.name === 'Main_Light') cm.color.setHex(0xb9b3a8); }
+            if (tinte) cm.color.lerp(tinte, 0.4);
+            if (esencia === 'sombra') { cm.transparent = true; cm.color.multiplyScalar(0.55); }
+            e.mats.push(cm); return cm;
+          });
+          if (n.material.length === 1) n.material = n.material[0];
+        });
         e.g.add(m); e.mixer = new THREE.AnimationMixer(m);
-        for (const clip of gltf.animations) { const k = clip.name.split('|').pop(); e.acc[k] = e.mixer.clipAction(clip); }
-        for (const k of ['Death', 'Bite_Front', 'HitRecieve', 'Jump']) if (e.acc[k]) { e.acc[k].setLoop(THREE.LoopOnce); e.acc[k].clampWhenFinished = true; }
-        jugar(e, 'Idle');
-      }).catch((err) => console.warn('[combate] sin modelo ' + T.glb, err));
+        for (const clip of gltf.animations) { const kk = clip.name.split('|').pop(); if (!e.acc[kk]) e.acc[kk] = e.mixer.clipAction(clip); }
+        for (const [rol, lista] of Object.entries(ROLES)) e.anim[rol] = (rol === 'attack' && e.acc[F.animAt] ? F.animAt : lista.find((n) => e.acc[n])) || null;
+        for (const rol of ['death', 'attack', 'hit']) { const a = e.acc[e.anim[rol]]; if (a) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } }
+        jugar(e, 'idle');
+      }).catch((err) => console.warn('[combate] sin modelo ' + F.glb, err));
       enemigos.push(e); return e;
     }
-    function jugar(e, nombre, fundido = 0.15, desde0 = false) {
+    function jugar(e, rol, fundido = 0.15, desde0 = false) {
+      const nombre = e.anim[rol] || rol;
       if (!e.mixer || !e.acc[nombre]) return;
       if (e.actual === nombre && !desde0) return;
       const nueva = e.acc[nombre]; nueva.reset().play();
-      if (e.actual && e.acc[e.actual]) nueva.crossFadeFrom(e.acc[e.actual], fundido, false);
+      if (e.actual && e.acc[e.actual] && e.acc[e.actual] !== nueva) nueva.crossFadeFrom(e.acc[e.actual], fundido, false);
       e.actual = nombre;
     }
     function quitarEnemigo(e) {
@@ -229,56 +293,104 @@
       const i = enemigos.indexOf(e); if (i >= 0) enemigos.splice(i, 1);
       if (J.fijado === e) J.fijado = null;
     }
-    function aturdir(e, seg) { if (e.estado === 'muere') return; e.estado = 'aturdido'; e.t = 0; e.tAturdido = seg; e.vx = e.vz = 0; jugar(e, 'HitRecieve', 0.1, true); }
-    function danarEnemigo(e, dano, dirX, dirZ, empuje) {
+    function aturdir(e, seg) { if (e.estado === 'muere' || e.estado === 'aparece') return; e.estado = 'aturdido'; e.t = 0; e.tAturdido = seg; e.vx = e.vz = 0; jugar(e, 'hit', 0.1, true); }
+    // dano a un monstruo; rompe: el golpe fuerte y el contraataque frenan incluso al orco
+    function danarEnemigo(e, dano, dirX, dirZ, empuje, rompe = false) {
       if (e.estado === 'muere' || e.estado === 'aparece') return;
       e.vida -= dano; e.flash = 0.18; pintarBarra(e); e.barra.s.visible = true;
-      e.vx = dirX * empuje; e.vz = dirZ * empuje;
-      particulas(6, 'estrella', e.x, e.y + 0.5, e.z, 3);
-      SON.golpe(); SON.squish();
+      const aguanta = e.T.aguanta && !rompe && !(J.contra > 0);
+      if (!aguanta) { e.vx = dirX * empuje; e.vz = dirZ * empuje; }
+      particulas(6, 'estrella', e.x, e.y + e.vueloActual + e.alto * 0.5, e.z, 3);
+      SON.golpe(); if (e.T.ataque === 'salto') SON.squish();
       J.hitstop = 0.07; J.sacudon = Math.max(J.sacudon, 0.12);
-      if (e.vida <= 0) { e.estado = 'muere'; e.t = 0; jugar(e, 'Death', 0.1, true); e.barra.s.visible = false; if (J.fijado === e) J.fijado = null; return; }
-      if (e.estado !== 'aturdido') { e.estado = 'golpeado'; e.t = 0; jugar(e, 'HitRecieve', 0.08, true); }
+      if (e.vida <= 0) { e.estado = 'muere'; e.t = 0; jugar(e, 'death', 0.1, true); e.barra.s.visible = false; if (J.fijado === e) J.fijado = null; return; }
+      if (!aguanta && e.estado !== 'aturdido') { e.estado = 'golpeado'; e.t = 0; jugar(e, 'hit', 0.08, true); }
     }
+    // ¿se le puede pegar de cerca? (los que vuelan alto, solo con la honda)
+    const alcanzable = (e) => e.vueloActual < 1.5 && !(e.invisible && e.estado !== 'aviso' && e.estado !== 'ataca');
     const v1 = new V3();
+    const enFogata = (x, z) => fogatas.some((f) => Math.hypot(f.x - x, f.z - z) < 8);
     function actualizarEnemigo(e, dt) {
       e.t += dt; e.tAtaque -= dt;
       const p = jugador.pos, dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), T = e.T;
-      let mover = 0, girarA = null;
+      let mover = 0, girarA = null, vueloObj = T.vuela || 0;
       switch (e.estado) {
-        case 'aparece': e.g.scale.setScalar(Math.min(1, 0.01 + e.t * 2.2)); if (e.t > 0.45) { e.g.scale.setScalar(1); e.estado = 'quieto'; e.t = 0; } break;
+        case 'aparece': e.g.scale.setScalar(Math.min(1, 0.01 + Math.max(0, e.t) * 2.2)); if (e.t > 0.45) { e.g.scale.setScalar(1); e.estado = 'quieto'; e.t = 0; } break;
         case 'quieto':
-          jugar(e, 'Idle');
-          if (!J.muerto && d < T.detecta) { e.estado = 'persigue'; e.t = 0; }
+          jugar(e, 'idle');
+          if (!J.muerto && d < T.detecta && !enFogata(p.x, p.z)) { e.estado = 'persigue'; e.t = 0; }
           break;
-        case 'persigue':
-          jugar(e, 'Walk'); girarA = Math.atan2(dx, dz); mover = T.vel * (0.75 + 0.25 * Math.abs(Math.sin(e.t * 5)));
-          if (d < T.radio + 1.0) mover = 0; // no se mete encima tuyo
-          if (J.muerto || d > T.detecta * 2.2 || Math.hypot(e.x - e.base.x, e.z - e.base.z) > 40) { e.estado = 'vuelve'; e.t = 0; }
-          else if (d < T.radio + 1.9 && e.tAtaque <= 0) { e.estado = 'aviso'; e.t = 0; if (d < 20) SON.aviso(); }
-          break;
-        case 'aviso': // se aplasta y brilla rojo: ¡va a saltar!
-          jugar(e, 'Idle'); girarA = Math.atan2(dx, dz);
-          if (e.t >= T.aviso) { e.estado = 'ataca'; e.t = 0; e.pego = false; e.dir = Math.atan2(dx, dz); jugar(e, 'Bite_Front', 0.06, true); }
-          break;
-        case 'ataca': {
-          const dur = 0.46; mover = e.t < 0.36 ? T.salto / 0.36 : 0; girarA = e.dir; e.hop = Math.sin(Math.min(1, e.t / 0.36) * Math.PI) * 0.5;
-          if (!e.pego && e.t > 0.1 && e.t < 0.38 && d < T.radio + 0.85 && Math.abs(p.y - e.y) < 1.6) { e.pego = true; const r = recibir(T.dano, e.x, e.z, e); if (r === 'contra') break; }
-          if (e.t >= dur) { e.estado = 'recupera'; e.t = 0; e.hop = 0; }
+        case 'persigue': {
+          let tx = p.x, tz = p.z;
+          // los lobos te rodean hasta que les toca saltar
+          if (T.rodea && e.tAtaque > 0) { e.angRodeo += dt * 0.7; tx = p.x + Math.cos(e.angRodeo) * 5.5; tz = p.z + Math.sin(e.angRodeo) * 5.5; }
+          const ex = tx - e.x, ez = tz - e.z; girarA = Math.atan2(ex, ez);
+          mover = T.vel * (T.ataque === 'salto' ? 0.75 + 0.25 * Math.abs(Math.sin(e.t * 5)) : 1);
+          jugar(e, mover > 3.5 ? 'run' : 'walk');
+          if (!T.rodea && d < T.radio + 1.0) mover = 0;
+          if (T.rodea && Math.hypot(ex, ez) < 0.8) mover = T.vel * 0.3;
+          if (J.muerto || d > T.detecta * 2.2 || Math.hypot(e.x - e.base.x, e.z - e.base.z) > (e.noche ? 70 : 40) || enFogata(p.x, p.z)) { e.estado = 'vuelve'; e.t = 0; }
+          else if (d < T.radio + T.alcanceAt && e.tAtaque <= 0) { e.estado = 'aviso'; e.t = 0; if (d < 20) SON.aviso(); }
           break;
         }
-        case 'recupera': jugar(e, 'Idle'); if (e.t > 0.75) { e.estado = 'persigue'; e.t = 0; e.tAtaque = T.enfriar + Math.random() * 0.8; } break;
+        case 'aviso': // brilla rojo (y los slimes se aplastan): ¡va a atacar!
+          jugar(e, 'idle'); girarA = Math.atan2(dx, dz);
+          if (e.t >= T.aviso) { e.estado = 'ataca'; e.t = 0; e.pego = false; e.dir = Math.atan2(dx, dz); e.blanco = { x: p.x, z: p.z }; jugar(e, 'attack', 0.06, true); }
+          break;
+        case 'ataca': {
+          let dur = 0.5, ventana = [0.1, 0.38], alcance = T.radio + 0.85, fin = false;
+          girarA = e.dir;
+          if (T.ataque === 'salto') { mover = e.t < 0.36 ? T.salto / 0.36 : 0; e.hop = Math.sin(Math.min(1, e.t / 0.36) * Math.PI) * 0.5; dur = 0.46; }
+          else if (T.ataque === 'carga') { mover = e.t < 0.45 ? T.salto / 0.45 : 0; e.hop = Math.sin(Math.min(1, e.t / 0.45) * Math.PI) * 0.6; dur = 0.62; ventana = [0.1, 0.5]; alcance = T.radio + 1.0; }
+          else if (T.ataque === 'golpe') { mover = e.t < 0.2 ? 3 : 0; dur = 0.8; ventana = [0.28, 0.52]; alcance = T.radio + 1.1 + (T.alcanceAt - 1.6) * 0.6; }
+          else if (T.ataque === 'embiste') { mover = e.t < 0.4 ? T.salto / 0.4 : 0; dur = 0.62; ventana = [0.1, 0.45]; }
+          else if (T.ataque === 'picada') {
+            dur = 0.95; const q = Math.min(1, e.t / dur); vueloObj = T.vuela - Math.sin(q * Math.PI) * (T.vuela - 0.5);
+            const bx = e.blanco.x - e.x, bz = e.blanco.z - e.z; if (q < 0.5) { girarA = Math.atan2(bx, bz); mover = Math.min(10, Math.hypot(bx, bz) / Math.max(0.1, dur * 0.5 - e.t)); }
+            ventana = [0.35, 0.65]; alcance = T.radio + 0.9;
+          }
+          if (!e.pego && e.t > ventana[0] && e.t < ventana[1] && d < alcance && Math.abs(p.y - e.y) < 1.6 && e.vueloActual < 1.4) {
+            let da = Math.atan2(dx, dz) - e.h; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
+            if (T.ataque !== 'golpe' || da < 1.3) {
+              e.pego = true; const r = recibir(T.dano, e.x, e.z, e);
+              if (r === 'dano') aplicarEsencia(e);
+              if (r === 'contra') { fin = true; }
+            }
+          }
+          if (!fin && e.t >= dur) {
+            if (e.esencia === 'fuego') zona('fuego', e.x + Math.sin(e.h) * 0.8, e.z + Math.cos(e.h) * 0.8, 1.2, 3);
+            e.hop = 0; if (T.huye) { e.estado = 'huye'; e.t = 0; } else { e.estado = 'recupera'; e.t = 0; }
+          }
+          break;
+        }
+        case 'huye': jugar(e, 'run'); girarA = Math.atan2(-dx, -dz); mover = T.vel; if (e.t > 1.0) { e.estado = 'persigue'; e.t = 0; e.tAtaque = T.enfriar + Math.random() * 0.8; } break;
+        case 'recupera': jugar(e, 'idle'); if (e.t > 0.75) { e.estado = 'persigue'; e.t = 0; e.tAtaque = T.enfriar + Math.random() * 0.8; } break;
         case 'golpeado': if (e.t > 0.42) { e.estado = 'persigue'; e.t = 0; e.tAtaque = Math.max(e.tAtaque, 0.5); } break;
-        case 'aturdido': e.hop = Math.abs(Math.sin(e.t * 9)) * 0.06; if (e.t > (e.tAturdido || 1.5)) { e.estado = 'persigue'; e.t = 0; e.hop = 0; } if (Math.random() < dt * 6) particulas(1, 'estrella', e.x, e.y + 1.0 * (e.T.escala / 0.55), e.z, 0.6); break;
+        case 'aturdido': vueloObj = Math.min(vueloObj, 0.9); e.hop = Math.abs(Math.sin(e.t * 9)) * 0.06; if (e.t > (e.tAturdido || 1.5)) { e.estado = 'persigue'; e.t = 0; e.hop = 0; } if (Math.random() < dt * 6) particulas(1, 'estrella', e.x, e.y + e.vueloActual + e.alto + 0.1, e.z, 0.6); break;
         case 'vuelve': {
-          jugar(e, 'Walk'); const bx = e.base.x - e.x, bz = e.base.z - e.z, db = Math.hypot(bx, bz); girarA = Math.atan2(bx, bz); mover = T.vel * 0.8;
-          e.vida = Math.min(T.vida, e.vida + dt * 0.5); if (db < 1.5) { e.estado = 'quieto'; e.t = 0; e.barra.s.visible = false; pintarBarra(e); }
-          if (!J.muerto && d < T.detecta * 0.8) { e.estado = 'persigue'; e.t = 0; }
+          jugar(e, 'walk'); const bx = e.base.x - e.x, bz = e.base.z - e.z, db = Math.hypot(bx, bz); girarA = Math.atan2(bx, bz); mover = T.vel * 0.8;
+          e.vida = Math.min(e.vidaMax, e.vida + dt * 0.5); if (db < 1.5) { e.estado = 'quieto'; e.t = 0; e.barra.s.visible = !!T.jefe; pintarBarra(e); }
+          if (!J.muerto && d < T.detecta * 0.8 && !enFogata(p.x, p.z)) { e.estado = 'persigue'; e.t = 0; }
           break;
         }
         case 'muere':
-          if (e.t > 0.65) { if (HP.tigre && HP.tigre.ganarExp) HP.tigre.ganarExp(1); particulas(14, 'humo', e.x, e.y + 0.4, e.z, 2.2); particulas(8, 'estrella', e.x, e.y + 0.4, e.z, 3); SON.puf(); soltarGemas(e.x, e.z, T.gemas); quitarEnemigo(e); return; }
+          vueloObj = 0;
+          if (e.t > 0.7) {
+            C.derrotados = (C.derrotados || 0) + 1;
+            if (HP.tigre && HP.tigre.ganarExp) HP.tigre.ganarExp(T.jefe ? 4 : 1);
+            particulas(14, 'humo', e.x, e.y + 0.4, e.z, 2.2); particulas(8, 'estrella', e.x, e.y + 0.4, e.z, 3); SON.puf();
+            if (T.alMorir === 'esporas' || e.esencia === 'veneno') zona('veneno', e.x, e.z, 2.0, 3.5);
+            if (e.esencia === 'fuego') zona('fuego', e.x, e.z, 1.4, 3);
+            soltarGemas(e.x, e.z, Math.round(T.gemas * e.ES.gemas)); quitarEnemigo(e); return;
+          }
           break;
+      }
+      // esencia de sombra: a ratos se vuelve casi invisible (no se lo puede fijar)
+      if (e.esencia === 'sombra' && e.estado !== 'muere') {
+        e.tSombra -= dt;
+        if (e.tSombra <= 0) { e.invisible = !e.invisible; e.tSombra = e.invisible ? 2 : 3 + Math.random() * 2; if (e.invisible && J.fijado === e) J.fijado = null; }
+        const quiere = e.invisible && e.estado !== 'aviso' && e.estado !== 'ataca' ? 0.12 : 1;
+        for (const m of e.mats) m.opacity += (quiere - m.opacity) * Math.min(1, dt * 6);
       }
       // girar y moverse
       if (girarA !== null) { let dd = girarA - e.h; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); e.h += dd * Math.min(1, dt * 8); }
@@ -286,18 +398,107 @@
       let mx = e.vx + Math.sin(e.h) * mover, mz = e.vz + Math.cos(e.h) * mover;
       // no se encimen entre ellos
       for (const o of enemigos) { if (o === e) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz), min = e.T.radio + o.T.radio + 0.2; if (od < min && od > 1e-3) { mx += ox / od * (min - od) * 6; mz += oz / od * (min - od) * 6; } }
-      let nx = e.x + mx * dt, nz = e.z + mz * dt;
-      if (M.dentro(nx, nz)) { v1.set(nx, 0, nz); M.colisiones.resolver(v1, e.T.radio, null); e.x = v1.x; e.z = v1.z; }
+      const nx = e.x + mx * dt, nz = e.z + mz * dt;
+      if (M.dentro(nx, nz)) { v1.set(nx, 0, nz); if (!T.vuela) M.colisiones.resolver(v1, e.T.radio, null); e.x = v1.x; e.z = v1.z; }
       e.y = M.alturaEn(e.x, e.z);
-      e.g.position.set(e.x, e.y + e.hop, e.z); e.g.rotation.y = e.h;
-      // aviso: se aplasta y brilla rojo; golpe: destello blanco
-      if (e.estado === 'aviso') { const q = Math.min(1, e.t / e.T.aviso); e.g.scale.set(1 + q * 0.18, 1 - q * 0.25, 1 + q * 0.18); }
+      e.vueloActual += (vueloObj - e.vueloActual) * Math.min(1, dt * (e.estado === 'ataca' ? 12 : 3));
+      const flota = T.vuela ? Math.sin(e.t * 3 + e.angRodeo) * 0.12 : 0;
+      e.g.position.set(e.x, e.y + e.hop + e.vueloActual + flota, e.z); e.g.rotation.y = e.h;
+      // aviso: brilla rojo (los slimes además se aplastan); golpe: destello blanco
+      if (e.estado === 'aviso' && T.ataque === 'salto') { const q = Math.min(1, e.t / T.aviso); e.g.scale.set(1 + q * 0.18, 1 - q * 0.25, 1 + q * 0.18); }
       else if (e.estado !== 'aparece') e.g.scale.set(1, 1, 1);
       e.flash = Math.max(0, e.flash - dt);
       const rojo = e.estado === 'aviso' ? 0.5 + 0.5 * Math.sin(e.t * 30) : 0;
-      for (const m of e.mats) m.emissive.setRGB(e.flash > 0 ? 1 : rojo * 0.9, e.flash > 0 ? 1 : 0.05 * rojo, e.flash > 0 ? 1 : 0.05 * rojo);
+      const es = e.ES.color ? new THREE.Color(e.ES.color) : null;
+      for (const m of e.mats) {
+        if (e.flash > 0) m.emissive.setRGB(1, 1, 1);
+        else if (rojo > 0) m.emissive.setRGB(rojo * 0.9, rojo * 0.05, rojo * 0.05);
+        else if (es) m.emissive.copy(es).multiplyScalar(0.22 + 0.08 * Math.sin(e.t * 4));
+        else m.emissive.setRGB(0, 0, 0);
+      }
+      if (e.aura) e.aura.material.opacity = (e.invisible ? 0.1 : 0.45) + 0.1 * Math.sin(e.t * 5);
       if (e.mixer) e.mixer.update(dt);
-      if (e.barra.s.visible) e.barra.s.position.set(e.x, e.y + 1.25 * (e.T.escala / 0.55) + e.hop, e.z);
+      if (e.barra.s.visible) e.barra.s.position.set(e.x, e.y + e.vueloActual + e.alto + 0.35 + e.hop, e.z);
+    }
+
+    // =====================================================================
+    // efectos de las esencias en vos: frío (lento), veneno (vida de a poco), zonas de fuego y esporas
+    // =====================================================================
+    const EF = { frio: 0, venenoTicks: 0, tVeneno: 0 };
+    function aplicarEsencia(e) {
+      if (e.esencia === 'hielo') { EF.frio = 2.5; particulas(6, 'estrella', jugador.pos.x, jugador.pos.y + 1, jugador.pos.z, 1.5); mensaje('¡Congelado! Más lento', 0.9, '#9ee6ff'); }
+      if (e.esencia === 'veneno') { EF.venenoTicks = 3; EF.tVeneno = 1.2; mensaje('¡Envenenado!', 0.9, '#a5e86a'); }
+      if (e.esencia === 'fuego') zona('fuego', jugador.pos.x, jugador.pos.z, 1.0, 2.2);
+    }
+    const zonas = [];
+    const matZona = { fuego: new THREE.MeshBasicMaterial({ map: texAura, color: 0xff6a1a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }), veneno: new THREE.MeshBasicMaterial({ map: texAura, color: 0x8be04a, depthWrite: false, transparent: true, opacity: 0.6 }) };
+    function zona(tipo, x, z, r, seg) {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), matZona[tipo].clone()); m.rotation.x = -Math.PI / 2; m.position.set(x, M.alturaEn(x, z) + 0.06, z); m.renderOrder = 2; escena.add(m);
+      zonas.push({ tipo, x, z, r, t: seg, total: seg, m, tDano: 0 });
+    }
+    function actualizarEfectos(dt) {
+      EF.frio = Math.max(0, EF.frio - dt);
+      if (EF.venenoTicks > 0 && (EF.tVeneno -= dt) <= 0) { EF.venenoTicks--; EF.tVeneno = 1.2; if (!J.muerto && J.vida > 1) { J.vida--; tHudVisible = 3; dolor.style.opacity = '0.5'; setTimeout(() => { dolor.style.opacity = '0'; }, 120); } }
+      for (let i = zonas.length - 1; i >= 0; i--) {
+        const q = zonas[i]; q.t -= dt; q.tDano -= dt;
+        q.m.material.opacity = Math.min(1, q.t / 0.6) * (q.tipo === 'fuego' ? 0.75 + 0.25 * Math.sin(q.t * 20) : 0.55);
+        if (q.tipo === 'fuego' && Math.random() < dt * 8) particulas(1, 'humo', q.x + (Math.random() - 0.5) * q.r, M.alturaEn(q.x, q.z) + 0.2, q.z + (Math.random() - 0.5) * q.r, 0.4);
+        if (q.tDano <= 0 && !J.muerto && Math.hypot(jugador.pos.x - q.x, jugador.pos.z - q.z) < q.r && jugador.pos.y - M.alturaEn(q.x, q.z) < 0.6) {
+          q.tDano = 1;
+          if (q.tipo === 'fuego') recibir(1, q.x + 0.01, q.z, null);
+          else if (EF.venenoTicks < 2) { EF.venenoTicks = 2; EF.tVeneno = 1.2; mensaje('¡Esporas venenosas!', 0.8, '#a5e86a'); }
+        }
+        if (q.t <= 0) { escena.remove(q.m); q.m.material.dispose(); q.m.geometry.dispose(); zonas.splice(i, 1); }
+      }
+      const ic = (EF.frio > 0 ? '❄️' : '') + (EF.venenoTicks > 0 ? '☠️' : '');
+      const el = document.getElementById('efectos-hud'); if (el && el.textContent !== ic) el.textContent = ic;
+    }
+
+    // =====================================================================
+    // monstruos de noche en el valle (más variados a medida que derrotás más)
+    // =====================================================================
+    const DESBLOQUEO = { verde: 0, rosa: 3, hongo: 0, murcielago: 6, diablillo: 8, zombi: 12, lobo: 16, fantasma: 22, ninja: 28, orco: 40 };
+    const ESENCIA_DESDE = { fuego: 10, hielo: 20, veneno: 30, sombra: 45 };
+    const maxNoche = () => (HP.esTactil ? 4 : 6);
+    let tSpawn = 3;
+    function esNoche() { return HP.diaNoche ? HP.diaNoche.dia < 0.35 : false; }
+    function elegirEsencia(der) {
+      const ok = Object.entries(ESENCIA_DESDE).filter(([, n]) => der >= n).map(([k]) => k);
+      if (!ok.length || Math.random() > Math.min(0.6, der / 100)) return 'normal';
+      return ok[Math.floor(Math.random() * ok.length)];
+    }
+    function lugarSpawn() {
+      const p = jugador.pos, yc = camaraTP.yaw;
+      for (let i = 0; i < 14; i++) {
+        const a = yc + (Math.random() - 0.5) * Math.PI * 1.3, r = 26 + Math.random() * 16; // del lado de la cámara (detrás tuyo) o de costado
+        const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+        if (!M.dentro(x, z) || (M.PUEBLO && M.pesoPueblo(x, z) > 0.05) || (M.agua && M.agua(x, z) > 0) || M.normalEn(x, z).y < 0.8 || enFogata(x, z)) continue;
+        v1.set(x, 0, z); M.colisiones.resolver(v1, 0.8, null); if (Math.hypot(v1.x - x, v1.z - z) > 0.05) continue;
+        return [x, z];
+      }
+      return null;
+    }
+    function spawnNoche(dt) {
+      const noche = esNoche(), maneja = HP.vehiculos && HP.vehiculos.conduciendo, p = jugador.pos;
+      const enPueblo = M.PUEBLO && M.pesoPueblo(p.x, p.z) > 0.1;
+      // al amanecer, los de la noche se van (si no están peleando)
+      for (const e of [...enemigos]) if (e.noche && (e.estado === 'quieto' || e.estado === 'vuelve') && (!noche || Math.hypot(e.x - p.x, e.z - p.z) > 80)) { if (!noche) { particulas(8, 'humo', e.x, e.y + 0.4, e.z, 1.5); } quitarEnemigo(e); }
+      if (!noche || maneja || enPueblo || oleada || J.muerto || (cine && cine.activa)) return;
+      if (!C.avisoNoche) { C.avisoNoche = true; HP.guardado.guardar(); if (HP.telefono && HP.telefono.recibir) HP.telefono.recibir('Don Ramón', 'Es de noche: salen monstruos de la grieta. Las fogatas son lugares seguros, ahí no se acercan.', 'ramon-noche'); }
+      if ((tSpawn -= dt) > 0) return;
+      tSpawn = 4 + Math.random() * 4;
+      if (enemigos.filter((e) => e.noche).length >= maxNoche()) return;
+      const der = C.derrotados || 0, B = M.SECTORES && M.SECTORES[1], enBosque = B && Math.hypot(p.x - B.x, p.z - B.z) < B.r;
+      let pool = Object.entries(DESBLOQUEO).filter(([k, n]) => der >= n && !(k === 'orco' && Math.random() > 0.08)).map(([k]) => k);
+      if (enBosque) pool = pool.concat(pool.filter((k) => k === 'lobo' || k === 'diablillo' || k === 'hongo'));
+      const tipo = pool[Math.floor(Math.random() * pool.length)];
+      const lugar = lugarSpawn(); if (!lugar) return;
+      const grupo = tipo === 'lobo' ? 2 + (Math.random() < 0.4 ? 1 : 0) : tipo === 'zombi' ? 2 : 1;
+      for (let i = 0; i < grupo; i++) {
+        const x = lugar[0] + (Math.random() - 0.5) * 3, z = lugar[1] + (Math.random() - 0.5) * 3;
+        const e = crearEnemigo(tipo, x, z, { noche: true, esencia: elegirEsencia(der) });
+        particulas(6, 'humo', x, M.alturaEn(x, z) + 0.3, z, 1.4); e.estado = 'quieto'; e.g.scale.setScalar(1);
+      }
     }
 
     // =====================================================================
@@ -364,7 +565,7 @@
     function tirarPiedra(a) {
       const o = new V3(jugador.pos.x + Math.sin(a.dir) * 0.5, jugador.pos.y + 1.4, jugador.pos.z + Math.cos(a.dir) * 0.5);
       let vx = Math.sin(a.dir) * 24, vz = Math.cos(a.dir) * 24, vy = 2.2;
-      if (a.blanco) { const b = a.blanco, dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz), t = d / 24; vx = dx / t; vz = dz / t; vy = ((b.y + 0.4) - o.y) / t + 4.9 * t; }
+      if (a.blanco) { const b = a.blanco, dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz), t = d / 24; vx = dx / t; vz = dz / t; vy = ((b.y + b.vueloActual + b.alto * 0.45) - o.y) / t + 4.9 * t; }
       const m = new THREE.Mesh(geoPiedra, matPiedra); m.position.copy(o); escena.add(m);
       piedras.push({ m, v: new V3(vx, vy, vz), vida: 2 }); SON.honda();
     }
@@ -372,14 +573,14 @@
       for (let i = piedras.length - 1; i >= 0; i--) {
         const pd = piedras[i]; pd.vida -= dt; pd.v.y -= 9.8 * dt; pd.m.position.addScaledVector(pd.v, dt); pd.m.rotation.x += dt * 12;
         let fin = pd.vida <= 0 || pd.m.position.y < M.alturaEn(pd.m.position.x, pd.m.position.z);
-        for (const e of enemigos) { if (fin) break; if (e.estado === 'muere') continue; const dx = pd.m.position.x - e.x, dz = pd.m.position.z - e.z, dy = pd.m.position.y - (e.y + 0.4); if (dx * dx + dz * dz < (e.T.radio + 0.3) ** 2 && Math.abs(dy) < 0.9) { const l = Math.hypot(pd.v.x, pd.v.z) || 1; danarEnemigo(e, 0.75, pd.v.x / l, pd.v.z / l, 1.5); fin = true; } }
+        for (const e of enemigos) { if (fin) break; if (e.estado === 'muere') continue; const dx = pd.m.position.x - e.x, dz = pd.m.position.z - e.z, dy = pd.m.position.y - (e.y + e.vueloActual + e.alto * 0.45); if (dx * dx + dz * dz < (e.T.radio + 0.35) ** 2 && Math.abs(dy) < Math.max(0.9, e.alto * 0.6)) { const l = Math.hypot(pd.v.x, pd.v.z) || 1; danarEnemigo(e, 0.75, pd.v.x / l, pd.v.z / l, 1.5); fin = true; } }
         if (fin) { escena.remove(pd.m); piedras.splice(i, 1); }
       }
     }
     function fijar() {
       if (J.fijado) { J.fijado = null; return; }
       let mejor = null, dm = Infinity; const yc = camaraTP.yaw + Math.PI;
-      for (const e of enemigos) { if (e.estado === 'muere') continue; const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz); if (d > 16) continue; let da = Math.atan2(dx, dz) - yc; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); const s = d + da * 6; if (s < dm) { dm = s; mejor = e; } }
+      for (const e of enemigos) { if (e.estado === 'muere' || e.invisible) continue; const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz); if (d > 16) continue; let da = Math.atan2(dx, dz) - yc; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); const s = d + da * 6; if (s < dm) { dm = s; mejor = e; } }
       J.fijado = mejor; if (!mejor) mensaje('Nadie cerca', 0.6);
     }
     // recibir un golpe: esquive, bloqueo, contraataque o daño
@@ -477,15 +678,19 @@
     })();
     HP.puntos.push({ extra: true, x: cartel.x, z: cartel.z, r: 2.6, aviso: () => (oleada ? 'Oleada ' + oleada.n + ' en curso' : 'Llamar slimes · oleada ' + (C.oleadaMax + 1)), activo: () => !J.muerto, al: () => { if (!oleada) empezarOleada(C.oleadaMax + 1); } });
     function empezarOleada(n) {
-      const cuantos = Math.min(9, 2 + n), rosas = n >= 2 ? Math.min(cuantos - 1, Math.floor(n / 2)) : 0;
+      const cuantos = Math.min(10, 2 + n);
+      const fam = ['verde', ...(n >= 2 ? ['rosa'] : []), ...(n >= 3 ? ['hongo'] : []), ...(n >= 4 ? ['diablillo'] : []), ...(n >= 5 ? ['zombi'] : []), ...(n >= 6 ? ['ninja'] : []), ...(n >= 7 ? ['lobo'] : []), ...(n >= 8 ? ['murcielago'] : []), ...(n >= 9 ? ['fantasma'] : [])];
+      const ess = [...(n >= 4 ? ['fuego'] : []), ...(n >= 6 ? ['hielo'] : []), ...(n >= 8 ? ['veneno'] : []), ...(n >= 10 ? ['sombra'] : [])];
       oleada = { n, lista: [] };
       for (let i = 0; i < cuantos; i++) {
         const a = Math.random() * 6.283, r = 7 + Math.random() * 3, x = CLARO.x + Math.cos(a) * r, z = CLARO.z + Math.sin(a) * r;
-        const e = crearEnemigo(i < rosas ? 'rosa' : 'verde', x, z, { oleada: true });
+        const tipo = n % 5 === 0 && i === 0 ? 'orco' : fam[Math.floor(Math.random() * fam.length)];
+        const esencia = ess.length && Math.random() < 0.25 + (n - 4) * 0.07 ? ess[Math.floor(Math.random() * ess.length)] : 'normal';
+        const e = crearEnemigo(tipo, x, z, { oleada: true, esencia });
         e.base = { x: CLARO.x, z: CLARO.z }; e.t = -i * 0.25; oleada.lista.push(e);
         particulas(6, 'humo', x, M.alturaEn(x, z) + 0.3, z, 1.4);
       }
-      SON.oleada(); mensaje('Oleada ' + n, 1.4, '#ffd36b'); tHudVisible = 5;
+      SON.oleada(); mensaje('Oleada ' + n + (n % 5 === 0 ? ' · ¡Orco Bruto!' : ''), 1.4, '#ffd36b'); tHudVisible = 5;
     }
     function terminarOleada(ganada) {
       if (!oleada) return;
@@ -584,8 +789,10 @@
       if (a && (a.tipo === 'ataque' || a.tipo === 'honda')) f = 0.12;
       else if (a && (a.tipo === 'esquive' || a.tipo === 'golpeado')) f = 0;
       else if (J.bloqueando || J.cargando >= 0.25) f = 0.35;
+      if (EF.frio > 0) f *= 0.55;
       if (f === 1) return E;
-      const Cp = Object.assign({}, E, { mx: E.mx * f, mz: E.mz * f, correr: false, saltar: false }); E.saltar = false; return Cp;
+      const sinSalto = f < 0.5 || (a && a.tipo !== 'golpeado' && f !== 0.55);
+      const Cp = Object.assign({}, E, { mx: E.mx * f, mz: E.mz * f, correr: EF.frio > 0 && !a ? E.correr : false, saltar: sinSalto ? false : E.saltar }); E.saltar = false; return Cp;
       void dt;
     }
 
@@ -615,10 +822,10 @@
           let dd = a.dir - r; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); jugador.fijarRumbo(r + dd * Math.min(1, dt * 20));
           if (a.t >= A.activo[0] && a.t <= A.activo[1]) {
             for (const e of enemigos) {
-              if (a.golpeados.has(e) || e.estado === 'muere') continue;
+              if (a.golpeados.has(e) || e.estado === 'muere' || !alcanzable(e)) continue;
               const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz);
               let da = Math.atan2(dx, dz) - a.dir; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
-              if (d < A.alcance + e.T.radio && (da < A.angulo || d < 0.9)) { a.golpeados.add(e); danarEnemigo(e, A.dano * (J.contra > 0 ? 2 : 1), dx / (d || 1), dz / (d || 1), A.empuje); }
+              if (d < A.alcance + e.T.radio && (da < A.angulo || d < 0.9)) { a.golpeados.add(e); danarEnemigo(e, A.dano * (J.contra > 0 ? 2 : 1), dx / (d || 1), dz / (d || 1), A.empuje, !!A.rompe); }
             }
           }
           if (a.t >= A.dur) { J.accion = null; J.tCombo = 0.45; if (J.cola) { const c = J.cola; J.cola = false; if (c === 'fuerte') golpeFuerte(); else pedirGolpe(); } }
@@ -641,10 +848,10 @@
         let cerca = null, dm = 5; for (const e of enemigos) { if (e.estado === 'muere') continue; const d = Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z); if (d < dm) { dm = d; cerca = e; } }
         if (cerca) { const h = Math.atan2(cerca.x - jugador.pos.x, cerca.z - jugador.pos.z); let dd = h - r; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); jugador.fijarRumbo(r + dd * Math.min(1, dt * 14)); }
       }
-      marca.visible = !!J.fijado; if (J.fijado) marca.position.set(J.fijado.x, J.fijado.y + 1.5 * (J.fijado.T.escala / 0.55) + J.fijado.hop, J.fijado.z);
+      marca.visible = !!J.fijado; if (J.fijado) marca.position.set(J.fijado.x, J.fijado.y + J.fijado.vueloActual + J.fijado.alto + 0.6 + J.fijado.hop, J.fijado.z);
       // monstruos, piedras, gemas, partículas
       for (const e of [...enemigos]) actualizarEnemigo(e, dt * escalaEnemigos);
-      actualizarPiedras(dt * escalaEnemigos); actualizarGemas(dt); actualizarParticulas(dt);
+      actualizarPiedras(dt * escalaEnemigos); actualizarGemas(dt); actualizarParticulas(dt); actualizarEfectos(dt); spawnNoche(dt);
       if (oleada && oleada.lista.every((e) => e.quitado)) terminarOleada(true);
       if (oleada && Math.hypot(jugador.pos.x - CLARO.x, jugador.pos.z - CLARO.z) > 45) { mensaje('Te alejaste: se terminó la oleada', 1.6); terminarOleada(false); }
       // fogatas que titilan
@@ -669,7 +876,7 @@
     }
 
     const api = {
-      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, CLARO, TIPOS, ATAQUES, palo, danar: danarEnemigo, aturdir, particulas,
+      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, particulas, zonas, EF, spawnNoche, alcanzable, modelo,
       golpe: pedirGolpe, fuerte: golpeFuerte, esquivar, bloquear: apretarBloqueo, fijar, honda, empezarOleada, terminarOleada, descansar,
       get J() { return J; }, get oleada() { return oleada; }, get gemas() { return C.gemas; }, get enPelea() { return enPelea; },
     };

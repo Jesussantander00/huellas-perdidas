@@ -1,0 +1,9 @@
+[["eval","document.getElementById('boton-jugar-mundo').click(); 1"],
+ ["espera",45000],["foto","completo-mundo"],
+ ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; return JSON.stringify({mundo:!!w.__mundo, err:w.__err||[], ramon:w.__mundo&&w.__mundo.vivo.ramon.listo, jab:w.__mundo&&w.__mundo.vivo.jabalies.length}); })()"],
+ ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; w.__mundo.vivo.jugarDesafio(0); return 1;})()"],
+ ["espera",6000],
+ ["eval","JSON.stringify({desafio:__mundoAbierto.desafio})"],
+ ["eval","document.getElementById('boton-volver-mundo').click(); 1"],["espera",3000],
+ ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; return JSON.stringify({desafio:__mundoAbierto.desafio, pausado:w.HP.pausado, msg:w.document.getElementById('mensaje').textContent, vis:document.getElementById('marco-mundo').style.visibility});})()"]
+]
