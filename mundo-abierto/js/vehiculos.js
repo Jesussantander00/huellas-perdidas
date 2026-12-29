@@ -23,7 +23,7 @@
     return new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
   }
   function extruir(forma, ancho, bisel) {
-    const g = new THREE.ExtrudeGeometry(forma, { depth: ancho - 2 * bisel, bevelEnabled: true, bevelThickness: bisel, bevelSize: bisel * 0.8, bevelSegments: 3, curveSegments: 6 });
+    const g = new THREE.ExtrudeGeometry(forma, { depth: ancho - 2 * bisel, bevelEnabled: true, bevelThickness: bisel, bevelSize: bisel * 0.8, bevelSegments: 3, curveSegments: 6, steps: 10 }); // steps: más puntos para las abolladuras
     g.rotateY(-Math.PI / 2); g.translate((ancho - 2 * bisel) / 2, 0, 0); g.computeVertexNormals();
     return g;
   }
@@ -221,17 +221,37 @@
     }
 
     // ---------- abolladuras: la carrocería se hunde donde chocás ----------
+    // raspón: una marca de pintura raspada sobre la cara de la carrocería que recibió el golpe
+    let texRaspon = null;
+    function raspon(v, pto, fuerza) {
+      if (!texRaspon) {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
+        const g = x.createRadialGradient(64, 32, 4, 64, 32, 60); g.addColorStop(0, 'rgba(40,36,32,.85)'); g.addColorStop(1, 'rgba(40,36,32,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 64);
+        x.strokeStyle = 'rgba(210,210,205,.8)'; x.lineWidth = 1.2; for (let k = 0; k < 22; k++) { const y0 = 14 + Math.random() * 36, x0 = 12 + Math.random() * 40; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + 40 + Math.random() * 40, y0 + (Math.random() - 0.5) * 10); x.stroke(); }
+        texRaspon = new THREE.CanvasTexture(c);
+      }
+      v.raspones = v.raspones || [];
+      if (v.raspones.length >= 8) { const viejo = v.raspones.shift(); v.cuerpo.remove(viejo); }
+      const l = Math.hypot(pto.x, pto.z) || 1, dx = pto.x / l, dz = pto.z / l, ax = 0.99, az = 2.25;
+      const t = Math.min(ax / Math.max(1e-3, Math.abs(dx)), az / Math.max(1e-3, Math.abs(dz))), lado = ax / Math.max(1e-3, Math.abs(dx)) < az / Math.max(1e-3, Math.abs(dz));
+      const tam = Math.min(1.3, 0.45 + fuerza * 0.03);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(tam, tam * 0.5), new THREE.MeshStandardMaterial({ map: texRaspon, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3 }));
+      m.position.set(dx * t * 1.015, Math.max(0.6, Math.min(0.95, pto.y)), dz * t * 1.015);
+      m.rotation.set(0, lado ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI), (Math.random() - 0.5) * 0.4);
+      v.cuerpo.add(m); v.raspones.push(m);
+    }
     function abollar(v, wx, wz, fuerza) {
       let malla = null; v.cuerpo.traverse((o) => { if (!malla && o.isMesh && o.material === v.mats.pintura) malla = o; });
       if (!malla) return;
-      const pto = malla.worldToLocal(new THREE.Vector3(wx, v.y + 0.8, wz)), pos = malla.geometry.attributes.position, prof = Math.min(0.16, fuerza * 0.009);
+      const pto = malla.worldToLocal(new THREE.Vector3(wx, v.y + 0.8, wz)), pos = malla.geometry.attributes.position, prof = Math.min(0.26, fuerza * 0.014);
       for (let i = 0; i < pos.count; i++) {
         const dx = pos.getX(i) - pto.x, dy = pos.getY(i) - pto.y, dz = pos.getZ(i) - pto.z, d = Math.hypot(dx, dy, dz);
-        if (d > 0.95) continue;
-        const k = prof * (1 - d / 0.95) * (0.7 + Math.random() * 0.6), lx = pos.getX(i), lz = pos.getZ(i), l = Math.hypot(lx, lz) || 1;
+        if (d > 1.2) continue;
+        const k = prof * (1 - d / 1.2) * (0.7 + Math.random() * 0.6), lx = pos.getX(i), lz = pos.getZ(i), l = Math.hypot(lx, lz) || 1;
         pos.setXYZ(i, lx - lx / l * k, pos.getY(i) - k * 0.3, lz - lz / l * k);
       }
       pos.needsUpdate = true; malla.geometry.computeVertexNormals();
+      raspon(v, pto, fuerza);
       v.danio = Math.min(1, v.danio + fuerza / 60);
       // la pintura se raya: un poco más opaca y oscura con cada golpe
       v.mats.pintura.roughness = Math.min(0.85, 0.42 + v.danio * 0.4); v.mats.pintura.color.multiplyScalar(1 - Math.min(0.04, fuerza * 0.002));

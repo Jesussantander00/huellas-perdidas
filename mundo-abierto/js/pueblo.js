@@ -360,13 +360,20 @@
       agregar(new THREE.CylinderGeometry(0.6, 0.8, 1.6, 12), 'piedra', PZ.x, YV + 1.1, PZ.z);
       // el perro de piedra, sentado mirando hacia la calle principal
       const s = (geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => agregar(geo, 'piedra', PZ.x + x, YV + 1.9 + y, PZ.z + z, ry, rx, rz, sx, sy, sz);
-      s(new THREE.SphereGeometry(0.45, 12, 10), 0, 0.35, 0.1, 0, 0, 0, 1, 1.25, 1.1);            // cuerpo
-      s(new THREE.SphereGeometry(0.32, 12, 10), 0, 1.05, -0.25, 0, 0, 0, 1, 1, 1.05);            // cabeza
-      s(new THREE.CylinderGeometry(0.13, 0.17, 0.3, 10), 0, 0.98, -0.55, Math.PI / 2);           // hocico
-      s(new THREE.ConeGeometry(0.11, 0.3, 6), -0.2, 1.33, -0.2, 0.2, 0, 0.35);                   // orejas
-      s(new THREE.ConeGeometry(0.11, 0.3, 6), 0.2, 1.33, -0.2, 0.2, 0, -0.35);
-      s(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 8), -0.18, 0.15, -0.32); s(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 8), 0.18, 0.15, -0.32); // patas
-      s(new THREE.CylinderGeometry(0.05, 0.08, 0.6, 8), 0, 0.15, 0.6, -1.1);                    // cola
+      // sentado: cadera ancha atrás, pecho inclinado hacia adelante, patas delanteras derechas (el frente es -z)
+      const y0 = 0.12;
+      for (const sx of [-1, 1]) {
+        s(new THREE.SphereGeometry(0.3, 12, 10), sx * 0.2, y0 + 0.26, 0.2, 0, 0, 0, 0.85, 1, 1.25);            // muslo trasero
+        s(new THREE.SphereGeometry(0.11, 10, 8), sx * 0.27, y0 + 0.02, -0.04, 0, 0, 0, 1, 0.55, 1.7);          // pata trasera apoyada
+        s(new THREE.CylinderGeometry(0.07, 0.085, 0.62, 8), sx * 0.13, y0 + 0.3, -0.3);                        // pata delantera
+        s(new THREE.SphereGeometry(0.095, 10, 8), sx * 0.13, y0 + 0.02, -0.36, 0, 0, 0, 1, 0.6, 1.45);         // mano
+        s(new THREE.ConeGeometry(0.1, 0.3, 6), sx * 0.21, y0 + 1.1, -0.17, 0, 0, sx * 2.6);                   // oreja caída
+      }
+      s(new THREE.CylinderGeometry(0.23, 0.3, 0.78, 12), 0, y0 + 0.62, 0.0, -0.42);                         // pecho, inclinado
+      s(new THREE.SphereGeometry(0.27, 12, 10), 0, y0 + 1.08, -0.2, 0, 0, 0, 0.9, 0.95, 1.12);               // cabeza
+      s(new THREE.CylinderGeometry(0.1, 0.14, 0.32, 10), 0, y0 + 1.0, -0.47, Math.PI / 2);                  // hocico
+      s(new THREE.SphereGeometry(0.06, 8, 6), 0, y0 + 1.03, -0.64);                                         // nariz
+      s(new THREE.TorusGeometry(0.22, 0.05, 6, 12, Math.PI * 1.1), 0.12, y0 + 0.03, 0.42, Math.PI / 2);      // cola enroscada en el piso
       C.circulo(PZ.x, PZ.z, 3.5, 2);
       cartel('«Al perro que siempre vuelve a casa»', '#5a5048', '#f2e6c8', 2.2, 0.35, PZ.x, YV + 1.2, PZ.z - 0.82, Math.PI, 'italic 38px Georgia, serif');
     }
