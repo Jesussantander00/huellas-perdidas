@@ -169,7 +169,7 @@
     let seg = null; // la persecución en curso
     function crearNegro() {
       const fab = trafico && trafico.crearAuto;
-      const a = fab ? fab('sedan', 0x0d0e10) : { g: new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 4.4), new THREE.MeshStandardMaterial({ color: 0x0d0e10 })), ruedas: [], T: { largo: 4.4, ancho: 1.8 } };
+      const a = fab ? fab('furgon', 0x0d0e10) : { g: new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 4.4), new THREE.MeshStandardMaterial({ color: 0x0d0e10 })), ruedas: [], T: { largo: 4.4, ancho: 1.8 } };
       escena.add(a.g); return a;
     }
     function colocarNegro() {
@@ -246,7 +246,7 @@
       seg.v += Math.max(-9 * dt, Math.min(3.2 * dt, vObj - seg.v));
       seg.s = Math.min(fin, seg.s + seg.v * dt);
       colocarNegro();
-      for (const r of a.ruedas || []) r.rotation.x -= seg.v * dt / 0.35;
+      for (const r of a.ruedas || []) r.rotation.x -= seg.v * dt / (a.radio || 0.35);
       // no se atraviesan: tu vehículo choca con él
       if (pv && Math.hypot(pv.x - a.x, pv.z - a.z) < 3.2) { const ux = pv.x - a.x, uz = pv.z - a.z, l = Math.hypot(ux, uz) || 1; pv.x = a.x + ux / l * 3.2; pv.z = a.z + uz / l * 3.2; pv.v *= -0.25; seg.sospecha = 1; }
       if (!pv && d < 1.9) { jugador.pos.x = a.x + (jugador.pos.x - a.x) / d * 1.9; jugador.pos.z = a.z + (jugador.pos.z - a.z) / d * 1.9; }

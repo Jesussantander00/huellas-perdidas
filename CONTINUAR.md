@@ -47,7 +47,7 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 ## Lo próximo
 
 1. Seguir con la **Fase 4 (motos y autos)** de `PLAN-JUEGO.md`.
-2. **Ojo con el peso:** el juego armado pesa unos 31,4 MB y el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos hay que achicar algo o separarlo en otro archivo.
+2. **Ojo con el peso:** el juego armado pesa unos 31,8 MB y el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos hay que achicar algo o separarlo en otro archivo.
 3. **Fluidez en calidad alta:** en la computadora de Jesús el valle anda a unas 51-55 imágenes por segundo sin monstruos y a unas 48 con 7 juntos (en media, más de 57). Para la fase 9.
 
 ## Herramientas de prueba (`herramientas/`)

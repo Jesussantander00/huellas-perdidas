@@ -33,6 +33,16 @@
       const m = new THREE.MeshStandardMaterial({ map, color, roughness: rough, metalness: 0, envMapIntensity: 0.5 });
       cache.set(k, m); return m;
     }
+    // tejas, ladrillo, puerta… los mismos materiales de foto que las casas del pueblo (casas-datos.js)
+    const fotos = new Map(), baja = HP.calidad && HP.calidad.nombre === 'baja';
+    function matFoto(k, color = 0xffffff, rx = 1, ry = 1, relieve = 1) {
+      const id = [k, color, rx, ry].join('|'); if (fotos.has(id)) return fotos.get(id);
+      const tex = (n) => { const t = carga.load(HP.TEX_CASAS[n]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(rx, ry); return t; };
+      const map = tex(k); map.encoding = THREE.sRGBEncoding;
+      const m = new THREE.MeshStandardMaterial({ map, color, roughness: 0.88, metalness: 0, envMapIntensity: 0.4 });
+      if (!baja) { m.normalMap = tex(k + '_n'); m.normalScale.set(relieve, relieve); }
+      fotos.set(id, m); return m;
+    }
     const grupoTodo = new THREE.Group(); escena.add(grupoTodo);
     function caja(g, w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0) {
       const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -44,10 +54,19 @@
       for (const [a, b] of [[-medio, -medio], [medio, -medio], [-medio, medio], [medio, medio], [0, 0]]) y = Math.min(y, M.alturaEn(x + a, z + b));
       g.position.set(x, y, z); g.rotation.y = giro; grupoTodo.add(g); return g;
     }
+    const mCaneta = new THREE.MeshStandardMaterial({ color: 0x8f959b, roughness: 0.45, metalness: 0.6, envMapIntensity: 0.6 });
     // techo a dos aguas: dos faldones de tablas + dos hastiales triangulares
-    function techo(g, ancho, fondo, altoPared, altoTecho, color) {
+    function techo(g, ancho, fondo, altoPared, altoTecho, color, tejas = false) {
       const mT = mat('tablas', color, ancho / 2, 2);
       const faldon = Math.hypot(ancho / 2 + 0.4, altoTecho), ang = Math.atan2(altoTecho, ancho / 2 + 0.4);
+      const mMad = mat('tablas', 0x5a4030, 2, 0.2);
+      for (const s of [-1, 1]) { // cenefas de madera en los bordes, canaleta y (si lleva) tejas
+        const f = new THREE.Group(); f.rotation.y = s * Math.PI / 2; g.add(f); const corre = ancho / 2 + 0.4, ym = altoPared + altoTecho / 2;
+        if (tejas) caja(f, fondo + 0.9, 0.1, faldon + 0.05, matFoto('tejas', 0xffffff, (fondo + 0.9) / 3.4, faldon / 3.4, 1.3), 0, ym + 0.1, corre / 2, ang);
+        for (const e of [-1, 1]) caja(f, 0.07, 0.24, faldon + 0.06, mMad, e * (fondo / 2 + 0.44), ym + 0.02, corre / 2, ang);
+        const cn = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, fondo + 0.9, 8), mCaneta); cn.rotation.z = Math.PI / 2; cn.position.set(0, altoPared - 0.02, corre + 0.06); cn.castShadow = true; f.add(cn);
+      }
+      if (tejas) { const cu = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, fondo + 0.95, 10), matFoto('tejas', 0xffffff, 0.2, 2)); cu.rotation.x = Math.PI / 2; cu.position.set(0, altoPared + altoTecho + 0.1, 0); cu.castShadow = true; g.add(cu); }
       for (const s of [-1, 1]) caja(g, faldon, 0.14, fondo + 0.8, mT, s * (ancho / 4 + 0.2), altoPared + altoTecho / 2, 0, 0, 0, -s * ang);
       const forma = new THREE.Shape([new THREE.Vector2(-ancho / 2, 0), new THREE.Vector2(ancho / 2, 0), new THREE.Vector2(0, altoTecho)]);
       const geo = new THREE.ShapeGeometry(forma);
@@ -56,11 +75,20 @@
         h.position.set(0, altoPared, s * fondo / 2); h.castShadow = true; g.add(h);
       }
     }
-    function ventana(g, x, y, z, giro) {
+    // ventana: vidrio con cortinas metido entre las jambas, alféizar y (si lleva) postigos de tablitas
+    const mMarco = mat(null, 0xcfc9bb, 1, 1, 0.6), mHerraje = new THREE.MeshStandardMaterial({ color: 0xb08d4a, roughness: 0.35, metalness: 0.8 });
+    const mVidrio = (() => {
+      const l = document.createElement('canvas'); l.width = l.height = 128; const x = l.getContext('2d'), gr = x.createLinearGradient(0, 0, 128, 128);
+      gr.addColorStop(0, '#9fb6c8'); gr.addColorStop(0.45, '#4d6070'); gr.addColorStop(1, '#2c3640'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = 'rgba(240,225,190,.6)'; x.fillRect(0, 0, 26, 128); x.fillRect(102, 0, 26, 128);
+      const t = new THREE.CanvasTexture(l); t.encoding = THREE.sRGBEncoding; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.12, metalness: 0.1, envMapIntensity: 1.2 });
+    })();
+    function ventana(g, x, y, z, giro, postigo = 0) { // (igual de los dos lados de la pared)
       const v = new THREE.Group(); v.position.set(x, y, z); v.rotation.y = giro; g.add(v);
-      caja(v, 1.1, 1.1, 0.12, mat(null, 0xf1ece2, 1, 1, 0.7), 0, 0, 0);
-      caja(v, 0.9, 0.9, 0.14, new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.15, metalness: 0.1, envMapIntensity: 1.2 }), 0, 0, 0);
-      caja(v, 0.06, 0.9, 0.16, mat(null, 0xf1ece2), 0, 0, 0); caja(v, 0.9, 0.06, 0.16, mat(null, 0xf1ece2), 0, 0, 0);
+      caja(v, 1.0, 1.1, 0.1, mVidrio, 0, 0, 0);
+      for (const s of [-1, 1]) { caja(v, 0.1, 1.3, 0.26, mMarco, s * 0.55, 0, 0); caja(v, 1.2, 0.1, 0.26, mMarco, 0, s * 0.6, 0); }
+      caja(v, 0.05, 1.1, 0.16, mMarco, 0, 0, 0); caja(v, 1, 0.05, 0.16, mMarco, 0, 0, 0); caja(v, 1.5, 0.08, 0.46, mMarco, 0, -0.69, 0);
+      if (postigo) for (const s of [-1, 1]) { const mp = mat(null, postigo, 1, 1, 0.6); caja(v, 0.5, 1.25, 0.16, mp, s * 0.87, 0, 0); for (let i = 0; i < 8; i++) caja(v, 0.4, 0.05, 0.24, mp, s * 0.87, -0.5 + i * 0.143, 0); }
     }
 
     // ---------- 1) casa de la pradera ----------
@@ -68,11 +96,17 @@
       const g = new THREE.Group(), W = 7, D = 5.6, H = 2.7;
       caja(g, W + 0.4, 0.5, D + 0.4, mat('cemento', 0xb9b3a8, 3, 1), 0, 0.25, 0);
       caja(g, W, H, D, mat('tablas', 0xffffff, 3, 1.5), 0, 0.5 + H / 2, 0);
-      techo(g, W, D, 0.5 + H, 2.1, 0x8a3b2e);
-      caja(g, 0.6, 1.8, 0.6, mat('cemento', 0x8c8378, 1, 2), 2.0, 0.5 + H + 1.4, 1.2);   // chimenea
-      caja(g, 1.05, 2.05, 0.12, mat('tablas', 0x5a3a24, 1, 1), 0.9, 0.5 + 1.02, -D / 2 - 0.04); // puerta (al norte)
+      techo(g, W, D, 0.5 + H, 2.1, 0x6a4a38, true);
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) caja(g, 0.18, H, 0.18, mMarco, sx * W / 2, 0.5 + H / 2, sz * D / 2); // esquineros
+      caja(g, 0.75, 2.1, 0.75, matFoto('ladrillo', 0xffffff, 0.47, 1.3), 2.0, 0.5 + H + 1.5, 1.2); caja(g, 0.95, 0.12, 0.95, mat('cemento', 0x9c958a), 2.0, 0.5 + H + 2.6, 1.2);   // chimenea
+      caja(g, 1.05, 2.1, 0.1, matFoto('puerta'), 0.9, 0.5 + 1.1, -D / 2 - 0.04); // puerta (al norte)
+      for (const s of [-1, 1]) caja(g, 0.12, 2.25, 0.2, mMarco, 0.9 + s * 0.58, 0.5 + 1.12, -D / 2 - 0.05);
+      caja(g, 1.28, 0.12, 0.2, mMarco, 0.9, 0.5 + 2.25, -D / 2 - 0.05);
+      { const pi = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mHerraje); pi.position.set(0.5, 1.55, -D / 2 - 0.13); g.add(pi); }
+      for (const s of [-1, 1]) caja(g, 0.14, 2.3, 0.14, mMarco, 0.9 + s * 1.2, 0.6 + 1.15, -D / 2 - 1.45); // porche: postes y techito de tejas
+      caja(g, 3, 0.1, 1.95, matFoto('tejas', 0xffffff, 0.9, 0.57, 1.3), 0.9, 3.12, -D / 2 - 0.85, -0.24); caja(g, 2.9, 0.16, 0.1, mMarco, 0.9, 2.86, -D / 2 - 1.5);
       caja(g, 2.6, 0.2, 1.6, mat('tablas', 0x9a7b5a, 2, 1), 0.9, 0.55, -D / 2 - 0.8);   // escalón / porche
-      ventana(g, -1.8, 1.9, -D / 2 - 0.05, 0); ventana(g, -1.8, 1.9, D / 2 + 0.05, 0); ventana(g, W / 2 + 0.05, 1.9, 0, Math.PI / 2); ventana(g, -W / 2 - 0.05, 1.9, 0, Math.PI / 2);
+      for (const [vx, vz, vg] of [[-1.8, -D / 2, 0], [-1.8, D / 2, 0], [1.5, D / 2, 0], [W / 2, 0, Math.PI / 2], [-W / 2, 0, Math.PI / 2]]) ventana(g, vx, 1.95, vz, vg, 0x2f5a45);
       colocar(g, -24, 60, 0.15, 4);
       C.caja(-24, 60, W + 0.4, D + 0.4, 0.15);
       // casita del perro, al lado de la puerta
@@ -93,6 +127,8 @@
       caja(g, W + 0.3, 0.4, D + 0.3, mat('cemento', 0xa8a197, 3, 4), 0, 0.2, 0);
       caja(g, W, H, D, mat('tablas', 0xff6650, 3, 2), 0, 0.4 + H / 2, 0);
       techo(g, W, D, 0.4 + H, 3.2, 0x3e3a38);
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) caja(g, 0.24, H, 0.24, mMarco, sx * W / 2, 0.4 + H / 2, sz * D / 2);
+      for (const s of [-1, 1]) { caja(g, W, 0.22, 0.12, mMarco, 0, 0.4 + H, s * (D / 2 + 0.04)); for (const z of [-3.6, 0, 3.6]) ventana(g, s * W / 2, 2.6, z, Math.PI / 2); }
       for (const s of [-1, 1]) caja(g, 1.6, 3.2, 0.12, mat('tablas', 0xe9e2d6, 1, 1), s * 0.85, 0.4 + 1.6, -D / 2 - 0.05); // portón
       caja(g, 3.4, 0.16, 0.14, mat(null, 0xe9e2d6), 0, 2.0, -D / 2 - 0.12, 0, 0, 0.75);
       caja(g, 3.4, 0.16, 0.14, mat(null, 0xe9e2d6), 0, 2.0, -D / 2 - 0.12, 0, 0, -0.75);

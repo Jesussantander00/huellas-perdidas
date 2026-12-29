@@ -25,41 +25,16 @@
       const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
     }
     const puntos = (x, n, k, colores, tam = 2) => { for (let i = 0; i < k; i++) { x.fillStyle = colores[Math.floor(azar() * colores.length)]; x.fillRect(azar() * n, azar() * n, tam * (0.5 + azar()), tam * (0.5 + azar())); } };
+    const cargaFoto = new THREE.TextureLoader();
+    function foto(k, color = true) { const t = cargaFoto.load(HP.TEX_CASAS[k]); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; }
     const TEX = {
-      // asfalto: gris oscuro con piedritas, manchas y grietas finas (tesela de 4 m)
-      asfalto: lienzo(256, (x, n) => {
-        x.fillStyle = '#3d3f42'; x.fillRect(0, 0, n, n);
-        puntos(x, n, 5000, ['#2f3134', '#484a4e', '#55575b', '#36383b'], 2);
-        for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(20,20,22,.18)'; x.beginPath(); x.ellipse(azar() * n, azar() * n, 10 + azar() * 30, 6 + azar() * 18, azar() * 3, 0, 7); x.fill(); }
-        x.strokeStyle = 'rgba(25,25,27,.5)'; x.lineWidth = 1; for (let i = 0; i < 3; i++) { x.beginPath(); let a = azar() * n, b = azar() * n; x.moveTo(a, b); for (let k = 0; k < 6; k++) { a += (azar() - 0.5) * 30; b += azar() * 18; x.lineTo(a, b); } x.stroke(); }
-      }),
-      // vereda: baldosas de 40 cm (tesela de 2 m)
-      vereda: lienzo(256, (x, n) => {
-        x.fillStyle = '#a7a39a'; x.fillRect(0, 0, n, n); puntos(x, n, 2500, ['#9a968d', '#b3afa6', '#8f8b83'], 2);
-        x.strokeStyle = 'rgba(70,68,64,.55)'; x.lineWidth = 2; for (let a = 0; a <= n; a += n / 5) { x.beginPath(); x.moveTo(a, 0); x.lineTo(a, n); x.stroke(); x.beginPath(); x.moveTo(0, a); x.lineTo(n, a); x.stroke(); }
-        for (let i = 0; i < 4; i++) { x.fillStyle = 'rgba(60,70,40,.25)'; x.fillRect(Math.floor(azar() * 5) * n / 5, Math.floor(azar() * 5) * n / 5, n / 5, n / 5); }
-      }),
+      // asfalto, vereda, revoque, ladrillo, tejas y puerta: fotos reales (Poly Haven, CC0; casas-datos.js)
+      asfalto: foto('asfalto'), vereda: foto('vereda'), revoque: foto('revoque'), ladrillo: foto('ladrillo'), tejas: foto('tejas'), puerta: foto('puerta'),
       // baldosa de la plaza: dibujo en damero terracota y beige (tesela de 2 m)
       plaza: lienzo(256, (x, n) => {
         const q = n / 8; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#b0673f' : '#d8c7a2'; x.fillRect(i * q, j * q, q, q); }
         puntos(x, n, 1800, ['rgba(0,0,0,.12)', 'rgba(255,255,255,.1)'], 2);
         x.strokeStyle = 'rgba(60,50,40,.5)'; x.lineWidth = 1.5; for (let a = 0; a <= n; a += q) { x.beginPath(); x.moveTo(a, 0); x.lineTo(a, n); x.stroke(); x.beginPath(); x.moveTo(0, a); x.lineTo(n, a); x.stroke(); }
-      }),
-      // revoque (pared pintada): blanco con textura, se tiñe con el color de cada casa (tesela de 3 m)
-      revoque: lienzo(256, (x, n) => {
-        x.fillStyle = '#e9e4da'; x.fillRect(0, 0, n, n); puntos(x, n, 6000, ['#dcd6ca', '#f3efe6', '#d2ccbf'], 2);
-        for (let i = 0; i < 5; i++) { const g = x.createLinearGradient(0, n * 0.7, 0, n); g.addColorStop(0, 'rgba(120,110,95,0)'); g.addColorStop(1, 'rgba(120,110,95,.25)'); x.fillStyle = g; x.fillRect(azar() * n, n * 0.7, 20 + azar() * 40, n * 0.3); }
-      }),
-      // ladrillo a la vista (tesela de 2 m)
-      ladrillo: lienzo(256, (x, n) => {
-        x.fillStyle = '#b8ada0'; x.fillRect(0, 0, n, n); const h = n / 16, w = n / 6;
-        for (let f = 0; f < 16; f++) for (let c = -1; c < 7; c++) { const o = f % 2 ? w / 2 : 0, v = azar(); x.fillStyle = v < 0.3 ? '#9b4a33' : v < 0.65 ? '#a9553a' : v < 0.9 ? '#8c412d' : '#b8664a'; x.fillRect(c * w + o + 1.5, f * h + 1.2, w - 3, h - 2.4); }
-        puntos(x, n, 1500, ['rgba(0,0,0,.12)'], 2);
-      }),
-      // tejas coloniales (tesela de 2 m)
-      tejas: lienzo(256, (x, n) => {
-        x.fillStyle = '#7d3524'; x.fillRect(0, 0, n, n); const fh = n / 10, cw = n / 12;
-        for (let f = 0; f < 10; f++) for (let c = 0; c < 12; c++) { const g = x.createLinearGradient(c * cw, 0, (c + 1) * cw, 0); const b = 0.85 + azar() * 0.3; g.addColorStop(0, `rgba(${110 * b | 0},${45 * b | 0},${30 * b | 0},1)`); g.addColorStop(0.5, `rgba(${180 * b | 0},${80 * b | 0},${52 * b | 0},1)`); g.addColorStop(1, `rgba(${100 * b | 0},${40 * b | 0},${28 * b | 0},1)`); x.fillStyle = g; x.fillRect(c * cw + (f % 2) * cw / 2, f * fh, cw - 1, fh - 3); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(c * cw + (f % 2) * cw / 2, f * fh + fh - 3, cw, 3); }
       }),
       // chapa acanalada (tesela de 2 m)
       chapa: lienzo(128, (x, n) => { for (let a = 0; a < n; a += 8) { const g = x.createLinearGradient(a, 0, a + 8, 0); g.addColorStop(0, '#7b8088'); g.addColorStop(0.5, '#c3c7cc'); g.addColorStop(1, '#6d7178'); x.fillStyle = g; x.fillRect(a, 0, 8, n); } puntos(x, n, 300, ['rgba(120,70,40,.25)'], 3); }),
@@ -79,39 +54,40 @@
         const g = x.createRadialGradient(n / 2, n / 2, 4, n / 2, n / 2, n * 0.6); g.addColorStop(0, '#ffe2a0'); g.addColorStop(1, '#d08a3a'); x.fillStyle = g; x.fillRect(8, 8, n - 16, n - 16);
         x.fillStyle = '#000'; x.fillRect(n / 2 - 3, 8, 6, n - 16); x.fillRect(8, n / 2 - 3, n - 16, 6);
       }, false),
-      // puerta de madera con tablas
-      puerta: lienzo(128, (x, n) => { x.fillStyle = '#5a3a22'; x.fillRect(0, 0, n, n); for (let a = 0; a < n; a += n / 6) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(a, 0, 2, n); } x.strokeStyle = '#3a2412'; x.lineWidth = 4; x.strokeRect(14, 12, n - 28, n * 0.38); x.strokeRect(14, n * 0.55, n - 28, n * 0.35); x.fillStyle = '#d4b24a'; x.beginPath(); x.arc(n * 0.8, n * 0.55, 5, 0, 7); x.fill(); }, false),
       // persiana metálica del taller
       persiana: lienzo(128, (x, n) => { for (let a = 0; a < n; a += 6) { x.fillStyle = a % 12 ? '#8b9096' : '#a7abb1'; x.fillRect(0, a, n, 6); } }),
     };
     // escala de cada textura en metros (cuánto mide una tesela)
-    const TESELA = { asfalto: 4, vereda: 2, plaza: 2, revoque: 3, ladrillo: 2, tejas: 2, chapa: 2, madera: 2 };
+    const TESELA = { asfalto: 3, vereda: 2.4, plaza: 2, revoque: 1.8, hormigon: 1.8, ladrillo: 1.6, tejas: 3.4, chapa: 2, madera: 2 };
 
     // =====================================================================
     // materiales y el juntador de mallas (una malla por material)
     // =====================================================================
     const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, metalness: 0, envMapIntensity: 0.35 }, o));
     const MAT = {
-      asfalto: std({ map: TEX.asfalto, roughness: 0.95, color: 0xd0d0d0 }),
+      asfalto: std({ map: TEX.asfalto, roughness: 0.95, color: 0xffffff }),
       vereda: std({ map: TEX.vereda, color: 0xc8c8c8 }),
-      cordon: std({ color: 0xb9b6ae, roughness: 0.85 }),
+      cordon: std({ map: TEX.revoque, color: 0x6f6d68 }),
       plaza: std({ map: TEX.plaza, color: 0xcfcfcf }),
-      ladrillo: std({ map: TEX.ladrillo, color: 0xd8d8d8 }),
-      tejas: std({ map: TEX.tejas, color: 0xd0d0d0, roughness: 0.8 }),
+      ladrillo: std({ map: TEX.ladrillo }),
+      tejas: std({ map: TEX.tejas, roughness: 0.85 }),
       chapa: std({ map: TEX.chapa, color: 0xcfcfcf, roughness: 0.45, metalness: 0.6, envMapIntensity: 0.7 }),
       madera: std({ map: TEX.madera, color: 0xffffff, emissive: 0x2a1a0e, emissiveIntensity: 0.6 }),
       maderaOscura: std({ color: 0x4a3020 }),
-      pinturaBlanca: std({ color: 0xf2f2ee, roughness: 0.6 }),
+      pinturaBlanca: std({ color: 0xc9c9c4, roughness: 0.6 }),
       pinturaAmarilla: std({ color: 0xf2c230, roughness: 0.6 }),
       metal: std({ color: 0x3b4047, roughness: 0.45, metalness: 0.7, envMapIntensity: 0.6 }),
       metalClaro: std({ color: 0xa9aeb5, roughness: 0.4, metalness: 0.75, envMapIntensity: 0.7 }),
-      hormigon: std({ color: 0x9d9a93 }),
+      hormigon: std({ map: TEX.revoque, color: 0xa9a59c }),
       piedra: std({ color: 0x8e8a82, roughness: 0.95, flatShading: true }),
       tronco: std({ color: 0x5a4030 }),
       copa: std({ color: 0x3f6b2b, flatShading: true, envMapIntensity: 0.15 }),
       vidrio: std({ map: TEX.ventana, emissiveMap: TEX.ventanaLuz, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.25, metalness: 0.1, envMapIntensity: 0.9 }),
       vidrioOscuro: std({ map: TEX.ventana, roughness: 0.25, metalness: 0.1, envMapIntensity: 0.9 }),
-      puerta: std({ map: TEX.puerta }),
+      puerta: std({ map: TEX.puerta, roughness: 0.6 }),
+      marco: std({ color: 0xcfc9bb, roughness: 0.55 }), marcoOscuro: std({ color: 0x3c2616, roughness: 0.6 }),
+      postigoVerde: std({ color: 0x2f5a45, roughness: 0.6 }), postigoAzul: std({ color: 0x3d5f85, roughness: 0.6 }), postigoMadera: std({ color: 0x55341d, roughness: 0.65 }),
+      reja: std({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6 }), barro: std({ color: 0xa85a38 }), hojas: std({ color: 0x4f7a35, flatShading: true, envMapIntensity: 0.15 }), flor: std({ color: 0xd23f5a, flatShading: true }),
       persiana: std({ map: TEX.persiana, metalness: 0.4, roughness: 0.5 }),
       foco: new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffd890, emissiveIntensity: 0.1, roughness: 0.3 }),
       agua: std({ color: 0x3f7fa0, roughness: 0.1, metalness: 0.2, envMapIntensity: 1, transparent: true, opacity: 0.85 }),
@@ -120,16 +96,14 @@
     };
     // las paredes pintadas: un material por color (revoque teñido)
     const COLORES = { crema: 0xf1e2c0, celeste: 0xa9cbe0, rosa: 0xe8b7a8, verdeAgua: 0xa8d5c2, amarillo: 0xf0d27a, blanco: 0xf4f1ea, salmon: 0xeaa27a, azul: 0x5f86b5, gris: 0xbab7b0 };
-    for (const [k, c] of Object.entries(COLORES)) MAT['pared_' + k] = std({ map: TEX.revoque, color: c });
+    for (const [k, c] of Object.entries(COLORES)) MAT['pared_' + k] = std({ map: TEX.revoque, color: new THREE.Color(c).multiplyScalar(0.74) }); // (más apagado: al sol no se queman)
     for (const m of [MAT.asfalto, MAT.vereda, MAT.plaza, MAT.ladrillo, MAT.tejas, MAT.chapa, MAT.madera, MAT.paredInterior, ...Object.keys(COLORES).map((k) => MAT['pared_' + k])]) if (m.map) m.map.repeat.set(1, 1);
     // relieve real (normal maps CC0): el asfalto granulado, el cemento, el revoque y la madera
-    if (HP.NORMALES && !(HP.calidad && HP.calidad.nombre === 'baja')) {
-      const tl = new THREE.TextureLoader(), rel = (k) => { const t = tl.load(HP.NORMALES[k]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
-      const N = { asfalto: rel('asfalto'), cemento: rel('cemento'), revoque: rel('revoque'), madera: rel('madera') };
+    if (!(HP.calidad && HP.calidad.nombre === 'baja')) {
       const poner = (m, t, f) => { m.normalMap = t; m.normalScale.set(f, f); m.needsUpdate = true; };
-      poner(MAT.asfalto, N.asfalto, 0.35); poner(MAT.vereda, N.cemento, 0.6); poner(MAT.plaza, N.cemento, 0.5); poner(MAT.madera, N.madera, 0.6);
-      for (const k of Object.keys(COLORES)) poner(MAT['pared_' + k], N.revoque, 0.7);
-      poner(MAT.paredInterior, N.revoque, 0.4);
+      for (const [k, f] of [['asfalto', 0.8], ['vereda', 1], ['ladrillo', 1.1], ['tejas', 1.3], ['puerta', 1]]) poner(MAT[k], foto(k + '_n', false), f);
+      const r = foto('revoque_n', false); for (const k of Object.keys(COLORES)) poner(MAT['pared_' + k], r, 0.5); poner(MAT.hormigon, r, 1); poner(MAT.paredInterior, r, 0.4); poner(MAT.plaza, r, 0.5);
+      if (HP.NORMALES) { const t = cargaFoto.load(HP.NORMALES.madera); t.wrapS = t.wrapT = THREE.RepeatWrapping; poner(MAT.madera, t, 0.6); }
     }
 
     const baldes = new Map(); // material → { pos, nor, uv }
@@ -268,28 +242,71 @@
       // zócalo oscuro (en los locales con interior, solo por fuera de las paredes)
       if (!interior) pon(W + 0.06, 0.5, D + 0.06, 'hormigon', x, y0, z);
       // techo
-      if (techo === 'dos') {
-        const alero = 0.5, hr = Math.min(3, D * 0.35), lw = (frente === 'n' || frente === 's') ? W : D, ld = (frente === 'n' || frente === 's') ? D : W;
-        const forma = new THREE.Shape(); forma.moveTo(-ld / 2 - alero, 0); forma.lineTo(ld / 2 + alero, 0); forma.lineTo(0, hr); forma.lineTo(-ld / 2 - alero, 0);
-        const g = new THREE.ExtrudeGeometry(forma, { depth: lw + alero * 2, bevelEnabled: false }); g.translate(0, 0, -(lw + alero * 2) / 2);
-        const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / TESELA.tejas, uv.getY(i) / TESELA.tejas);
-        agregar(g, 'tejas', x, y0 + h, z, (frente === 'n' || frente === 's') ? Math.PI / 2 : 0);
+      // pieza(…): una caja pegada a una cara de la casa: u a lo largo de la cara, n hacia afuera
+      const cara = (a, b, giro) => { const [px, , pz] = at(a, b, 0), r = ry + giro, s = Math.sin(r), c = Math.cos(r); return (geo, k, u, y, n, rx = 0, rz = 0) => agregar(geo, k, px + c * u + s * n, y0 + y, pz - s * u + c * n, r, rx, rz); };
+      const tubo = (r, l, lados = 8) => new THREE.CylinderGeometry(r, r, l, lados);
+      const medio = cara(0, 0, 0);
+      if (techo === 'dos') { // dos aguas de tejas con alero, cumbrera, cenefas y canaletas
+        const al = 0.6, hr = Math.min(3, d * 0.33), corre = d / 2 + al, L = Math.hypot(corre, hr), inc = Math.atan2(hr, corre), an = w + al * 2;
+        for (const giro of [0, Math.PI]) {
+          const f = cara(0, 0, giro);
+          f(caja(an, 0.1, L, 'tejas'), 'tejas', 0, h + hr / 2 + 0.06, corre / 2, inc);
+          f(caja(an - 0.04, 0.05, L - 0.04, 'x'), 'marcoOscuro', 0, h + hr / 2 - 0.02, corre / 2, inc);
+          for (const s of [-1, 1]) f(caja(0.07, 0.2, L + 0.04, 'x'), 'marcoOscuro', s * an / 2, h + hr / 2 + 0.03, corre / 2, inc); // cenefas
+          f(tubo(0.075, an), 'metalClaro', 0, h - 0.02, corre + 0.06, 0, Math.PI / 2);                                              // canaleta
+          f(tubo(0.045, h - 0.1), 'metalClaro', (w / 2 - 0.12), h / 2, d / 2 + 0.07);                                               // bajada
+          const cd = tubo(0.045, al + 0.1); f(cd, 'metalClaro', w / 2 - 0.12, h - 0.06, d / 2 + al / 2 + 0.03, Math.PI / 2);
+        }
+        medio(tubo(0.13, an + 0.04), 'tejas', 0, h + hr + 0.08, 0, 0, Math.PI / 2);
+        const hk = hr * al / corre, tri = new THREE.Shape(); tri.moveTo(-d / 2, 0); tri.lineTo(d / 2, 0); tri.lineTo(d / 2, hk); tri.lineTo(0, hr); tri.lineTo(-d / 2, hk); tri.lineTo(-d / 2, 0);
+        for (const s of [-1, 1]) {
+          const f = cara(s * w / 2, 0, s * Math.PI / 2), g = new THREE.ExtrudeGeometry(tri, { depth: 0.2, bevelEnabled: false }), uv = g.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / TESELA.revoque, uv.getY(i) / TESELA.revoque);
+          f(g, pared, 0, h, -0.2);
+          f(caja(0.62, 0.62, 0.08, 'x'), 'marco', 0, h + hr * 0.42, 0.02); for (let i = 0; i < 5; i++) f(caja(0.5, 0.05, 0.06, 'x'), 'marcoOscuro', 0, h + hr * 0.42 - 0.2 + i * 0.1, 0.06, 0.5); // respiradero
+        }
+        const ca = (azar() < 0.5 ? -1 : 1) * w * 0.27, cb = d * 0.16, yc = h + hr * (1 - cb / corre); // chimenea de ladrillo
+        const ch = cara(ca, cb, 0); ch(caja(0.75, 1.7, 0.75, 'ladrillo'), 'ladrillo', 0, yc + 0.35, 0); ch(caja(0.95, 0.1, 0.95, 'x'), 'hormigon', 0, yc + 1.24, 0); ch(tubo(0.15, 0.4, 10), 'barro', 0, yc + 1.48, 0);
       } else if (techo === 'chapa') {
         pon(W + 0.8, 0.12, D + 0.8, 'chapa', x, y0 + h, z);
-      } else {
-        pon(W + 0.3, 0.35, D + 0.3, 'hormigon', x, y0 + h, z); // terraza con parapeto
+      } else { // terraza: cornisa, parapeto y tanque de agua
+        pon(W + 0.44, 0.14, D + 0.44, 'hormigon', x, y0 + h - 0.05, z); pon(W, 0.06, D, 'hormigon', x, y0 + h + 0.06, z);
+        for (const [a, b, l, giro] of [[0, -d / 2, w, 0], [0, d / 2, w, Math.PI], [w / 2, 0, d, Math.PI / 2], [-w / 2, 0, d, -Math.PI / 2]]) { const f = cara(a, b, giro); f(caja(l, 0.7, 0.2, pared), pared, 0, h + 0.4, -0.1); f(caja(l + 0.1, 0.08, 0.32, 'hormigon'), 'hormigon', 0, h + 0.78, -0.1); }
+        const t = cara(w * 0.24, d * 0.2, 0); for (const [u, n] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) t(caja(0.1, 1, 0.1, 'x'), 'hormigon', u, h + 0.55, n);
+        t(caja(1.3, 0.1, 1.3, 'x'), 'hormigon', 0, h + 1.08, 0); t(tubo(0.62, 1.15, 16), 'hormigon', 0, h + 1.7, 0); t(new THREE.ConeGeometry(0.68, 0.25, 16), 'hormigon', 0, h + 2.4, 0);
+      }
+      if (!interior) { // antena de televisión
+        const f = cara(-w * 0.3, d * 0.22, 0), ya = h + (techo === 'dos' ? 1.2 : 0.4); f(tubo(0.02, 2.6, 5), 'metalClaro', 0, ya + 1.3, 0); f(caja(0.02, 0.02, 1.2, 'x'), 'metalClaro', 0, ya + 2.5, 0);
+        for (let i = 0; i < 6; i++) f(caja(0.75 - i * 0.07, 0.015, 0.015, 'x'), 'metalClaro', 0, ya + 2.5, -0.5 + i * 0.2);
       }
       // puerta y ventanas en el frente (y ventanas en el fondo)
-      const ventana = (a, yb, b, vw, vh, luz) => { const [px, , pz] = at(a, b, 0); agregar(new THREE.PlaneGeometry(vw, vh), luz ? 'vidrio' : 'vidrioOscuro', px, y0 + yb + vh / 2, pz, ry + (b > 0 ? Math.PI : 0)); };
-      if (!interior) { const [px, , pz] = at(0, -d / 2 - 0.02, 0); agregar(new THREE.PlaneGeometry(1.2, 2.3), puerta, px, y0 + 1.15, pz, ry); }
-      const fondo = d, ancho = w;
-      const pisos = Math.max(1, Math.floor(h / 3.2));
-      for (let p = 0; p < pisos; p++) for (let a = -ancho / 2 + 1.8; a <= ancho / 2 - 1.8; a += 2.6) {
-        if (p === 0 && Math.abs(a) < 1.4) continue; // la puerta
-        const luz = azar() < 0.6;
-        ventana(a, 1.0 + p * 3.2, -fondo / 2 - 0.02, 1.2, 1.4, luz);
-        if (!interior) ventana(a, 1.0 + p * 3.2, fondo / 2 + 0.02, 1.2, 1.4, azar() < 0.4);
+      const casa = !nombre, madera = azar() < 0.4, marcoK = madera ? 'marcoOscuro' : 'marco', postigo = casa && techo === 'dos' ? ['postigoVerde', 'postigoAzul', 'postigoMadera'][Math.floor(azar() * 3)] : null, conReja = azar() < 0.45;
+      const ventana = (a, b, giro, yb, vw, vh, luz) => { // vidrio metido entre las jambas, con alféizar, dintel, postigos o rejas
+        const f = cara(a, b, giro), yc = yb + vh / 2;
+        f(new THREE.PlaneGeometry(vw, vh), luz ? 'vidrio' : 'vidrioOscuro', 0, yc, 0.015);
+        for (const s of [-1, 1]) { f(caja(0.09, vh + 0.18, 0.13, 'x'), marcoK, s * (vw / 2 + 0.045), yc, 0.055); f(caja(vw, 0.09, 0.13, 'x'), marcoK, 0, yc + s * (vh / 2 + 0.045), 0.055); }
+        f(caja(vw + 0.42, 0.07, 0.26, 'x'), 'hormigon', 0, yb - 0.12, 0.11);
+        if (postigo) for (const s of [-1, 1]) { const u = s * (vw / 2 + 0.36); f(caja(0.5, vh + 0.12, 0.045, 'x'), postigo, u, yc, 0.03); for (let i = 0; i < 9; i++) f(caja(0.4, 0.05, 0.03, 'x'), postigo, u, yb + 0.1 + i * (vh - 0.2) / 8, 0.06, 0.6); }
+        else if (conReja && yb < 2) { for (let i = 0; i < 8; i++) f(caja(0.022, vh + 0.1, 0.022, 'x'), 'reja', -vw / 2 + i * vw / 7, yc, 0.19); for (const s of [-1, 0, 1]) f(caja(vw + 0.12, 0.03, 0.025, 'x'), 'reja', 0, yc + s * vh * 0.42, 0.19); }
+        if (casa && yb < 2 && azar() < 0.45) { f(caja(vw * 0.85, 0.18, 0.2, 'x'), 'barro', 0, yb + 0.0, 0.13); for (let i = 0; i < 6; i++) f(new THREE.IcosahedronGeometry(0.1 + azar() * 0.05, 0), i % 3 === 1 ? 'flor' : 'hojas', (i / 5 - 0.5) * vw * 0.75, yb + 0.13 + azar() * 0.06, 0.13); } // malvones
+      };
+      if (!interior) { // la puerta: marco, picaporte, escalón y, en las casas, un alero de tejas con ménsulas
+        const f = cara(0, -d / 2, 0);
+        f(new THREE.PlaneGeometry(1.1, 2.25), puerta, 0, 1.28, 0.03); f(caja(1.7, 0.16, 0.7, 'x'), 'hormigon', 0, 0.08, 0.35);
+        for (const s of [-1, 1]) f(caja(0.12, 2.4, 0.16, 'x'), marcoK, s * 0.61, 1.36, 0.07); f(caja(1.34, 0.12, 0.16, 'x'), marcoK, 0, 2.46, 0.07);
+        f(new THREE.SphereGeometry(0.045, 8, 6), 'metalClaro', 0.42, 1.25, 0.08);
+        if (casa) { f(caja(2.1, 0.09, 1.0, 'tejas'), 'tejas', 0, 2.92, 0.42, 0.42); for (const s of [-0.85, 0.85]) f(caja(0.08, 0.08, 0.95, 'x'), 'marcoOscuro', s, 2.7, 0.36, -0.55); f(new THREE.SphereGeometry(0.09, 8, 6), 'foco', 0.85, 2.15, 0.12); }
       }
+      const fondo = d, ancho = w, pisos = Math.max(1, Math.floor(h / 3.2));
+      for (let p = 0; p < pisos; p++) {
+        for (let a = -ancho / 2 + 1.8; a <= ancho / 2 - 1.8 + 0.01; a += 2.6) {
+          if (p === 0 && Math.abs(a) < (postigo ? 1.95 : 1.4)) continue; // la puerta
+          ventana(a, -fondo / 2, 0, 1.0 + p * 3.2, 1.2, 1.4, azar() < 0.6);
+          if (!interior) ventana(a, fondo / 2, Math.PI, 1.0 + p * 3.2, 1.2, 1.4, azar() < 0.4);
+        }
+        if (!interior) for (const s of [-1, 1]) for (let b = -fondo / 2 + 2.6; b <= fondo / 2 - 2.2; b += 3.6) ventana(s * ancho / 2, b, s * Math.PI / 2, 1.0 + p * 3.2, 1.2, 1.4, azar() < 0.4);
+      }
+      if (!interior && azar() < 0.6) { const f = cara(ancho / 2, fondo / 2 - 0.9, Math.PI / 2); f(caja(0.85, 0.6, 0.32, 'x'), 'pinturaBlanca', 0, 2.7, 0.2); f(new THREE.CircleGeometry(0.22, 16), 'metal', -0.12, 2.7, 0.365); } // aire acondicionado
       if (nombre) { const [px, , pz] = at(0, -fondo / 2 - 0.06, 0); cartel(nombre, colorCartel, '#fff6e0', Math.min(w - 1, 6), 0.9, px, y0 + Math.min(h - 0.6, 3.2), pz, ry); }
       if (toldo) { // toldo a rayas sobre la vereda
         const c = document.createElement('canvas'); c.width = 128; c.height = 16; const g = c.getContext('2d');

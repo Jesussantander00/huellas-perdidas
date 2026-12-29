@@ -131,6 +131,36 @@
     }
     return { g, cuerpo, ruedas, fuegos, asientos, tablero: { lz: lzT, tex: texT, malla: reloj }, mats: m };
   }
+  // la camioneta y el auto negro con el modelo realista (autos-reales.js); si no carga, queda la forma de antes
+  function construirReal(tipo) {
+    const negro = tipo === 'negro', color = negro ? 0x0b0c0e : 0x2b5274;
+    const g = new THREE.Group(), cuerpo = new THREE.Group(), sombra = HP.sombraAuto(); g.add(cuerpo, sombra);
+    const m = materiales(color), ruedas = []; m.pintura = HP.pinturaAuto(color);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const r = new THREE.Group(), gira = new THREE.Group(); r.add(gira); r.position.set(sx * 0.706, 0.351, sz * 1.507); g.add(r); ruedas.push({ r, gira, delantera: sz < 0, sx, sz }); }
+    if (negro) { // jaula en la caja: barrotes, piso y techo de rejas
+      const fierro = new THREE.MeshStandardMaterial({ color: 0x8d9094, roughness: 0.4, metalness: 0.85 }), b = (largo, x, y, z, rx, rz, r = 0.016) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, largo, 6), fierro); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; cuerpo.add(o); };
+      const X = 0.62, Z0 = 0.72, Z1 = 2.38, Y0 = 0.72, Y1 = 1.78, H = Y1 - Y0, Y = (Y0 + Y1) / 2, Q = Math.PI / 2;
+      for (const sx of [-X, X]) { for (let k = 0; k <= 9; k++) b(H, sx, Y, Z0 + (Z1 - Z0) * k / 9, 0, 0, k % 9 ? 0.012 : 0.026); for (const y of [Y0, Y1]) b(Z1 - Z0, sx, y, (Z0 + Z1) / 2, Q, 0, 0.024); }
+      for (const z of [Z0, Z1]) { for (let k = 1; k < 7; k++) b(H, -X + 2 * X * k / 7, Y, z, 0, 0, 0.012); for (const y of [Y0, Y1]) b(2 * X, 0, y, z, 0, Q, 0.024); }
+      for (let k = 1; k < 9; k++) b(2 * X, 0, Y1, Z0 + (Z1 - Z0) * k / 9, 0, Q, 0.012);
+      if (HP.fusionar) HP.fusionar(cuerpo, { directos: true });
+    }
+    const lzT = document.createElement('canvas'); lzT.width = 256; lzT.height = 128;
+    const texT = new THREE.CanvasTexture(lzT); texT.encoding = THREE.sRGBEncoding;
+    // por dentro: tablero y paneles de las puertas (de afuera no se ven)
+    const forro = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 1, envMapIntensity: 0.35 });
+    for (const [w, h, d, x, y, z] of [[1.4, 0.5, 0.4, 0, 0.95, -0.72], [0.04, 0.62, 1.3, -0.71, 0.83, 0.05], [0.04, 0.62, 1.3, 0.71, 0.83, 0.05]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), forro); o.position.set(x, y, z); cuerpo.add(o); }
+    const reloj = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.18), new THREE.MeshBasicMaterial({ map: texT })); reloj.position.set(-0.36, 1.15, -0.5); reloj.rotation.set(-0.3, 0, 0); cuerpo.add(reloj);
+    const v = { g, cuerpo, ruedas, fuegos: [], tablero: { lz: lzT, tex: texT, malla: reloj }, mats: m, radio: 0.351, caja: { x: 0.9, z0: 2.4, z1: 2.8 },
+      asientos: { conductor: { pos: new THREE.Vector3(-0.36, 0.45, 0.05), ver: false }, perro: { pos: new THREE.Vector3(0, 0.74, 1.5) } } };
+    v.listo = HP.vestirAuto('camioneta', { cuerpo, sombra, pintura: m.pintura, faro: m.faro, piloto: m.piloto, vidrio: m.cristal, propio: true, ruedas: ruedas.map((r) => ({ sitio: r.r, gira: r.gira, sx: r.sx, sz: r.sz })) }).catch(() => {
+      const w = construir(tipo); while (cuerpo.children.length) cuerpo.remove(cuerpo.children[0]); while (w.cuerpo.children.length) cuerpo.add(w.cuerpo.children[0]);
+      ruedas.forEach((r, i) => { r.r.position.copy(w.ruedas[i].r.position); while (w.ruedas[i].gira.children.length) r.gira.add(w.ruedas[i].gira.children[0]); });
+      Object.assign(m, w.mats); Object.assign(v.tablero, w.tablero); v.caja.x = 0.99; v.caja.z0 = v.caja.z1 = 2.25;
+      for (const k in w.asientos) v.asientos[k].pos.copy(w.asientos[k].pos);
+    });
+    return v;
+  }
   // los dos relojes del tablero (velocidad y vueltas del motor)
   function pintarTablero(T, kmh, rpm, marcha) {
     const x = T.lz.getContext('2d'); x.fillStyle = '#0c0d10'; x.fillRect(0, 0, 256, 128);
@@ -170,7 +200,7 @@
     ];
     const lista = LUGARES.map((L) => {
       const g0 = D.vehiculos[L.id] || L;
-      const mod = construir(L.tipo);
+      const mod = HP.vestirAuto && L.tipo !== 'buggy' ? construirReal(L.tipo) : construir(L.tipo);
       escena.add(mod.g);
       const v = Object.assign({ id: L.id, tipo: L.tipo, x: g0.x, z: g0.z, h: g0.h, y: 0, vy: 0, v: 0, vl: 0, giro: 0, pitch: 0, roll: 0, enAire: false, gas: 0,
         marcha: 1, rpm: 850, tCambio: 0, aLong: 0, yaw: 0, susP: 0, susPv: 0, susR: 0, susRv: 0, susY: 0, susYv: 0, suelo: 'pasto', danio: 0 }, DATOS[L.tipo], mod);
@@ -181,7 +211,6 @@
     // faros: una sola luz (siempre en la escena, así no se recompilan los materiales) que va con el vehículo que manejás
     const faro = new THREE.SpotLight(0xfff0d0, 0, 75, 0.55, 0.55, 1.1);
     escena.add(faro, faro.target);
-    const mFaros = lista.map((v) => { let m = null; v.cuerpo.traverse((o) => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex() === 0xffe3b0) m = o.material; }); return m; });
     const vel = new THREE.Vector3();
 
     // ¿qué suelo hay en (x, z)? asfalto en las calles y rutas del pueblo, tierra en los caminos,
@@ -232,7 +261,7 @@
       }
       v.raspones = v.raspones || [];
       if (v.raspones.length >= 8) { const viejo = v.raspones.shift(); v.cuerpo.remove(viejo); }
-      const l = Math.hypot(pto.x, pto.z) || 1, dx = pto.x / l, dz = pto.z / l, ax = 0.99, az = 2.25;
+      const l = Math.hypot(pto.x, pto.z) || 1, dx = pto.x / l, dz = pto.z / l, ax = v.caja ? v.caja.x : 0.99, az = v.caja ? (dz < 0 ? v.caja.z0 : v.caja.z1) : 2.25;
       const t = Math.min(ax / Math.max(1e-3, Math.abs(dx)), az / Math.max(1e-3, Math.abs(dz))), lado = ax / Math.max(1e-3, Math.abs(dx)) < az / Math.max(1e-3, Math.abs(dz));
       const tam = Math.min(1.3, 0.45 + fuerza * 0.03);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(tam, tam * 0.5), new THREE.MeshStandardMaterial({ map: texRaspon, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3 }));
@@ -243,14 +272,17 @@
     function abollar(v, wx, wz, fuerza) {
       let malla = null; v.cuerpo.traverse((o) => { if (!malla && o.isMesh && o.material === v.mats.pintura) malla = o; });
       if (!malla) return;
-      const pto = malla.worldToLocal(new THREE.Vector3(wx, v.y + 0.8, wz)), pos = malla.geometry.attributes.position, prof = Math.min(0.26, fuerza * 0.014);
+      // el modelo realista tiene la chapa en varias piezas: se hunden todas juntas
+      const chapas = malla.name ? v.cuerpo.children.filter((o) => /^auto_/.test(o.name)) : [malla];
+      const pto = malla.worldToLocal(new THREE.Vector3(wx, v.y + 0.8, wz)), prof = Math.min(0.26, fuerza * 0.014);
+      for (const pieza of chapas) { const pos = pieza.geometry.attributes.position; let toco = false;
       for (let i = 0; i < pos.count; i++) {
         const dx = pos.getX(i) - pto.x, dy = pos.getY(i) - pto.y, dz = pos.getZ(i) - pto.z, d = Math.hypot(dx, dy, dz);
         if (d > 1.2) continue;
         const k = prof * (1 - d / 1.2) * (0.7 + Math.random() * 0.6), lx = pos.getX(i), lz = pos.getZ(i), l = Math.hypot(lx, lz) || 1;
-        pos.setXYZ(i, lx - lx / l * k, pos.getY(i) - k * 0.3, lz - lz / l * k);
+        toco = true; pos.setXYZ(i, lx - lx / l * k, pos.getY(i) - k * 0.3, lz - lz / l * k);
       }
-      pos.needsUpdate = true; malla.geometry.computeVertexNormals();
+      if (toco) { pos.needsUpdate = true; if (pieza === malla) pieza.geometry.computeVertexNormals(); } }
       raspon(v, pto, fuerza);
       v.danio = Math.min(1, v.danio + fuerza / 60);
       // la pintura se raya: un poco más opaca y oscura con cada golpe
@@ -404,7 +436,7 @@
         v.susYv += (140 * (0 - v.susY) - 13 * v.susYv) * dt; v.susY = Math.max(-0.18, Math.min(0.12, v.susY + v.susYv * dt));
       }
       v.cuerpo.rotation.x = v.susP; v.cuerpo.rotation.z = v.susR; v.cuerpo.position.y = v.susY;
-      for (const r of v.ruedas) { r.gira.rotation.x -= v.v * dt / 0.46; if (r.delantera) r.r.rotation.y = -v.giro * 0.4 * (1 - 0.5 * Math.min(1, Math.abs(v.v) / v.vmax)); }
+      for (const r of v.ruedas) { r.gira.rotation.x -= v.v * dt / (v.radio || 0.46); if (r.delantera) r.r.rotation.y = -v.giro * 0.4 * (1 - 0.5 * Math.min(1, Math.abs(v.v) / v.vmax)); }
       for (const f of v.fuegos) { f.visible = v.gas > 0 && v.v > 2; f.scale.set(1, 1, 0.6 + Math.random() * 0.7); }
     }
 
@@ -416,7 +448,7 @@
     function objetivoCamara(v) {
       const V = VISTAS[vista];
       return { pos: new THREE.Vector3(v.x, v.y, v.z), vel, get rumbo() { return v.h; }, alto: V.alto || 1.6, dist: V.dist || 9,
-        adentro: V.adentro ? () => { const a = v.asientos.conductor.pos; v.g.updateMatrixWorld(true); ojo.set(a.x, a.y + (v.tipo === 'buggy' ? 0.95 : 1.02), a.z + 0.12); v.cuerpo.localToWorld(ojo); mira.set(a.x, a.y - 1.0, a.z - 12); v.cuerpo.localToWorld(mira); v.cuerpo.getWorldQuaternion(qArriba); arriba.set(0, 1, 0).applyQuaternion(qArriba); return { ojo, mira, arriba }; } : null };
+        adentro: V.adentro ? () => { const a = v.asientos.conductor.pos; v.g.updateMatrixWorld(true); ojo.set(a.x, a.y + (v.tipo === 'buggy' ? 0.95 : v.caja ? 0.98 : 1.02), a.z + 0.12); v.cuerpo.localToWorld(ojo); mira.set(a.x, a.y - 1.0, a.z - 12); v.cuerpo.localToWorld(mira); v.cuerpo.getWorldQuaternion(qArriba); arriba.set(0, 1, 0).applyQuaternion(qArriba); return { ojo, mira, arriba }; } : null };
     }
     function cambiarVista() {
       if (!conduciendo) return;
@@ -472,7 +504,7 @@
       for (const p of polvo) if (p.t > 0) { p.t -= dt; p.sp.position.y += p.vy * dt; p.sp.scale.setScalar(0.8 + (1.3 - p.t) * 2.2); p.sp.material.opacity = Math.min(0.5, p.t * 0.45); if (p.t <= 0) p.sp.visible = false; }
       // de noche se prenden los faros
       const noche = HP.diaNoche ? 1 - HP.diaNoche.dia : 0;
-      mFaros.forEach((m, i) => { if (m) m.emissiveIntensity = 1.2 + noche * 4 * (lista[i] === conduciendo || lista[i].ai ? 1 : 0.15); });
+      for (const v of lista) v.mats.faro.emissiveIntensity = (v.caja ? 0.3 : 1.2) + noche * 4 * (v === conduciendo || v.ai ? 1 : 0.15);
       if (conduciendo && noche > 0.05) {
         const v = conduciendo, fx = Math.sin(v.h), fz = Math.cos(v.h);
         faro.position.set(v.x + fx * 2.3, v.y + 0.95, v.z + fz * 2.3);
@@ -530,7 +562,7 @@
       let i = 0, dMin = Infinity; ruta.forEach((q, k) => { const d = Math.hypot(q.x - v.x, q.z - v.z); if (d < dMin) { dMin = d; i = k; } });
       v.ai = { ruta, i, vObj, llego: false };
     }
-    const api = { actualizar, usar, lista, porId, ocultar, poner, manejarPor, cambiarVista, tipoSuelo, SUELOS, get vista() { return VISTAS[vista].nombre; }, get conduciendo() { return conduciendo; }, get cerca() { return cerca; } };
+    const api = { actualizar, usar, lista, porId, ocultar, poner, manejarPor, abollar, cambiarVista, tipoSuelo, SUELOS, get vista() { return VISTAS[vista].nombre; }, get conduciendo() { return conduciendo; }, get cerca() { return cerca; } };
     return api;
   };
 })();

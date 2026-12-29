@@ -25,3 +25,6 @@ mundo-abierto/__con-nino.html
 
 # Modelos originales de Poly Haven (145 MB, se vuelven a bajar); en el juego van achicados en modelos/realista.glb
 modelos/polyhaven-originales/
+
+# autos originales de Sketchfab (pesados; el juego usa modelos/autos.glb)
+modelos/autos-originales/

@@ -22,6 +22,9 @@
     hatch: { largo: 3.9, ancho: 1.72, ejes: [-1.2, 1.2], cuerpo: [[-1.95, 0.35], [-2.0, 0.62], [-1.85, 0.86], [-0.8, 0.95], [1.8, 0.98], [1.95, 0.9], [1.97, 0.4]], cabina: [[-0.75, 0.93], [-0.15, 1.42], [1.55, 1.44], [1.85, 0.96]] },
     furgon: { largo: 4.8, ancho: 1.9, ejes: [-1.55, 1.6], cuerpo: [[-2.4, 0.4], [-2.45, 0.7], [-2.25, 1.0], [-1.6, 1.15], [2.38, 1.2], [2.42, 0.45]], cabina: [[-1.55, 1.12], [-0.95, 1.95], [2.35, 1.98], [2.38, 1.18]] },
   };
+  TIPOS.familiar = Object.assign({}, TIPOS.sedan);
+  // modelo realista de cada tipo (autos-reales.js) con su largo y ancho verdaderos; las formas de arriba quedan de repuesto
+  const REAL = { sedan: ['sedan', 4.33, 1.68, 0.286], hatch: ['chico', 3.76, 1.43, 0.256], furgon: ['furgon', 4.92, 1.95, 0.351], familiar: ['familiar', 5.02, 1.77, 0.303] };
   const geoCache = {};
   function geosDe(tipo) {
     if (geoCache[tipo]) return geoCache[tipo];
@@ -47,6 +50,18 @@
     });
   }
   function crearAuto(tipo, color) {
+    if (!HP.vestirAuto) return crearViejo(tipo, color);
+    const [modelo, largo, ancho, radio] = REAL[tipo], g = new THREE.Group(), cuerpo = new THREE.Group(), pintura = HP.pinturaAuto(color), { faro, piloto } = HP.lucesAuto(), sombra = HP.sombraAuto(), ruedas = [], lista = [];
+    g.add(cuerpo, sombra);
+    for (const sz of [-1, 1]) for (const sx of [-1, 1]) { const r = new THREE.Group(); cuerpo.add(r); ruedas.push(r); lista.push({ sitio: r, gira: r, sx, sz }); }
+    const a = { g, cuerpo, ruedas, faro, piloto, tipo, radio, T: { largo, ancho } };
+    HP.vestirAuto(modelo, { cuerpo, pintura, faro, piloto, sombra, ruedas: lista }).catch(() => { // no cargó: el auto de antes
+      const v = crearViejo(tipo, color); g.remove(cuerpo, sombra); while (v.g.children.length) g.add(v.g.children[0]);
+      Object.assign(a, { cuerpo: v.cuerpo, ruedas: v.ruedas, faro: v.faro, piloto: v.piloto, radio: 0.35 });
+    });
+    return a;
+  }
+  function crearViejo(tipo, color) {
     const T = TIPOS[tipo], G = geosDe(tipo), C = comunes();
     const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
     const pintura = (HP.calidad && HP.calidad.nombre === 'baja') ? new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35, envMapIntensity: 1.1 }) : new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, metalness: 0.35, envMapIntensity: 1.1, clearcoat: 1, clearcoatRoughness: 0.06 }); // laca
@@ -76,11 +91,18 @@
     const [RE, RW, RN] = P.rutas, rev = (a) => a.slice().reverse();
     const [CA, CB] = CENTROS.sort((a, b) => a.x - b.x); // cruce oeste (calle Las Huellas) y este (calle del Molino)
     const fin = (ruta) => { const a = ruta[ruta.length - 2], b = ruta[ruta.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [b[0] + (b[0] - a[0]) / l * 45, b[1] + (b[1] - a[1]) / l * 45]; };
-    // cada recorrido empieza y termina 45 m afuera de las rutas (sobre el camino de tierra)
+    // al este y al norte se sale por el camino de tierra hacia el bosque (no por el pasto); al oeste, 45 m más allá de la ruta
+    const seguir = (ruta, largo) => {
+      const K = M.CAMINO, b = ruta[ruta.length - 1], bosque = [124, -88], cerca = ([x, z]) => K.reduce((m, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(K[m][0] - x, K[m][1] - z) ? i : m), 0);
+      let i = cerca(b), u = b, l = 0; const paso = Math.sign(cerca(bosque) - i) || 1, r = [];
+      for (; K[i] && l < largo; i += paso) { const d = Math.hypot(K[i][0] - u[0], K[i][1] - u[1]); if (d < 8) continue; l += d; u = [K[i][0], K[i][1]]; r.push(u); }
+      return r;
+    };
+    const salE = seguir(RE, 75), salN = seguir(RN, 120);
     const BASE = {
-      EO: [fin(RE), ...rev(RE), [CB.x, CB.z], [CA.x, CA.z], ...RW, fin(RW)],
-      EN: [fin(RE), ...rev(RE), [CB.x, CB.z], ...RN, fin(RN)],
-      ON: [fin(RW), ...rev(RW), [CA.x, CA.z], [CB.x, CB.z], ...RN, fin(RN)],
+      EO: [...rev(salE), ...rev(RE), [CB.x, CB.z], [CA.x, CA.z], ...RW, fin(RW)],
+      EN: [...rev(salE), ...rev(RE), [CB.x, CB.z], ...RN, ...salN],
+      ON: [fin(RW), ...rev(RW), [CA.x, CA.z], [CB.x, CB.z], ...RN, ...salN],
     };
     BASE.OE = rev(BASE.EO); BASE.NE = rev(BASE.EN); BASE.NO = rev(BASE.ON);
     const CARRIL = 2;
@@ -124,7 +146,7 @@
     const MAX_AUTOS = tactil ? 4 : 8;
     let colorI = 0;
     function nuevoAuto(nombre, s) {
-      const tipos = ['sedan', 'sedan', 'hatch', 'hatch', 'furgon'], tipo = tipos[Math.floor(Math.random() * tipos.length)];
+      const tipos = ['sedan', 'sedan', 'hatch', 'familiar', 'furgon'], tipo = tipos[Math.floor(Math.random() * tipos.length)];
       const a = crearAuto(tipo, COLORES_AUTO[colorI++ % COLORES_AUTO.length]);
       Object.assign(a, { R: RECORRIDOS[nombre], nombre, s, v: 6, frena: false, tBocina: 0, tQuieto: 0, giro: 0 });
       escena.add(a.g); autos.push(a); colocarAuto(a, 0); return a;
@@ -135,7 +157,7 @@
       a.g.position.set(p.x, (yF + yA) / 2, p.z);
       const h = Math.atan2(-p.tx, -p.tz);
       a.g.rotation.set(0, h, 0); a.cuerpo.rotation.x = Math.atan2(yF - yA, 2 * L); // frente en -Z
-      a.giro += a.v * dt / 0.35; for (const r of a.ruedas) r.rotation.x = -a.giro;
+      a.giro += a.v * dt / (a.radio || 0.35); for (const r of a.ruedas) r.rotation.x = -a.giro;
       a.x = p.x; a.z = p.z; a.tx = p.tx; a.tz = p.tz;
     }
     const enCruce = (x, z, m = 6) => CENTROS.some((c) => Math.abs(x - c.x) < m && Math.abs(z - c.z) < m);
@@ -184,7 +206,7 @@
     // estacionados: en la calle Las Huellas y en la estación de servicio
     const ESTACIONADOS = [[CA.x - 2.9, -66, 0], [CA.x - 2.9, -75, 0], [CA.x + 2.9, -26, Math.PI], [CA.x + 2.9, -17, Math.PI], [CA.x - 2.9, -20, 0], [21, -32.5, Math.PI / 2], [CB.x + 2.9, -70, Math.PI]];
     for (const [x, z, r] of ESTACIONADOS) {
-      const tipo = ['sedan', 'hatch', 'furgon'][Math.floor(Math.random() * 3)];
+      const tipo = ['sedan', 'hatch', 'familiar', 'furgon'][Math.floor(Math.random() * 4)];
       const a = crearAuto(tipo, COLORES_AUTO[colorI++ % COLORES_AUTO.length]);
       a.g.position.set(x, M.alturaEn(x, z), z); a.g.rotation.y = r; escena.add(a.g);
       C.caja(x, z, Math.abs(Math.sin(r)) > 0.5 ? a.T.largo : a.T.ancho, Math.abs(Math.sin(r)) > 0.5 ? a.T.ancho : a.T.largo, 0, 1.6);

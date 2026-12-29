@@ -191,6 +191,10 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 - **Árboles, piedras y plantas realistas** (`realista.js`, `modelos/realista.glb`, 2 MB): 9 modelos de [Poly Haven](https://polyhaven.com) (CC0): Fir Sapling Medium, Island Tree 02, Rock Moss Set 01 y 02, Boulder 01, Fern 02, Shrub 03, Dead Tree Trunk y Tree Stump 01 (el Rock Moss Set 02 se bajó pero no se usa). Reemplazan a los de dibujo con el mismo tamaño y en el mismo lugar.
   - Los originales pesan 145 MB (un abeto trae 685.000 triángulos) y quedan en `modelos/polyhaven-originales/`, fuera del repositorio. `modelos/crear_realista_blender.py` los achica: junta las ramitas en grupos y convierte cada grupo en dos fotos cruzadas. El abeto queda en unos 2.000 triángulos.
   - Las sombras de las copas tienen la forma de las hojas.
+- **Casas con materiales reales** (`pueblo.js`, `construcciones.js`, `casas-datos.js`): tejas, ladrillo, revoque, puertas de madera, veredas y asfalto con fotos de [Poly Haven](https://polyhaven.com) (CC0): Clay Roof Tiles 02, Brick Wall 02, White Stucco 02, Rough Pine Door, Concrete Pavers 02 y Asphalt 03. Tienen aleros, canaletas, chimeneas, postigos, rejas, canteros y tanques de agua. `modelos/crear_casas_blender.py` achica las fotos.
+- **Autos realistas** (`autos-reales.js`, `modelos/autos.glb`, 0,8 MB): cinco modelos de **Daniel Zhabotinsky** ([Sketchfab](https://sketchfab.com/DanielZhabotinsky)), licencia **CC BY 4.0** (hay que nombrarlo siempre; el crédito también está en Ajustes, dentro del juego). Se achicaron, y se les cambió la pintura y la patente.
+  - [Kiri 86](https://sketchfab.com/3d-models/kiri-86-low-poly-model-5c17c582ef9549798f694b660feea42a) (auto común), [Ukrainer 79](https://sketchfab.com/3d-models/ukrainer-79-low-poly-model-7129af29b710479ca62cd5376fbc4aa4) (chico), [Fairheaven SW 84](https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787) (familiar), [Shvan 92](https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f) (furgón; en negro, el que seguís por el pueblo) y [Conquer 89](https://sketchfab.com/3d-models/conquer-89-pickup-low-poly-model-6c48c94be8974dc7a5932f697c0ba68f) (tu camioneta y, en negro y con jaula, la que se lleva al perro).
+  - La pintura es un color liso, así cada auto sale de cualquier color. Los originales (67 MB) quedan en `modelos/autos-originales/`, fuera del repositorio; `modelos/crear_autos_blender.py` los achica. Si el modelo no carga, el juego usa los autos de antes.
 - **Piedra de los portales y las zonas:** columnas y el arco de los portales tienen grano, vetas y musgo, con una textura que ya estaba en el proyecto (Poly Haven, CC0).
 - **Suelo con relieve**, manchones secos y peladas de tierra. En la Hondonada la tierra rajada aparece solo a manchones.
 - **Construcciones:** la casa con la casita del perro, el granero rojo con galpón, fardos y bebedero, cercas en los campos y el corral, el mirador con catalejo, el campamento (carpa, fogón y tronco) y carteles en los cruces.
@@ -607,6 +611,8 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `mundo-vivo.js` | Don Ramón, gallinas, jabalíes, pájaros, luciérnagas, misiones secundarias y portales |
 | `trampas.js` | Trampas de las grietas, plataformas y torres de saltos con cofre |
 | `realista.js` | Pone los árboles, piedras y plantas de Poly Haven en lugar de los de dibujo |
+| `autos-reales.js` | Autos realistas: carga los modelos, la pintura y las luces |
+| `casas-datos.js` | Fotos de los materiales de las casas |
 | `naturaleza.js` | Pasto tupido, piedra con grano, copas redondeadas y fotos de los árboles lejanos |
 | `rajadura.js` | Las grietas que se abren para que salgan los monstruos |
 | `grietas.js` | Las cuatro zonas de la Hondonada: focos, jefes, monstruos sueltos, rango y portal de vuelta |

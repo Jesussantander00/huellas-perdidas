@@ -1,5 +1,5 @@
 # Junta todo el juego (menú, niveles clásicos y mundo abierto) en un solo archivo.
-import re, base64, json, os
+import re, base64, json, os, subprocess
 ESB = 'herramientas/node_modules/esbuild/bin/esbuild'
 TMP_CARRERA = 'capturas/carrera-bundle.js'
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); os.makedirs('capturas', exist_ok=True)
@@ -9,12 +9,15 @@ def b64(p, m): return 'data:%s;base64,%s' % (m, base64.b64encode(open(p, 'rb').r
 h = open(d + 'index.html', encoding='utf-8').read()
 tex = {n: b64('texturas-polyhaven/juego/' + n, 'image/jpeg') for n in os.listdir('texturas-polyhaven/juego') if n.endswith('_diff.jpg') or n in ('leafy_grass_nor_gl.jpg', 'dry_ground_01_nor_gl.jpg')}
 realista = base64.b64encode(open('modelos/realista.glb', 'rb').read()).decode()
-pre = '<script>window.REALISTA_GLB="' + realista + '";</script>\n<script>window.TEX_VALLE=%s;window.HDR_VALLE=%s;</script>\n' % (json.dumps(tex), json.dumps(b64('texturas-polyhaven/hdri/cielo_juego_256.hdr', 'application/octet-stream')))
+autos = base64.b64encode(open('modelos/autos.glb', 'rb').read()).decode()
+pre = '<script>window.REALISTA_GLB="' + realista + '";window.AUTOS_GLB="' + autos + '";</script>\n<script>window.TEX_VALLE=%s;window.HDR_VALLE=%s;</script>\n' % (json.dumps(tex), json.dumps(b64('texturas-polyhaven/hdri/cielo_juego_256.hdr', 'application/octet-stream')))
 def js(m):
     c = open(d + m.group(1), encoding='utf-8').read()
     c = c.replace("carga.load('../texturas-polyhaven/juego/' + nombre)", "carga.load((window.TEX_VALLE && window.TEX_VALLE[nombre]) || '../texturas-polyhaven/juego/' + nombre)")
     c = c.replace("load('../texturas-polyhaven/juego/' + 'concrete_floor_02_diff.jpg')", "load((window.TEX_VALLE && window.TEX_VALLE['concrete_floor_02_diff.jpg']) || '../texturas-polyhaven/juego/concrete_floor_02_diff.jpg')")
     c = c.replace("load('../texturas-polyhaven/hdri/cielo_juego_256.hdr',", "load(window.HDR_VALLE || '../texturas-polyhaven/hdri/cielo_juego_256.hdr',")
+    if not m.group(1).endswith('-datos.js'):  # sin comentarios ni espacios de más: el artifact acepta hasta 32 MB
+        c = subprocess.run(['node', ESB, '--minify-whitespace', '--charset=utf8', '--log-level=warning'], input=c.encode(), capture_output=True, check=True).stdout.decode()
     return '<script>\n' + c.replace('</script', '<\\/script') + '\n</script>'
 h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
 k = h.index('GLTFLoader.js"></script>') + len('GLTFLoader.js"></script>')
@@ -29,16 +32,15 @@ assert g.count(a) == 1
 g = g.replace(a, "marco.src = window.__urlMundo || (window.__urlMundo = URL.createObjectURL(new Blob([window.__MUNDO_HTML], { type: 'text/html' })));")
 k = g.index('<script'); g = g[:k] + '<script>window.__MUNDO_HTML=' + mundo_txt + ';</script>\n' + g[k:]
 # 3) el mundo extra viejo (Cañón del desierto): sus módulos juntos en uno solo (esbuild) y como Blob
-import subprocess
-subprocess.run(['node', ESB, 'carrera/js/main.js', '--bundle', '--format=esm', '--external:three', '--external:three/addons/*', '--outfile=' + TMP_CARRERA, '--log-level=warning'], check=True)
+subprocess.run(['node', ESB, 'carrera/js/main.js', '--bundle', '--format=esm', '--external:three', '--external:three/addons/*', '--minify-whitespace', '--charset=utf8', '--outfile=' + TMP_CARRERA, '--log-level=warning'], check=True)
 c = open('carrera/index.html', encoding='utf-8').read()
 a2 = '<script type="module" src="js/main.js"></script>'
 assert c.count(a2) == 1
 c = c.replace(a2, '<script type="module">\n' + open(TMP_CARRERA, encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>')
-carrera64 = base64.b64encode(c.encode()).decode()
+carrera_txt = json.dumps(c, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '<\\!--')
 a3 = "marco.src = 'carrera/index.html';"
 assert g.count(a3) == 1
-g = g.replace(a3, "marco.src = window.__urlCarrera || (window.__urlCarrera = URL.createObjectURL(new Blob([Uint8Array.from(atob(window.__CARRERA64), (c) => c.charCodeAt(0))], { type: 'text/html' })));")
-k = g.index('<script'); g = g[:k] + '<script>window.__CARRERA64="%s";</script>\n' % carrera64 + g[k:]
+g = g.replace(a3, "marco.src = window.__urlCarrera || (window.__urlCarrera = URL.createObjectURL(new Blob([window.__CARRERA_HTML], { type: 'text/html' })));")
+k = g.index('<script'); g = g[:k] + '<script>window.__CARRERA_HTML=' + carrera_txt + ';</script>\n' + g[k:]
 open('capturas/huellas-perdidas.html', 'w', encoding='utf-8').write(g)
 print(os.path.getsize('capturas/huellas-perdidas.html') // 1024, 'KB')
