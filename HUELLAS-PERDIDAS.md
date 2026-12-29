@@ -319,6 +319,33 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Suena por un filtro de parlante de auto. Al cambiar de emisora, el **locutor** la anuncia con la voz del navegador (si hay una en español) y cada tanto dice la hora.
 - **Persecución**: el auto negro de la historia agarra y frena un poco más, para que no cambie.
 
+### Brasa, el tigre (plan del juego, fase 2)
+
+- **Cómo se ve**:
+  - El lobo de Quaternius (CC0) pintado de tigre: naranja con rayas negras onduladas, y panza, patas y hocico crema.
+  - Las rayas se dibujan en la tarjeta de video con la forma del cuerpo en reposo, así que siguen a la piel cuando se mueve.
+  - Tiene las orejas más chicas, la cabeza más grande y la cola más fina que el lobo.
+- **Crece en 3 etapas** con los monstruos que derrotan juntos:
+
+  | Etapa | Cuándo | Daño | Rugido (radio) | Poderes |
+  |---|---|---|---|---|
+  | Cachorro | Al empezar | 0,5 | 5 m | Pelea y ruge |
+  | Joven | 12 monstruos | 1 | 7 m | + rastreo |
+  | Adulto | 35 monstruos | 1,5 | 9 m | + se lo puede montar |
+
+- **Te sigue** atrás y al costado, al paso o al galope.
+  - Si quedás a más de 45 m, aparece a tu lado con humo.
+  - Cuando manejás va «en la caja» y aparece al bajar.
+- **Pelea con vos**: ataca al enemigo fijado o al que se te acerca (a menos de 9 m).
+- **Rugido** (R caminando / 🐯): aturde a los monstruos cercanos 1,4 s, con una onda naranja y sacudón. Después tarda 8 s en volver a rugir.
+- **Rastreo** (H / 🐾, desde joven): Brasa olfatea y aparecen huellas celestes que brillan en el piso, hasta 70 m. Van hacia el monstruo más cercano o, si no hay, hacia el objetivo del GPS, siguiendo las calles.
+- **Montarlo** (adulto, E cerca y quieto):
+  - Corre (unos 50 km/h al galope), salta y da **zarpazos** con el botón de golpe.
+  - Ir sentado en el lomo, siguiendo el galope.
+  - Se baja con E o ✋.
+- **El perro de la historia** sigue estando hasta que la historia nueva lo reemplace (fase 6).
+- `?tigre=1|2|3` en la dirección fija la etapa (para probar).
+
 ### Pelear (plan del juego, fase 1)
 
 - **Controles**:

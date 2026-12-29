@@ -240,7 +240,7 @@
       cuerpo.g.position.copy(pos); cuerpo.g.rotation.y = rumbo;
     }
     function actualizar(dt, E, yawCamara) {
-      if (montado) { if (cuerpo.nino) animarNino(cuerpo.nino, dt, 0, true, 0, false, false); return; }
+      if (montado) { if (cuerpo.nino) { animarNino(cuerpo.nino, dt, 0, true, 0, false, false); if (api.poseMontado) api.poseMontado(cuerpo.nino, dt); } return; }
       // dirección deseada relativa a la cámara
       const s = Math.sin(yawCamara), c = Math.cos(yawCamara);
       const dx = E.mx * c + E.mz * s, dz = -E.mx * s + E.mz * c;

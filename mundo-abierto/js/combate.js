@@ -277,7 +277,7 @@
           break;
         }
         case 'muere':
-          if (e.t > 0.65) { particulas(14, 'humo', e.x, e.y + 0.4, e.z, 2.2); particulas(8, 'estrella', e.x, e.y + 0.4, e.z, 3); SON.puf(); soltarGemas(e.x, e.z, T.gemas); quitarEnemigo(e); return; }
+          if (e.t > 0.65) { if (HP.tigre && HP.tigre.ganarExp) HP.tigre.ganarExp(1); particulas(14, 'humo', e.x, e.y + 0.4, e.z, 2.2); particulas(8, 'estrella', e.x, e.y + 0.4, e.z, 3); SON.puf(); soltarGemas(e.x, e.z, T.gemas); quitarEnemigo(e); return; }
           break;
       }
       // girar y moverse
@@ -544,7 +544,7 @@
     const lienzo = () => document.querySelector('canvas');
     let tPress = -1; // cuándo se apretó el golpe (para distinguir golpe / golpe fuerte)
     const ahora = () => performance.now() / 1000;
-    function apretarGolpe() { if (!puede()) return; tPress = ahora(); }
+    function apretarGolpe() { if (HP.tigre && HP.tigre.montado) { HP.tigre.zarpazo(); return; } if (!puede()) return; tPress = ahora(); }
     function soltarGolpe() {
       if (tPress < 0) return; const dur = ahora() - tPress; tPress = -1;
       if (J.cargando >= 0.25 || dur >= 0.3) golpeFuerte(); else pedirGolpe();
@@ -654,7 +654,7 @@
       if ((tRevisarPelea -= dt) <= 0) {
         tRevisarPelea = 0.3;
         const cerca = enemigos.some((e) => e.estado !== 'muere' && Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < 22);
-        const quiere = cerca && puede();
+        const quiere = cerca && (puede() || !!(HP.tigre && HP.tigre.montado));
         if (quiere !== enPelea) { enPelea = quiere; document.body.classList.toggle('en-pelea', enPelea); }
       }
       tHudVisible = Math.max(enPelea || J.vida < J.vidaMax ? 0.5 : 0, tHudVisible - dt);
@@ -669,7 +669,7 @@
     }
 
     const api = {
-      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, CLARO, TIPOS, ATAQUES, palo,
+      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, CLARO, TIPOS, ATAQUES, palo, danar: danarEnemigo, aturdir, particulas,
       golpe: pedirGolpe, fuerte: golpeFuerte, esquivar, bloquear: apretarBloqueo, fijar, honda, empezarOleada, terminarOleada, descansar,
       get J() { return J; }, get oleada() { return oleada; }, get gemas() { return C.gemas; }, get enPelea() { return enPelea; },
     };

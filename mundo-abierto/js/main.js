@@ -117,6 +117,7 @@
   const misPueblo = HP.crearMisionesPueblo(escena, jugador, misiones, pueblo, vivo, telefono, trafico, cine);
   const rendimiento = HP.crearRendimiento(escena, camara, renderizador, jugador, Q, cine);
   const combate = HP.crearCombate(escena, camara, jugador, camaraTP, cine);
+  const tigre = HP.crearTigre(escena, jugador, camaraTP, combate);
   // en calidad baja, lo chico (menos de 35 cm) no proyecta sombra: casi no se nota y cada sombra es un dibujo más
   if (Q.nombre === 'baja') {
     const esc = new THREE.Vector3(); let sinSombra = 0;
@@ -234,6 +235,7 @@
     const E = combate.antes(leer(), dt); // mientras pega, bloquea o rueda se mueve menos
     jugador.actualizar(dt, E, camaraTP.yaw);
     combate.actualizar(dt);
+    tigre.actualizar(dt, E);
     perro.actualizar(dt, jugador);
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
@@ -282,5 +284,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { tigre, combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();
