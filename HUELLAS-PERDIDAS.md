@@ -186,7 +186,13 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 
 - **Terreno** de unos 1,9 km de lado, con 5 sectores unidos por un camino de tierra: **pradera inicial** (la casa), **el bosque**, **zona rural** (granja), **la colina** (mirador, 41 m) y **zona de búsqueda** (campamento). Lo rodea un anillo de montañas con nieve en las cumbres. Al entrar a cada sector aparece su nombre.
 - **Suelo** con texturas reales de Poly Haven: pasto, hojas en el bosque, campos arados, camino, roca en lo empinado y nieve.
-- **Vegetación:** unas 16.900 plantas y rocas (2.000 árboles, 265 rocas, 400 arbustos y 14.000 matas de pasto), repartidas según la zona. Cerca se ven con detalle y lejos pasan a siluetas simples, así el valle se ve lleno hasta las montañas.
+- **Vegetación:** unas 9.000 plantas y rocas (2.200 árboles, 800 rocas, arbustos y flores) repartidas según la zona, más el **pasto tupido** alrededor tuyo (`naturaleza.js`): hasta 300 matas por cada cuadradito de 8 m, que se arman a medida que caminás, se mueven con el viento y se aplastan donde pisás.
+- **Árboles lejanos:** al empezar se le saca una "foto" a cada tipo de árbol, y de lejos se dibuja esa foto (antes eran conos).
+- **Árboles, piedras y plantas realistas** (`realista.js`, `modelos/realista.glb`, 2 MB): 9 modelos de [Poly Haven](https://polyhaven.com) (CC0): Fir Sapling Medium, Island Tree 02, Rock Moss Set 01 y 02, Boulder 01, Fern 02, Shrub 03, Dead Tree Trunk y Tree Stump 01 (el Rock Moss Set 02 se bajó pero no se usa). Reemplazan a los de dibujo con el mismo tamaño y en el mismo lugar.
+  - Los originales pesan 145 MB (un abeto trae 685.000 triángulos) y quedan en `modelos/polyhaven-originales/`, fuera del repositorio. `modelos/crear_realista_blender.py` los achica: junta las ramitas en grupos y convierte cada grupo en dos fotos cruzadas. El abeto queda en unos 2.000 triángulos.
+  - Las sombras de las copas tienen la forma de las hojas.
+- **Piedra de los portales y las zonas:** columnas y el arco de los portales tienen grano, vetas y musgo, con una textura que ya estaba en el proyecto (Poly Haven, CC0).
+- **Suelo con relieve**, manchones secos y peladas de tierra. En la Hondonada la tierra rajada aparece solo a manchones.
 - **Construcciones:** la casa con la casita del perro, el granero rojo con galpón, fardos y bebedero, cercas en los campos y el corral, el mirador con catalejo, el campamento (carpa, fogón y tronco) y carteles en los cruces.
 - **Colisiones** con árboles, rocas, paredes y cercas. Lo bajo, como las cercas, se puede saltar. No se pueden trepar pendientes de más de unos 47°. Del valle se sale solo por la carretera del este.
 
@@ -236,6 +242,7 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Los dos dicen cosas distintas según el momento de la historia.
 - **Calle:** faroles, semáforos que cambian solos (verde, amarillo y rojo, alternando la avenida y las transversales), postes de madera con cables, carteles con el nombre de cada calle, árboles en las veredas y tachos de basura.
 - **De noche:** se prenden los faroles, con su charco de luz en el piso y un halo alrededor del foco. Las ventanas brillan con luz cálida detrás de las cortinas y los carteles se iluminan.
+- **Cámara al correr:** gira sola para mostrar hacia dónde va el chico. Si corre hacia la pantalla (o de costado, con teclas) da la vuelta y él sigue derecho. Con un monstruo encima no da la vuelta, porque ahí retroceder es esquivar.
 - **Cámara:** no atraviesa las paredes; si una casa tapa al chico, la cámara se acerca o sube. Adentro de un local se queda adentro.
 - **Mapa:** muestra el pueblo con sus calles, manzanas, plaza y edificios. Los que tienen interior van de otro color.
 - **Texturas:** las superficies se dibujaron con código (asfalto, baldosas, revoque, ladrillo, tejas, chapa, madera y ventanas). Cada una se repite según los metros de lo que cubre, así nada se ve estirado.
@@ -374,7 +381,7 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Durante una oleada la fogata no te protege. Atacan de a 3; los demás te rodean y esperan su turno.
   - Si te alejás, la oleada se termina.
 - **Monstruos**: ver «Monstruos» acá abajo.
-- **Animación**: el chico no tiene animaciones de pelea, así que los golpes, el bloqueo y la voltereta mueven sus huesos con código, encima de la animación de caminar. Lleva un palo en la mano.
+- **Animación**: el chico no tiene animaciones de pelea, así que los golpes, el bloqueo y la voltereta mueven sus huesos con código, encima de la animación de caminar. Lleva una espada de madera (cruzada en la espalda; la saca solo para pelear), que va en la mano.
 
 ### Monstruos (plan del juego, fase 3)
 
@@ -510,18 +517,23 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 - **Rendimiento**: 0,14 ms por cuadro. Los reflejos y los charcos solo se dibujan cerca del pueblo, de noche y con la calle mojada.
 - **Créditos**: cielos y relieves del paquete @pmndrs/assets (CC0, dominio público), que los toma de Poly Haven.
 
-### Portales: los niveles clásicos desde el mundo
+### Portales: las cuatro grietas de la Hondonada
 
-- **Diez portales** repartidos por el mundo: cinco en el valle, dos en la zona de búsqueda, uno en el paso y dos en el desierto. Cada portal es un arco de piedras con un remolino de luz adentro y lleva a uno de los 10 niveles clásicos **completos**: con sus abejas, avispas, jabalíes, cofres, tirolesas, enemigos y todas sus animaciones. Cada portal mira hacia el camino más cercano.
-- Colores: remolino **azul** = abierto, **dorado** = superado, **gris y quieto** = cerrado. En el mapa: 🐾 abierto, 🏆 superado, 🔒 cerrado; solo aparecen los de las regiones que ya descubriste.
-- Van en orden: el 1 está abierto desde el principio y cada uno abre el siguiente.
-- **Se entra caminando a través del remolino** (también con E o ✋ cerca). Suena un barrido, la pantalla se envuelve en un remolino de luz y aparecés en el nivel clásico. El mundo queda en pausa (también el sonido).
-- Al llegar a la meta: «¡Desafío superado!», otra vez el remolino y **salís por el mismo portal**, del lado por donde entraste, mirando hacia afuera, con la cámara de frente y el portal detrás. Ese portal no te vuelve a tragar hasta que te alejás unos pasos.
-- Con «← Volver al mundo» arriba, o con «Volver al inicio» del menú de pausa, salís sin terminarlo. Si te quedás sin vidas, además de «Reintentar nivel» aparece **«← Volver al mundo»**.
-- **En celulares** (o con poca memoria) el mundo se descarga mientras jugás el nivel (ya quedó guardado al entrar) y se recarga al volver, para que el teléfono no se quede sin memoria y recargue la página solo. Al recargarse te deja saliendo del portal, del mismo lado, sin repetir el cartel de la zona ni la ayuda. En computadora el mundo sigue cargado y la vuelta es instantánea.
-- El mundo pregunta por mensaje si está dentro del juego completo, así los portales andan aunque el juego corra en un marco protegido.
-- Los desafíos superados se guardan con la partida. Los portales funcionan dentro del juego completo («Jugar ▶»). Si el mundo se abre suelto, el portal avisa que hay que abrirlo desde el juego.
-- Con «menos movimiento» en la computadora o el celular, el remolino de la transición no gira (solo se funde).
+- **Cuatro portales** (los sellos de los guardianes, ver `HISTORIA.md`): en la pradera, el bosque, el camino del oeste y la colina. Cada uno se abre al sellar la grieta anterior.
+- **Se entra caminando** por el remolino y se llega a **otra zona abierta de este mismo mundo**: ya no se cambia de juego ni se recarga nada. Adentro siempre hay buena luz, aunque en el valle sea de noche o llueva; cada zona tiene su cielo, con la gran grieta abierta hacia el norte.
+- **Zonas:** Cañón de las Trampas (jefe: El Bruto), La mina abandonada (El Rey Podrido), Ruinas de la isla (El Yeti de las ruinas) y Cráter de la grieta (Maw, el devorador). Son valles redondos de unos 260 m de lado a lado, cerrados por paredes de roca.
+- **Qué se hace:** hay **3 focos** (rajaduras con un rayo de luz que se ve de lejos), cada uno con sus guardianes. Con los tres cerrados se abre la grieta grande del centro y sale el **jefe**. Al ganarle, la grieta queda sellada: gemas y portal siguiente abierto.
+- **Pelea libre:** siempre andan monstruos sueltos, también después de sellar. Se puede volver a entrar: cada vez que la sellás sube el **rango** (más vida, más esencias y más premio).
+- **Si perdés**, reaparecés en la fogata de la entrada y los focos que cerraste siguen cerrados. Para volver al valle hay un portal verde (🏡) detrás de la entrada. Si salís sin sellar, los focos empiezan de nuevo.
+- Arriba se ve el objetivo con una flecha y la distancia; el mapa (M) muestra la zona, los focos y el portal de vuelta.
+- Si cerrás el juego adentro, al volver seguís en esa zona.
+- Los **10 niveles clásicos** se siguen jugando desde el menú; ya no se entra a ellos desde el mundo.
+- **Código:** `grietas.js` (lo que pasa adentro), `mundo-abierto.js` (terreno y suelo), `entorno-3d.js` (cielo y plantas), `clima.js` y `dia-noche.js` (luz fija). **Pruebas:** `herramientas/pruebas/grietas-*`.
+- **Trampas** (`trampas.js`): siete por zona, sobre los senderos. Siempre avisan, se pueden esperar, saltar o rodear, y también lastiman a los monstruos (no a los jefes). Cañón: pinchos y rocas que ruedan; mina: gas y vagonetas; ruinas: columnas que giran y chorros de agua que te lanzan (no lastiman); cráter: lava y rocas que caen.
+- **Los monstruos salen de las grietas** (`rajadura.js`): el aire se rasga, salen caminando de a uno y la grieta se cierra detrás. Vale para los guardianes, el jefe y los sueltos de cada zona, los de la noche en el valle y las oleadas de la arena.
+- **La grieta de la tormenta** se ve en el cielo del valle, hacia el norte: suave de día y encendida de noche. Se va apagando a medida que sellás las cuatro.
+- **Torre de saltos:** en cada zona, un caracol de 15 plataformas hasta un cofre (🎁 en el mapa) con gemas y la vida llena. Una de cada tres es especial: se cae, se mueve, se hunde o sube y baja. El cofre se vuelve a llenar cada vez que sellás la grieta. **Pruebas:** `herramientas/pruebas/trampas-*`.
+- **Falta** (fase 5 de `PLAN-JUEGO.md`): que las piezas se armen distinto cada vez.
 
 ### Agua, brillo y color
 
@@ -592,7 +604,12 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `controles.js` | Teclado, mouse, palanca y botones táctiles |
 | `jugador-3d.js` | Movimiento, física y animaciones del niño |
 | `vehiculos.js` | La camioneta y el buggy: modelos, manejo, subir y bajar |
-| `mundo-vivo.js` | Don Ramón, gallinas, jabalíes, pájaros, luciérnagas, misiones secundarias y desafíos |
+| `mundo-vivo.js` | Don Ramón, gallinas, jabalíes, pájaros, luciérnagas, misiones secundarias y portales |
+| `trampas.js` | Trampas de las grietas, plataformas y torres de saltos con cofre |
+| `realista.js` | Pone los árboles, piedras y plantas de Poly Haven en lugar de los de dibujo |
+| `naturaleza.js` | Pasto tupido, piedra con grano, copas redondeadas y fotos de los árboles lejanos |
+| `rajadura.js` | Las grietas que se abren para que salgan los monstruos |
+| `grietas.js` | Las cuatro zonas de la Hondonada: focos, jefes, monstruos sueltos, rango y portal de vuelta |
 | `pueblo.js` | El pueblo de San Huellas: calles, veredas, edificios, interiores, plaza, faroles, semáforos y vecinos |
 | `trafico.js` | Autos que circulan y estacionados, peatones que cruzan con el semáforo y palomas en la plaza |
 | `agua.js` | Superficie de la laguna, anillos y chapoteo |
@@ -678,7 +695,7 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - **Pedido del día de Tomás** (después de la historia): cada día de juego Tomás pierde algo (canasta, farol, regadera, sombrero o bufanda) en algún lugar del valle. Te dice por qué zona fue, lo marca con ⭐ en el mapa, lo recogés con E y se lo devolvés. Cada pedido suma un favor; al tercero te da la **Medalla del buen vecino** 🏅. Los favores quedan guardados.
 - El campamento abandonado tiene lo que dejaron al irse: bolsa de dormir, mochila, linterna y latas.
 - En el mapa, los nombres de las zonas van arriba de su punto, con fondo, y ya no tapan la estrella, la flecha ni los íconos.
-- **Menos movimiento** (⚙️): la cámara deja de girar sola detrás del chico (manejando sí sigue al auto) y no se anima nada en pantalla. Se prende solo si la computadora o el celular ya piden menos movimiento.
+- **Menos movimiento** (⚙️): si lo prendés vos, la cámara deja de girar sola detrás del chico (manejando sí sigue al auto) y no se anima nada en pantalla. Se prende solo si la computadora o el celular ya piden menos movimiento.
 - Puente de prueba `window.__juego` (avanzar, entrada, estado, info): con él las herramientas de prueba de Game Architect juegan el mundo con el reloj fijo.
 - Segunda partida de prueba: la cámara ya no se pega al chico en las subidas (primero se eleva para ver por encima de la loma y solo se acerca si no alcanza), y los objetos mates que reflejaban el cielo de más (la carpa del campamento, las piedras y los juncos) ya no se ven blancos al sol.
 
@@ -751,6 +768,7 @@ huellas-perdidas/
 | Tráfico y gente | Fase 2: autos que respetan los semáforos y tocan bocina, estacionados, peatones que cruzan con cuidado y palomas que vuelan |
 | Pueblo de San Huellas | Fase 1 del plan de realismo: pueblo en el centro del valle, con calles de asfalto, plaza, almacén y veterinaria con interior, vecinos, faroles, semáforos y rutas |
 | Portales | Las piedras de desafío ahora son portales: entrás caminando, un remolino de luz te lleva al nivel clásico completo y al terminar salís por el mismo portal |
+| Grietas | Los portales llevan a cuatro zonas abiertas de este mismo mundo, con focos, monstruos sueltos y jefe; los niveles clásicos quedan en el menú |
 | Con Game Architect | Pedido del día de Tomás, campamento con detalles, mapa sin nombres encimados, menos movimiento y puente de prueba |
 | Segunda prueba | Cámara en las subidas y objetos que se veían blancos al sol |
 | Mejoras 6 a 10 | Orilla de la laguna, sonidos de animales y agua, perro que reacciona, récord de la carrera en 0:21 y Cañón del desierto dentro del juego en un archivo |

@@ -1,9 +1,7 @@
 [["eval","document.getElementById('boton-jugar-mundo').click(); 1"],
  ["espera",45000],["foto","completo-mundo"],
- ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; return JSON.stringify({mundo:!!w.__mundo, err:w.__err||[], ramon:w.__mundo&&w.__mundo.vivo.ramon.listo, jab:w.__mundo&&w.__mundo.vivo.jabalies.length}); })()"],
- ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; w.__mundo.vivo.jugarDesafio(0); return 1;})()"],
- ["espera",6000],
- ["eval","JSON.stringify({desafio:__mundoAbierto.desafio})"],
- ["eval","document.getElementById('boton-volver-mundo').click(); 1"],["espera",3000],
- ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; return JSON.stringify({desafio:__mundoAbierto.desafio, pausado:w.HP.pausado, msg:w.document.getElementById('mensaje').textContent, vis:document.getElementById('marco-mundo').style.visibility});})()"]
-]
+ ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; w.HP.diaNoche.hora=23; const p=w.__mundo.vivo.portales[0]; w.__mundo.jugador.teletransportar(p.x+p.nx*2.5,p.z+p.nz*2.5,0); return JSON.stringify({mundo:!!w.__mundo, err:w.__err||[], entra:w.__mundo.vivo.entrarPortal(0)}); })()"],
+ ["espera",7000],["foto","completo-grieta"],
+ ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow, e=w.__mundo.grietas.estado; const r={zona:e&&e.Z.nombre, dia:w.HP.diaNoche.dia, pausado:w.HP.pausado}; w.__mundo.grietas.volver(); return JSON.stringify(r);})()"],
+ ["espera",4000],
+ ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow, p=w.__mundo.vivo.portales[0], j=w.__mundo.jugador.pos; return JSON.stringify({enZona:!!w.__mundo.grietas.estado, dist:+Math.hypot(j.x-p.x,j.z-p.z).toFixed(1)});})()"]]

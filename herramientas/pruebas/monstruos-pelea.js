@@ -2,7 +2,7 @@
   // Gana y pierde contra cada familia y cada esencia (9 × 5), uno contra uno, con el reloj fijo.
   const W = __mundo, K = W.combate, J = W.jugador, R = { errores: [], gana: {}, pierde: {}, pies: {} };
   const av = (s) => __juego.avanzar(s, false);
-  const ir = (ang) => { const y = W.camaraTP.yaw, s = Math.sin(y), c = Math.cos(y), dx = Math.sin(ang), dz = Math.cos(ang); __juego.entrada({ x: dx * c - dz * s, y: -(dx * s + dz * c) }); };
+  const ir = (ang) => { const y = W.camaraTP.yawMov, s = Math.sin(y), c = Math.cos(y), dx = Math.sin(ang), dz = Math.cos(ang); __juego.entrada({ x: dx * c - dz * s, y: -(dx * s + dz * c) }); };
   const quieto = () => __juego.entrada({ x: 0, y: 0 });
   const curar = () => { K.J.vida = K.J.vidaMax; K.J.aguante = 100; K.EF.frio = 0; K.EF.venenoTicks = 0; };
   const limpiar = () => { K.bloquear(false); quieto(); let n = 0; while (K.J.muerto && n++ < 40) av(0.25); for (const e of [...K.enemigos]) { e.vida = 0; e.estado = 'muere'; e.t = 9; } av(0.2); for (const z of K.zonas) z.t = 0; av(3); curar(); };

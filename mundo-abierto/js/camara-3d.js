@@ -3,7 +3,8 @@
 // ============================================================
 // Va detrás y un poco arriba del jugador, con movimiento amortiguado (sin
 // tirones). El jugador la gira con el mouse o arrastrando el dedo; si no la
-// toca, al caminar vuelve sola de a poco a ponerse detrás. Nunca se mete
+// toca, al correr gira sola para ponerse detrás y mostrar hacia dónde va (también si
+// corre hacia la pantalla: da la vuelta y el chico sigue derecho). Nunca se mete
 // dentro de una loma: si el terreno tapa al jugador, se acerca.
 (function () {
   const HP = window.HP = window.HP || {};
@@ -13,6 +14,7 @@
     const foco = jugador.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
     const deseada = new THREE.Vector3(), tmp = new THREE.Vector3();
     const SENS = 0.0032;
+    let yawMov = null, dirMov = 0, tAtras = 0; // rumbo congelado mientras la cámara da la vuelta (ver más abajo)
     let guia = null, obj = jugador, distPie = dist, intYaw = 0, intPitch = 0, tInt = 0;
 
     function actualizar(dt, E) {
@@ -20,7 +22,7 @@
       if (guia) {
         guia.t -= dt; let d = guia.yaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         yaw += d * (1 - Math.exp(-3 * dt)); pitch += (0.12 - pitch) * (1 - Math.exp(-3 * dt));
-        quieto = 0; E.camDx = E.camDy = 0;
+        quieto = 0; yawMov = null; E.camDx = E.camDy = 0;
         if (guia.t <= 0) guia = null;
       }
       // vista desde adentro del auto: el ojo en el asiento, mirando hacia adelante (se puede mirar
@@ -36,18 +38,42 @@
       }
       camara.up.set(0, 1, 0); // afuera del auto, la cámara va derecha
       // giro manual
+      const tocando = Math.abs(E.camDx) + Math.abs(E.camDy) > 1.5; // un roce del mouse no cuenta
       if (E.camDx || E.camDy) {
         yaw -= E.camDx * SENS; pitch += E.camDy * SENS;
         pitch = Math.min(1.25, Math.max(-0.35, pitch));
-        E.camDx = E.camDy = 0; quieto = 0;
-      } else quieto += dt;
+        E.camDx = E.camDy = 0;
+      }
+      if (tocando) { quieto = 0; yawMov = null; } else quieto += dt;
       if (E.zoom) { dist = Math.min(obj === jugador ? 14 : 20, Math.max(2.8, dist + E.zoom * 0.8)); E.zoom = 0; }
 
-      // vuelta automática detrás del jugador al caminar, si hace rato no se toca
+      // vuelta automática: la cámara se pone detrás para ver hacia dónde se va
       const rapidez = Math.hypot(obj.vel.x, obj.vel.z), auto = obj !== jugador;
-      if ((auto || !HP.menosMovimiento) && quieto > (auto ? 0.7 : 1.6) && rapidez > 1.5) { // manejando sigue siempre al auto
+      const mando = Math.hypot(E.mx || 0, E.mz || 0), aPie = !auto || !!obj.relativo; // relativo: se maneja según la cámara (a pie o en el tigre)
+      const calma = !!(HP.ajustes && HP.ajustes.menosMovimiento === true);
+      if (aPie) {
+        const dir = Math.atan2(E.mx || 0, E.mz || 0);
         let d = (obj.rumbo + Math.PI) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        yaw += d * (1 - Math.exp(-(auto ? 2.6 : 1.2) * dt)) * Math.min(1, rapidez / 4);
+        if (yawMov != null) {
+          // dando la vuelta: se sigue corriendo derecho hasta soltar o cambiar de dirección
+          const cambio = Math.atan2(Math.sin(dir - dirMov), Math.cos(dir - dirMov));
+          if (mando < 0.2 || Math.abs(cambio) > 0.6) { yawMov = null; tAtras = 0; }
+          else yaw += Math.sign(d) * Math.min(Math.abs(d) * (1 - Math.exp(-3.4 * dt)), 3.2 * dt);
+        } else if (!calma && mando > 0.2 && rapidez > 1.5 && quieto > (rapidez > 5 ? 0.35 : 0.9)) {
+          const peleando = !!(HP.enPeleaCerca && HP.enPeleaCerca());
+          if (Math.abs(d) > (HP.esTactil ? 2.1 : 1.2)) { // (con teclas, también al ir de costado)
+            // corre hacia la pantalla: si se mantiene, la cámara da la vuelta (peleando no: ahí retroceder es esquivar)
+            if (!peleando && (tAtras += dt) > (rapidez > 5 ? 0.3 : 0.8)) { yawMov = yaw; dirMov = dir; }
+          } else {
+            tAtras = 0;
+            yaw += Math.sin(d) * (peleando ? 0.4 : 1.15) * Math.min(1, rapidez / 6) * dt; // de costado: acompaña con una curva suave
+          }
+          if (!peleando) pitch += (Math.min(0.42, Math.max(0.16, pitch)) - pitch) * (1 - Math.exp(-1.2 * dt)); // ni mirando el piso ni el cielo
+        } else if (mando < 0.2) tAtras = 0;
+      } else yawMov = null;
+      if (!aPie && quieto > 0.7 && rapidez > 1.5) { // manejando sigue siempre al auto
+        let d = (obj.rumbo + Math.PI) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        yaw += d * (1 - Math.exp(-2.6 * dt)) * Math.min(1, rapidez / 4);
       }
 
       // el foco sigue al jugador con suavidad (más rápido en vertical al aterrizar)
@@ -92,6 +118,6 @@
       if (o) { if (obj === jugador) distPie = dist; obj = o; dist = o.dist || dist; pitch = Math.max(pitch, 0.22); }
       else { obj = jugador; dist = distPie; }
     }
-    return { actualizar, seguir, get objetivo() { return obj; }, mirarHacia(y, seg) { guia = { yaw: y, t: seg }; }, get yaw() { return yaw; } };
+    return { actualizar, seguir, get objetivo() { return obj; }, mirarHacia(y, seg) { guia = { yaw: y, t: seg }; }, get yaw() { return yaw; }, get yawMov() { return yawMov != null ? yawMov : yaw; } };
   };
 })();

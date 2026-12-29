@@ -110,6 +110,45 @@
   ];
   const INICIO_CANON = 560;
 
+  // ---------- la Hondonada: las cuatro zonas del otro lado de los portales (HISTORIA.md) ----------
+  // Están muy al sur, tapadas por las montañas: solo se llega por los portales. Cada una es un valle
+  // redondo cerrado por paredes de roca, con la entrada al sur, tres focos de grieta y el claro del jefe
+  // en el centro. Los colores de acá los usa el suelo; el cielo y los monstruos están en grietas.js.
+  const zona = (id, nombre, x, focos, colores) => Object.assign({ id, nombre, x, z: 1000, r: 132, entrada: { x, z: 1096 }, focos: focos.map(([a, b]) => ({ x: x + a, z: 1000 + b })) }, colores);
+  const ZONAS = [
+    zona('trampas', 'Cañón de las Trampas', -700, [[-74, 18], [6, -84], [76, 10]], { suelo: 0xc58a55, roca: 0x9c5232, brillo: 0xff7a2a }),
+    zona('mina', 'La mina abandonada', -80, [[-70, -22], [18, -86], [78, 22]], { suelo: 0x77708a, roca: 0x57506e, brillo: 0xb06cff }),
+    zona('ruinas', 'Ruinas de la isla', 540, [[-78, 6], [-10, -84], [72, -20]], { suelo: 0x6f9a62, roca: 0x7d8f88, brillo: 0x3fe0d0 }),
+    zona('crater', 'Cráter de la grieta', 1160, [[-72, 26], [-14, -82], [78, -8]], { suelo: 0x6a5650, roca: 0x4c3f3f, brillo: 0xff4a1c }),
+  ];
+  // lugares de las trampas (sobre los senderos, con su dirección) y de la torre de saltos (trampas.js)
+  for (const Z of ZONAS) {
+    Z.saltos = { x: Z.x - 58, z: Z.z + 66 }; Z.trampas = [];
+    for (const [p, ts] of [...Z.focos.map((f) => [f, [0.42, 0.68]]), [Z.entrada, [0.55]]]) {
+      const ex = p.x - Z.x, ez = p.z - Z.z, l = Math.hypot(ex, ez); for (const t of ts) Z.trampas.push({ x: Z.x + ex * t, z: Z.z + ez * t, dx: ex / l, dz: ez / l });
+    }
+  }
+  function zonaEn(x, z, margen = 0) { if (z < 600) return null; for (const Z of ZONAS) if (Math.hypot(x - Z.x, z - Z.z) < Z.r + margen) return Z; return null; }
+  // distancia a los senderos de la zona (del centro a la entrada y a cada foco): ahí el piso es llano
+  function sendero(Z, x, z) {
+    let m = Infinity;
+    for (const p of [Z.entrada, ...Z.focos]) {
+      const ex = p.x - Z.x, ez = p.z - Z.z, t = Math.max(0, Math.min(1, ((x - Z.x) * ex + (z - Z.z) * ez) / (ex * ex + ez * ez)));
+      m = Math.min(m, Math.hypot(x - Z.x - ex * t, z - Z.z - ez * t));
+    }
+    return m;
+  }
+  function alturaZona(Z, x, z) {
+    const d = Math.hypot(x - Z.x, z - Z.z), lejos = suave(8, 26, sendero(Z, x, z)) * suave(16, 34, d) * suave(17, 32, Math.hypot(x - Z.saltos.x, z - Z.saltos.z));
+    let h = 6 + fbm(x * 0.012, z * 0.012, 2) * 3 + fbm(x * 0.05, z * 0.05, 2) * 0.5;
+    const m = fbm(x * 0.017 + 9, z * 0.017 - 4, 2);
+    if (Z.id === 'trampas') h += (suave(0.08, 0.15, m) * 8 + suave(0.24, 0.3, m) * 7) * lejos;      // mesetas con escalones
+    else if (Z.id === 'crater') h += suave(0.1, 0.3, m) * 9 * lejos - (1 - suave(10, 40, d)) * 1.5; // lomas de roca quemada
+    else h += Math.max(0, m) * 13 * lejos;                                                         // lomas suaves
+    h += suave(Z.r - 4, Z.r + 42, d + ruido(x * 0.03, z * 0.03) * 7) * (34 + crestas(x * 0.014, z * 0.014) * 26); // las paredes
+    return h;
+  }
+
   // curva Catmull-Rom del camino → polilínea densa
   function curvaCamino() {
     const p = PUNTOS_CAMINO, out = [];
@@ -276,6 +315,11 @@
   // cuánto desierto hay en (x, z): 1 adentro, 0 en el valle
   const mascaraDesierto = (x, z) => 1 - suave(DESIERTO.r * 0.95, DESIERTO.r * 1.3, Math.hypot(x - DESIERTO.x, z - DESIERTO.z) + ruido(x * 0.006 + 5, z * 0.006) * 70 + ruido(x * 0.02, z * 0.02) * 15);
   function alturaNatural(x, z) {
+    const Z = zonaEn(x, z, 170);
+    if (Z) {
+      const d = Math.hypot(x - Z.x, z - Z.z), hz = alturaZona(Z, x, z), t = suave(Z.r + 60, Z.r + 170, d);
+      return t > 0 ? hz + (alturaBase(x, z) + alturaDetalle(x, z) - hz) * t : hz;
+    }
     const [cam, , plano] = leerMapa(x, z);
     const q = carretera(x, z);
     let base = alturaBase(x, z);
@@ -369,15 +413,44 @@
     return { x: nx / l, y: ny / l, z: nz / l };
   }
 
+  // ---------- ruido para los materiales: una lectura de textura en vez de cuatro senos por punto (mucho más liviano) ----------
+  let texR = null;
+  HP.texRuido = function () {
+    if (texR) return texR;
+    const N = 256, d = new Uint8Array(N * N * 4); let a = 90210; const r = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    for (let i = 0; i < d.length; i++) d[i] = Math.floor(r() * 256);
+    texR = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); texR.wrapS = texR.wrapT = THREE.RepeatWrapping; texR.magFilter = texR.minFilter = THREE.LinearFilter; texR.generateMipmaps = false; texR.needsUpdate = true;
+    return texR;
+  };
+  HP.GLSL_RUIDO = `
+          #if __VERSION__ < 300
+            #define texture2DLodEXT(t, u, l) texture2D(t, u)
+            #define texture2DGradEXT(t, u, a, b) texture2D(t, u)
+          #endif
+          uniform sampler2D tRuido;
+          float ruidoS(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return texture2DLodEXT(tRuido, (i + f + 0.5) / 256.0, 0.0).r; }`;
+
+  // materiales mates (tierra, pasto, hojas, piedra): la luz del cielo sin el reflejo, que en ellos no se ve y cuesta caro
+  HP.sinReflejo = (frag, reflejo = 'iblIrradiance * RECIPROCAL_PI') => frag.replace('#include <lights_fragment_maps>', `
+          #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV ) && defined( RE_IndirectDiffuse )
+            iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel );
+            radiance += ${reflejo};
+          #endif`);
+
   // ---------- material del suelo (texturas reales de Poly Haven + pintura del mapa) ----------
   // lejano = true: la malla de fondo (no se dibuja dentro del cuadrado de las baldosas)
   let comun = null;
+  const zonaU = { uEnZona: { value: 0 }, uZSuelo: { value: new THREE.Color() }, uZRoca: { value: new THREE.Color() }, uZBrillo: { value: new THREE.Color() } };
+  function pintarZona(Z) {
+    zonaU.uEnZona.value = Z ? 1 : 0;
+    if (Z) for (const [u, c] of [[zonaU.uZSuelo, Z.suelo], [zonaU.uZRoca, Z.roca], [zonaU.uZBrillo, Z.brillo]]) u.value.set(c).convertSRGBToLinear();
+  }
   function crearMaterialSuelo(renderizador, lejano) {
     const carga = new THREE.TextureLoader();
     const tex = (nombre) => {
       const t = carga.load('../texturas-polyhaven/juego/' + nombre);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = Math.min(8, renderizador.capabilities.getMaxAnisotropy());
+      t.anisotropy = Math.min(4, renderizador.capabilities.getMaxAnisotropy());
       return t;
     };
     const mapaTex = new THREE.CanvasTexture(lienzo);
@@ -388,13 +461,16 @@
       tBosque: { value: tex('forest_ground_04_diff.jpg') },
       tSeco: { value: tex('dry_ground_01_diff.jpg') },
       tNieve: { value: tex('snow_02_diff.jpg') },
-      tMapa: { value: mapaTex },
+      tPastoN: { value: tex('leafy_grass_nor_gl.jpg') }, tSecoN: { value: tex('dry_ground_01_nor_gl.jpg') }, // relieve
+      tMapa: { value: mapaTex }, tRuido: { value: HP.texRuido() },
       uMapaCentro: { value: new THREE.Vector2(CENTRO.x, CENTRO.z) },
       uMapaMitad: { value: MAPA.mitad },
       uBosque: { value: new THREE.Vector3(SECTORES[1].x, SECTORES[1].z, SECTORES[1].r) },
       uMojado: HP.climaU ? HP.climaU.uMojado : { value: 0 },
       tMapa2: { value: (() => { const t = new THREE.CanvasTexture(lienzo2); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; return t; })() },
       uMapa2: { value: new THREE.Vector3(MAPA2.x, MAPA2.z, MAPA2.mitad) },
+      // la Hondonada: 1 cuando se está en una zona, con sus colores (los pone grietas.js)
+      uEnZona: zonaU.uEnZona, uZSuelo: zonaU.uZSuelo, uZRoca: zonaU.uZRoca, uZBrillo: zonaU.uZBrillo,
     };
     const U = Object.assign({}, comun, { uRecorte: { value: new THREE.Vector4(0, 0, 0, lejano ? 1 : 0) } });
     const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.55 });
@@ -403,78 +479,120 @@
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vPosMundo; varying vec3 vNorMundo;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPosMundo = (modelMatrix * vec4(transformed, 1.0)).xyz; vNorMundo = normalize(mat3(modelMatrix) * objectNormal);');
-      sh.fragmentShader = sh.fragmentShader
+      sh.fragmentShader = HP.sinReflejo(sh.fragmentShader, 'mix(iblIrradiance * RECIPROCAL_PI, fogColor * 0.8 * envMapIntensity, mojadoS)') // (mojado refleja el color del cielo)
         .replace('#include <common>', `#include <common>
           varying vec3 vPosMundo; varying vec3 vNorMundo;
-          uniform sampler2D tPasto, tBosque, tSeco, tNieve, tMapa;
+          uniform sampler2D tPasto, tBosque, tSeco, tNieve, tMapa, tPastoN, tSecoN; float pesoSeco;
           uniform vec2 uMapaCentro; uniform float uMapaMitad; uniform vec3 uBosque; uniform float uMojado;
           uniform sampler2D tMapa2; uniform vec3 uMapa2; uniform vec4 uRecorte;
+          uniform float uEnZona; uniform vec3 uZSuelo, uZRoca, uZBrillo;
           float mojadoS;
-          float hashS(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-          float ruidoS(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-            return mix(mix(hashS(i), hashS(i+vec2(1,0)), f.x), mix(hashS(i+vec2(0,1)), hashS(i+vec2(1,1)), f.x), f.y); }
-          vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }
+          ${HP.GLSL_RUIDO}
+          vec3 lin(vec3 c){ return c * c * (c * 0.2 + 0.8); }          // sRGB → lineal, casi igual y sin potencias
+          vec2 gPx, gPy, gRx, gRy; float mezclaS;                      // derivadas a mano: así lo que no hace falta no se calcula
           // dos escalas mezcladas para que no se note la repetición de la textura
           vec3 muestra(sampler2D t, vec2 p, float esc){
-            vec3 a = texture2D(t, p * esc).rgb, b = texture2D(t, p * esc * 0.27 + 0.37).rgb;
-            return lin(mix(a, b, 0.35 + 0.3 * ruidoS(p * 0.05)));
-          }`)
+            vec3 a = texture2DGradEXT(t, p * esc, gPx * esc, gPy * esc).rgb, b = texture2DGradEXT(t, p * esc * 0.27 + 0.37, gPx * esc * 0.27, gPy * esc * 0.27).rgb;
+            return lin(mix(a, b, mezclaS));
+          }
+          vec3 muestraR(sampler2D t, vec2 u, float esc){ return lin(texture2DGradEXT(t, u * esc, gRx * esc, gRy * esc).rgb); }  // de costado, una sola escala`)
         .replace('#include <map_fragment>', `
           vec2 p = vPosMundo.xz;
           // la malla de fondo no se dibuja donde ya están las baldosas cercanas
           if (uRecorte.w > 0.5 && abs(p.x - uRecorte.x) < uRecorte.z && abs(p.y - uRecorte.y) < uRecorte.z) discard;
+          float pend = 1.0 - clamp(vNorMundo.y, 0.0, 1.0);
+          gPx = dFdx(p); gPy = dFdy(p); mezclaS = 0.35 + 0.3 * ruidoS(p * 0.05);
+          float macro = ruidoS(p * 0.012) * 0.65 + ruidoS(p * 0.045) * 0.35;
+          vec3 seco = muestra(tSeco, p, 0.22);
+          vec2 pr = abs(vNorMundo.x) > abs(vNorMundo.z) ? vPosMundo.zy : vPosMundo.xy;
+          gRx = dFdx(pr); gRy = dFdy(pr); if (dot(gRx, gRx) + dot(gRy, gRy) > 400.0) { gRx = gPx; gRy = gPy; }
+          vec3 col, brilloZ = vec3(0.0), pinta = vec3(0.0); float nieve = 0.0, charco = 0.0; mojadoS = 0.0;
+          if (uEnZona > 0.5) {
+            // la Hondonada: suelo, roca con vetas y grietas que brillan (nada del valle se calcula: es la mitad de trabajo)
+            // tierra rajada solo a manchones; en el resto, tierra suelta con hojarasca y arena
+            float suelta = smoothstep(0.38, 0.62, ruidoS(p * 0.055 + 11.0) * 0.6 + ruidoS(p * 0.21) * 0.4); pesoSeco = 1.0 - suelta * 0.85;
+            float lumZ = mix(clamp(dot(seco, vec3(0.33)) / 0.34, 0.3, 1.25), clamp(dot(muestra(tBosque, p, 0.26), vec3(0.33)) / 0.17, 0.35, 1.35), suelta);
+            vec3 colZ = mix(uZSuelo, vec3(dot(uZSuelo, vec3(0.33))) * vec3(1.15, 1.0, 0.82), 0.22 + 0.2 * suelta) * lumZ * (0.36 + 0.5 * macro + 0.16 * (ruidoS(p * 0.6) - 0.5));
+            float empin = smoothstep(0.16, 0.36, pend);
+            if (empin > 0.0) {
+              float vetaZ = sin(vPosMundo.y * 1.3 + ruidoS(p * 0.05) * 4.0) * 0.5 + 0.5;
+              vec3 rocaT = muestraR(tSeco, pr, 0.12) * 0.64 * (0.75 + 0.5 * ruidoS(pr * vec2(0.15, 0.6)));
+              colZ = mix(colZ, uZRoca * (0.72 + 0.26 * vetaZ) * clamp(dot(rocaT, vec3(0.33)) / 0.15, 0.45, 1.2), empin);
+            }
+            float donde = smoothstep(0.52, 0.72, ruidoS(p * 0.032 + 3.0)) * (1.0 - smoothstep(0.1, 0.25, pend));
+            if (donde > 0.0) {
+              float gr = abs(ruidoS(p * 0.085 + vec2(ruidoS(p * 0.31), ruidoS(p * 0.27 + 7.0)) * 0.7) * 2.0 - 1.0);
+              brilloZ = uZBrillo * smoothstep(0.075, 0.0, gr) * donde * 1.6;
+              colZ = mix(colZ, colZ * 0.45, smoothstep(0.2, 0.05, gr) * donde);
+            }
+            col = colZ;
+          } else {
           vec2 uvM = (p - uMapaCentro) / (2.0 * uMapaMitad) + 0.5;
-          vec3 pinta = (uvM.x > 0.0 && uvM.x < 1.0 && uvM.y > 0.0 && uvM.y < 1.0) ? texture2D(tMapa, uvM).rgb : vec3(0.0);
+          pinta = (uvM.x > 0.0 && uvM.x < 1.0 && uvM.y > 0.0 && uvM.y < 1.0) ? texture2D(tMapa, uvM).rgb : vec3(0.0);
           vec2 uvM2 = (p - uMapa2.xy) / (2.0 * uMapa2.z) + 0.5;
           if (uvM2.x > 0.0 && uvM2.x < 1.0 && uvM2.y > 0.0 && uvM2.y < 1.0) pinta = max(pinta, texture2D(tMapa2, uvM2).rgb);
-          float pend = 1.0 - clamp(vNorMundo.y, 0.0, 1.0);
-          float macro = ruidoS(p * 0.012) * 0.65 + ruidoS(p * 0.045) * 0.35;
           // pasto con manchas más secas y más verdes
           // la textura de Poly Haven da el detalle; el color verde lo pone el valle
           vec3 detPasto = muestra(tPasto, p, 0.28) / vec3(0.30, 0.23, 0.10);
           float lumP = dot(detPasto, vec3(0.3, 0.5, 0.2));
-          vec3 verde = mix(vec3(0.05, 0.10, 0.018), vec3(0.085, 0.115, 0.025), macro);
-          vec3 pasto = verde * mix(vec3(lumP), detPasto, 0.35);
-          vec3 seco = muestra(tSeco, p, 0.22);
-          pasto = mix(pasto, seco * vec3(0.9, 0.78, 0.5), smoothstep(0.66, 0.9, macro) * 0.4);
+          float chico = ruidoS(p * 0.16 + 5.0) * 0.6 + ruidoS(p * 0.6) * 0.4;
+          vec3 verde = mix(vec3(0.036, 0.062, 0.014), vec3(0.082, 0.092, 0.026), clamp(macro * 0.75 + chico * 0.45 - 0.1, 0.0, 1.0));
+          vec3 pasto = verde * mix(vec3(lumP), detPasto, 0.5) * (0.78 + 0.4 * chico);
+          pasto = mix(pasto, vec3(0.155, 0.128, 0.058) * lumP, smoothstep(0.52, 0.85, macro + (chico - 0.5) * 0.35) * 0.55);  // manchones pajizos
+          pasto = mix(pasto, seco * vec3(0.55, 0.43, 0.3), smoothstep(0.7, 0.86, ruidoS(p * 0.09 + 21.0) * 0.6 + ruidoS(p * 0.37) * 0.4) * 0.75); // peladas de tierra
+          pesoSeco = 0.0;
           // suelo de bosque (hojas y tierra) dentro del bosque, con borde irregular
           float dB = length(p - uBosque.xy) + (ruidoS(p * 0.04) - 0.5) * 30.0;
-          vec3 col = mix(pasto, muestra(tBosque, p, 0.3), (1.0 - smoothstep(uBosque.z * 0.55, uBosque.z * 0.95, dB)) * 0.85);
+          float enB = (1.0 - smoothstep(uBosque.z * 0.55, uBosque.z * 0.95, dB)) * 0.85; col = pasto;
+          if (enB > 0.0) col = mix(pasto, muestra(tBosque, p, 0.3), enB);
           // campo arado: surcos de tierra y filas de brotes
+          if (pinta.g > 0.0) {
           float surco = smoothstep(0.35, 0.65, abs(fract(p.x * 0.85) - 0.5) * 2.0);
           vec3 tierra = seco * vec3(0.62, 0.48, 0.36);
           vec3 cultivo = mix(tierra, lin(vec3(0.33, 0.45, 0.16)) * (0.8 + 0.4 * ruidoS(p * 2.0)), surco * 0.8);
-          col = mix(col, cultivo, pinta.g);
+          col = mix(col, cultivo, pinta.g); }
           // camino de tierra (con huellas de ruedas más oscuras)
           vec3 camino = seco * vec3(0.95, 0.83, 0.66) * (0.88 + 0.24 * ruidoS(p * 1.7));
-          col = mix(col, camino, smoothstep(0.15, 0.75, pinta.r));
+          col = mix(col, camino, smoothstep(0.15, 0.75, pinta.r)); pesoSeco = max(smoothstep(0.15, 0.75, pinta.r) * 0.8, smoothstep(0.3, 0.5, pend));
           // roca en lo empinado (proyección lateral para que no se estire)
-          vec2 pr = abs(vNorMundo.x) > abs(vNorMundo.z) ? vPosMundo.zy : vPosMundo.xy;
-          vec3 roca = muestra(tSeco, pr, 0.12) * vec3(0.66, 0.64, 0.62) * (0.75 + 0.5 * ruidoS(pr * vec2(0.15, 0.6)));
-          col = mix(col, roca, smoothstep(0.3, 0.5, pend + (macro - 0.5) * 0.12));
+          float enR = smoothstep(0.3, 0.5, pend + (macro - 0.5) * 0.12);
+          if (enR > 0.0) { vec3 roca = mix(muestraR(tSeco, pr, 0.12), muestraR(tSeco, pr, 0.031), 0.5) * vec3(0.66, 0.64, 0.62) * (0.62 + 0.45 * ruidoS(pr * vec2(0.15, 0.6)) + 0.3 * ruidoS(pr * vec2(0.04, 0.22))); col = mix(col, roca, enR); }
           // nieve en las cumbres lejanas
-          float nieve = smoothstep(105.0, 135.0, vPosMundo.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.6, pend));
-          col = mix(col, muestra(tNieve, p, 0.1), nieve);
+          nieve = smoothstep(105.0, 135.0, vPosMundo.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.6, pend));
+          if (nieve > 0.0) col = mix(col, muestra(tNieve, p, 0.1) * vec3(0.8, 0.84, 0.9), nieve);
           // del paso hacia el este: arena, roca rojiza con vetas y la carretera de tierra
           float des = smoothstep(370.0, 470.0, p.x + (ruidoS(p * 0.01) - 0.5) * 80.0);
           if (des > 0.0) {
             vec3 arena = seco * vec3(1.18, 0.9, 0.6) * (0.82 + 0.3 * ruidoS(p * 0.07)) * (0.92 + 0.16 * ruidoS(p * 0.9));
             float veta = sin(vPosMundo.y * 1.7 + ruidoS(p * 0.04) * 4.0) * 0.5 + 0.5;
-            vec3 rocaD = muestra(tSeco, pr, 0.12) * mix(vec3(0.72, 0.38, 0.24), vec3(0.98, 0.68, 0.46), veta) * (0.8 + 0.4 * ruidoS(pr * vec2(0.08, 0.5)));
+            vec3 rocaD = muestraR(tSeco, pr, 0.12) * mix(vec3(0.72, 0.38, 0.24), vec3(0.98, 0.68, 0.46), veta) * (0.8 + 0.4 * ruidoS(pr * vec2(0.08, 0.5)));
             vec3 colD = mix(arena, rocaD, smoothstep(0.22, 0.42, pend));
             colD = mix(colD, camino * vec3(0.86, 0.78, 0.68), smoothstep(0.15, 0.75, pinta.r));
-            col = mix(col, colD, des);
+            col = mix(col, colD, des); pesoSeco = max(pesoSeco, des * 0.7);
           }
           // mojado: más oscuro y con brillo; en el camino se juntan charcos
-          float charco = smoothstep(0.55, 0.75, ruidoS(p * 0.35) * 0.7 + ruidoS(p * 1.3) * 0.3) * smoothstep(0.3, 0.8, pinta.r) * max(0.0, 1.0 - pend * 3.0);
+          charco = smoothstep(0.55, 0.75, ruidoS(p * 0.35) * 0.7 + ruidoS(p * 1.3) * 0.3) * smoothstep(0.3, 0.8, pinta.r) * max(0.0, 1.0 - pend * 3.0);
           mojadoS = uMojado * (1.0 - nieve);
+          }
           col *= mix(1.0, 0.6 - charco * 0.15, mojadoS);
           diffuseColor.rgb *= col;`)
+        // relieve: en lo llano, sobre el plano del piso; en lo empinado, de costado (solo cerca: a lo lejos no se nota)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          float dVista = length(vViewPosition);
+          if (dVista < 70.0) {
+            float fz = 1.0 - smoothstep(35.0, 70.0, dVista); vec3 nW = vNorMundo;
+            vec3 rel = mix(texture2DGradEXT(tPastoN, p * 0.28, gPx * 0.28, gPy * 0.28).xyz, texture2DGradEXT(tSecoN, p * 0.22, gPx * 0.22, gPy * 0.22).xyz, pesoSeco) * 2.0 - 1.0;
+            float emp = smoothstep(0.2, 0.4, pend);
+            nW += vec3(rel.x, 0.0, rel.y) * (1.0 - emp) * 0.9 * fz;
+            if (emp > 0.0) { vec3 rl = texture2DGradEXT(tSecoN, pr * 0.12, gRx * 0.12, gRy * 0.12).xyz * 2.0 - 1.0; nW += (abs(vNorMundo.x) > abs(vNorMundo.z) ? vec3(0.0, rl.y, rl.x) : vec3(rl.x, rl.y, 0.0)) * emp * 1.1 * fz; }
+            normal = normalize((viewMatrix * vec4(normalize(nW), 0.0)).xyz);
+          }`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += brilloZ;')
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(0.97, 0.85, pinta.r);
           roughnessFactor = mix(roughnessFactor, mix(0.5, 0.08, charco), mojadoS);`);
     };
-    m.customProgramCacheKey = () => 'suelo-mundo-3' + (lejano ? '-lejano' : '');
+    m.customProgramCacheKey = () => 'suelo-mundo-9' + (lejano ? '-lejano' : '');
     m.userData.recorte = U.uRecorte.value;
     return m;
   }
@@ -528,6 +646,7 @@
   };
   // ¿se puede andar por (x, z)? el valle, la carretera (y sus banquinas) y el desierto
   function dentro(x, z) {
+    if (z > 600) return !!zonaEn(x, z);
     if (Math.hypot(x - CENTRO.x, z - CENTRO.z) < LIMITE) return true;
     if (Math.hypot(x - DESIERTO.x, z - DESIERTO.z) < DESIERTO.r * 0.97) return true;
     const q = carretera(x, z); return !!(q && q.d < 16);
@@ -541,5 +660,5 @@
     return true;
   }
 
-  HP.mundo = { PUEBLO, pesoPueblo, enManzana, enCalle, LAGOS, agua, nivelLago, colisiones, libre, dentro, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, DESIERTO, CARRETERA, INICIO_CANON, carretera, mascaraDesierto, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo, MAPA2, lienzo2, ESP };
+  HP.mundo = { ZONAS, zonaEn, pintarZona, sendero, PUEBLO, pesoPueblo, enManzana, enCalle, LAGOS, agua, nivelLago, colisiones, libre, dentro, CENTRO, COLINA, LIMITE, SECTORES, CAMINO, PLANOS, CULTIVOS, DESIERTO, CARRETERA, INICIO_CANON, carretera, mascaraDesierto, alturaEn, normalEn, alturaAnalitica, leerMapa, crearTerreno, crearMaterialSuelo, MAPA2, lienzo2, ESP };
 })();

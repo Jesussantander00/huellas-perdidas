@@ -11,7 +11,7 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 - **El compañero:** **Brasa**, un tigre que crece en 3 etapas, pelea con vos, ruge, rastrea y se monta de adulto. **Reemplaza al perro.**
 - **La búsqueda del perro se saca.** La historia nueva es la de `HISTORIA.md`:
   - una tormenta abre grietas y salen monstruos;
-  - hay **4 sellos/portales** que llevan a **zonas del mismo mundo abierto** (no a niveles aparte), con obstáculos, trampas y un jefe;
+  - hay **4 sellos/portales** que llevan a **zonas del mismo mundo abierto** (no a niveles aparte), con obstáculos, trampas y un jefe; **ya hechas en `grietas.js`: zonas abiertas, focos, monstruos y jefe; trampas y torres de saltos en `trampas.js`**;
   - la banda de motoqueros se llama **Los Cuervos**;
   - el villano es **el Coleccionista**, el del auto negro: un ex guardián que al final se arrepiente.
 - **Se pueden usar motos y autos.** Las motos son una fase propia.

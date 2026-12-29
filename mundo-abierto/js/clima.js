@@ -127,22 +127,28 @@
       const flash = relampago > 0 ? (relampago > 0.6 || (relampago > 0.25 && relampago < 0.4) ? 1 : 0) : 0;
 
       // cielo, niebla y luz
-      const n = actual.nubes;
+      const Z = HP.zonaActual, n = Z ? 0 : actual.nubes, llueve = Z ? 0 : actual.lluvia; // en la Hondonada no llega el clima del valle
       entorno.cielo.material.uniforms.uNubes.value = n;
-      entorno.cielo.material.uniforms.uFlash.value = flash;
+      entorno.cielo.material.uniforms.uFlash.value = Z ? 0 : flash;
       const DN = HP.diaNoche;
       tmp.copy(DN ? DN.horizonte : base.horizonte).lerp(DN ? gris2.copy(gris).multiplyScalar(0.25 + 0.75 * DN.dia) : gris, n * 0.75);
+      if (Z) tmp.copy(Z.cBruma);
+      { const U2 = entorno.cielo.material.uniforms; U2.uZonaF.value = Z ? 1 : 0;
+        // desde el valle también se ve la grieta de la tormenta: suave de día, encendida de noche; se apaga al sellar las cuatro
+        const sel = (HP.guardado.datos.grietas && HP.guardado.datos.grietas.selladas || []).length;
+        U2.uGrietaV.value = Z ? 0 : (1 - (DN ? DN.dia : 1) * 0.6) * (1 - n * 0.6) * (1 - sel / 4); if (!Z) U2.uZonaBrillo.value.setRGB(0.6, 0.42, 1);
+        if (Z) { U2.uZonaCielo.value.copy(Z.cCielo); U2.uZonaBrillo.value.copy(Z.cBrillo); } }
       entorno.HORIZONTE.copy(tmp);
       escena.fog.color.copy(tmp); escena.background.copy(tmp);
-      escena.fog.density = base.niebla * (1 + n * 0.6 + actual.lluvia * 2.2);
+      escena.fog.density = base.niebla * (Z ? Z.niebla : 1 + n * 0.6 + actual.lluvia * 2.2);
       entorno.sol.intensity = (DN ? DN.intensidad : base.sol) * (1 - n * 0.9);
-      entorno.hemi.intensity = entorno.hemiBase * (1 + n * 3) * (DN ? DN.ambiente : 1) + flash * 2.5;
+      entorno.hemi.intensity = entorno.hemiBase * (1 + n * 3) * (DN ? DN.ambiente : 1) + (Z ? 0.12 : flash * 2.5);
       renderizador.toneMappingExposure = base.exposicion * (1 - n * 0.12) * (DN ? DN.exposicion : 1);
 
       // lluvia
       const u = lluvia.material.uniforms;
-      u.uT.value = t; u.uCentro.value.copy(centro); u.uFuerza.value = actual.lluvia; u.uLuz.value = (1 - n * 0.35) * (HP.diaNoche ? 0.3 + 0.7 * HP.diaNoche.dia : 1) + flash;
-      lluvia.visible = actual.lluvia > 0.01;
+      u.uT.value = t; u.uCentro.value.copy(centro); u.uFuerza.value = llueve; u.uLuz.value = (1 - n * 0.35) * (HP.diaNoche ? 0.3 + 0.7 * HP.diaNoche.dia : 1) + flash;
+      lluvia.visible = llueve > 0.01;
     };
     return clima;
   };

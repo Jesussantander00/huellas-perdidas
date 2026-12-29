@@ -7,24 +7,27 @@ d = 'mundo-abierto/'
 def b64(p, m): return 'data:%s;base64,%s' % (m, base64.b64encode(open(p, 'rb').read()).decode())
 # 1) el mundo, sin los modelos (dentro del juego los toma del menú)
 h = open(d + 'index.html', encoding='utf-8').read()
-tex = {n: b64('texturas-polyhaven/juego/' + n, 'image/jpeg') for n in os.listdir('texturas-polyhaven/juego') if n.endswith('_diff.jpg')}
-pre = '<script>window.TEX_VALLE=%s;window.HDR_VALLE=%s;</script>\n' % (json.dumps(tex), json.dumps(b64('texturas-polyhaven/hdri/cielo_juego_256.hdr', 'application/octet-stream')))
+tex = {n: b64('texturas-polyhaven/juego/' + n, 'image/jpeg') for n in os.listdir('texturas-polyhaven/juego') if n.endswith('_diff.jpg') or n in ('leafy_grass_nor_gl.jpg', 'dry_ground_01_nor_gl.jpg')}
+realista = base64.b64encode(open('modelos/realista.glb', 'rb').read()).decode()
+pre = '<script>window.REALISTA_GLB="' + realista + '";</script>\n<script>window.TEX_VALLE=%s;window.HDR_VALLE=%s;</script>\n' % (json.dumps(tex), json.dumps(b64('texturas-polyhaven/hdri/cielo_juego_256.hdr', 'application/octet-stream')))
 def js(m):
     c = open(d + m.group(1), encoding='utf-8').read()
     c = c.replace("carga.load('../texturas-polyhaven/juego/' + nombre)", "carga.load((window.TEX_VALLE && window.TEX_VALLE[nombre]) || '../texturas-polyhaven/juego/' + nombre)")
+    c = c.replace("load('../texturas-polyhaven/juego/' + 'concrete_floor_02_diff.jpg')", "load((window.TEX_VALLE && window.TEX_VALLE['concrete_floor_02_diff.jpg']) || '../texturas-polyhaven/juego/concrete_floor_02_diff.jpg')")
     c = c.replace("load('../texturas-polyhaven/hdri/cielo_juego_256.hdr',", "load(window.HDR_VALLE || '../texturas-polyhaven/hdri/cielo_juego_256.hdr',")
     return '<script>\n' + c.replace('</script', '<\\/script') + '\n</script>'
 h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
 k = h.index('GLTFLoader.js"></script>') + len('GLTFLoader.js"></script>')
 h = h[:k] + '\n' + pre + h[k:]
-mundo64 = base64.b64encode(h.encode()).decode()
+# va como texto (en base64 ocuparía un tercio más); se cortan las marcas que cerrarían el <script>
+mundo_txt = json.dumps(h, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '<\\!--')
 # 2) el juego principal, con graficos.js adentro y el mundo como Blob
 g = open('index.html', encoding='utf-8').read()
 g = g.replace('<script src="graficos.js"></script>', '<script>\n' + open('graficos.js', encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>')
 a = "marco.src = 'mundo-abierto/index.html';"
 assert g.count(a) == 1
-g = g.replace(a, "marco.src = window.__urlMundo || (window.__urlMundo = URL.createObjectURL(new Blob([Uint8Array.from(atob(window.__MUNDO64), (c) => c.charCodeAt(0))], { type: 'text/html' })));")
-k = g.index('<script'); g = g[:k] + '<script>window.__MUNDO64="%s";</script>\n' % mundo64 + g[k:]
+g = g.replace(a, "marco.src = window.__urlMundo || (window.__urlMundo = URL.createObjectURL(new Blob([window.__MUNDO_HTML], { type: 'text/html' })));")
+k = g.index('<script'); g = g[:k] + '<script>window.__MUNDO_HTML=' + mundo_txt + ';</script>\n' + g[k:]
 # 3) el mundo extra viejo (Cañón del desierto): sus módulos juntos en uno solo (esbuild) y como Blob
 import subprocess
 subprocess.run(['node', ESB, 'carrera/js/main.js', '--bundle', '--format=esm', '--external:three', '--external:three/addons/*', '--outfile=' + TMP_CARRERA, '--log-level=warning'], check=True)

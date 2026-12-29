@@ -19,7 +19,7 @@
 
     // malla de fondo
     const fondo = new THREE.Mesh(M.crearTerreno(Q.celdas), matLejano);
-    fondo.receiveShadow = false;
+    fondo.receiveShadow = false; fondo.renderOrder = 2; // el suelo, después de árboles y casas: lo que tapan no se calcula
     escena.add(fondo);
     const recorte = matLejano.userData.recorte; // cuadrado donde el fondo no se dibuja
 
@@ -55,7 +55,7 @@
       g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, yMin, z0), new THREE.Vector3(x0 + TAM, yMax, z0 + TAM));
       g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
       const m = new THREE.Mesh(g, material);
-      m.receiveShadow = true; m.matrixAutoUpdate = false;
+      m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 1;
       escena.add(m);
       baldosas.set(ti + ',' + tj, m);
     }

@@ -21,6 +21,8 @@
     const sol = new THREE.Vector3(), luna = new THREE.Vector3();
     const dn = {
       get hora() { return hora; }, set hora(h) { hora = ((h % 24) + 24) % 24; },
+      // la hora que se ve: en la Hondonada el cielo no cambia y siempre hay buena luz (el reloj sigue igual)
+      get horaVista() { return HP.zonaActual ? HP.zonaActual.hora : hora; },
       dia: 1, atardecer: 0, horizonte: DIA.clone(), colorLuz: LUZ_DIA.clone(), intensidad: 2.4, ambiente: 1, exposicion: 1,
       texto() { const h = Math.floor(hora), m = Math.floor((hora - h) * 60); return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; },
       get esNoche() { return dn.dia < 0.35; },
@@ -28,7 +30,7 @@
     function actualizar(dt) {
       if (fija == null) hora = (hora + dt / ((hora >= 6 && hora < 20.5) ? 40 : 20)) % 24; // 40 s por hora de día, 20 s de noche
       // sol: 6 h sale por el este (+X), 12:45 arriba, 19:30 se pone por el oeste
-      const th = (hora - 6) / 13.5 * Math.PI; // sale a las 6 y se pone a las 19:30
+      const th = (dn.horaVista - 6) / 13.5 * Math.PI; // sale a las 6 y se pone a las 19:30
       sol.set(Math.cos(th), Math.sin(th) * 0.9, -0.42).normalize();
       luna.set(-Math.cos(th), Math.max(0.25, -Math.sin(th) * 0.8), 0.3).normalize();
       dn.dia = suave(-0.1, 0.18, sol.y);
@@ -40,9 +42,9 @@
       entorno.SOL_DIR.copy(sol);
       entorno.LUZ_DIR.copy(deDia ? sol : luna);
       if (deDia) { dn.colorLuz.copy(LUZ_DIA).lerp(LUZ_ORO, dn.atardecer); dn.intensidad = 2.4 * suave(-0.02, 0.22, sol.y); }
-      else { dn.colorLuz.copy(LUZ_LUNA); dn.intensidad = 0.85 * suave(-0.02, -0.2, sol.y); }
-      dn.ambiente = 0.45 + 0.55 * dn.dia;
-      dn.exposicion = 0.72 + 0.28 * dn.dia;
+      else { dn.colorLuz.copy(LUZ_LUNA); dn.intensidad = 1.5 * suave(-0.02, -0.2, sol.y); }
+      dn.ambiente = 1.5 - 0.5 * dn.dia; // de noche el cielo aclara las sombras (noche de luna, no a oscuras)
+      dn.exposicion = 1.12 - 0.12 * dn.dia;
       const U = entorno.cielo.material.uniforms;
       U.uDia.value = dn.dia; U.uAtardecer.value = dn.atardecer; U.uLuna.value.copy(luna);
       entorno.sol.color.copy(dn.colorLuz);
@@ -56,7 +58,7 @@
         escena.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.envMapIntensity !== undefined && !vistos.has(m)) { vistos.add(m); if (!base.has(m)) base.set(m, (m.envMapIntensity === 1 && m.roughness >= 0.6 && m.metalness < 0.5) ? 0.45 : m.envMapIntensity); /* lo mate que quedó con el reflejo por defecto (1) se veía blanco al sol */ lista.push(m); } });
         ultimo = -1;
       }
-      const f = 0.24 + 0.76 * dn.dia;
+      const f = 0.4 + 0.6 * dn.dia;
       if (Math.abs(f - ultimo) < 0.004) return;
       ultimo = f; for (const m of lista) m.envMapIntensity = base.get(m) * f;
     }

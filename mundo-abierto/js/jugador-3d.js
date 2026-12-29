@@ -40,16 +40,17 @@
       HP.cargarJSON('ANIM_MIXAMO', '../modelos/nino_animaciones.json').catch(() => null),
       HP.cargarJSON('ANIM_NINO_EXTRA', '../modelos/nino_animaciones_extra.json').catch(() => null),
     ]);
-    const texs = HP.global('MODELO_TEX') || ['../modelos/nino_textura_0.jpg', '../modelos/nino_textura_1.jpg'];
+    const texs = HP.global('MODELO_TEX') || ['../modelos/nino_textura_0.jpg', '../modelos/nino_cara.webp'];
     const modelo = gltf.scene;
     const tl = new THREE.TextureLoader();
-    const mapas = texs ? texs.map((u) => { const t = tl.load(u); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }) : [];
+    const mapas = texs ? texs.map((u) => { const t = tl.load(u); t.flipY = true; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; /* (al revés, la ropa quedaba en cualquier lado y el niño se veía negro) */ return t; }) : [];
     modelo.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
         if (mapas.length) m.map = /Body/.test(m.name) ? mapas[0] : mapas[1];
-        m.metalness = 0; m.roughness = 0.75; m.envMapIntensity = 0.7; m.needsUpdate = true;
+        m.metalness = 0; m.roughness = 0.75; m.envMapIntensity = 0.9; m.needsUpdate = true;
+        if (!/Body/.test(m.name)) { m.transparent = true; m.alphaTest = 0.1; m.depthWrite = false; m.roughness = 0.45; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } // ojos, boca y cejas: dibujo con transparencia sobre la cara
       });
     });
     modelo.updateMatrixWorld(true);
@@ -281,7 +282,8 @@
       }
 
       // vertical: salto y gravedad
-      const suelo = M.alturaEn(pos.x, pos.z);
+      // el piso es el terreno o, en las torres de saltos, la plataforma que tiene debajo
+      const suelo = Math.max(M.alturaEn(pos.x, pos.z), HP.plataformas ? HP.plataformas.suelo(pos.x, pos.z, pos.y) : -Infinity);
       coyote = enSuelo ? 0.12 : coyote - dt;
       let saltoNuevo = false; const estabaEnSuelo = enSuelo;
       if (E.saltar && coyote > 0) { vy = SALTO; enSuelo = false; coyote = 0; saltoNuevo = true; }
@@ -305,7 +307,7 @@
       if (cuerpo.nino) {
         cuerpo.g.updateMatrixWorld(true);
         animarNino(cuerpo.nino, dt, rapidez, enSuelo, vy, saltoNuevo, enSuelo && !estabaEnSuelo && !saltoNuevo,
-          { vel, rumbo, alturaEn: (x, z) => (HP.pista && HP.pista.activa ? pos.y : M.alturaEn(x, z)), raiz: pos.y, mirar: HP.queMirar ? HP.queMirar(pos) : null });
+          { vel, rumbo, alturaEn: (x, z) => ((HP.pista && HP.pista.activa) || pos.y - M.alturaEn(pos.x, pos.z) > 0.5 ? pos.y : M.alturaEn(x, z)), raiz: pos.y, mirar: HP.queMirar ? HP.queMirar(pos) : null });
         if (api.pose) api.pose(cuerpo.nino, dt, rumbo);
         return;
       }
@@ -321,7 +323,7 @@
     // un gesto corto con el cuerpo, si está quieto (asentir, agachado…)
     function gesto(nombre, seg = 1.6) { const N = cuerpo.nino; if (!N || !N.acc[nombre]) return; N.gesto = nombre; N.tGesto = seg; N.tQuieto = 0; if (N.acc[nombre].loop === THREE.LoopOnce) N.acc[nombre].reset().play(); }
     // api.pose(N, dt, rumbo): el combate mueve los huesos después de la animación; api.rumboFijo: no girar solo
-    const api = { pos, vel, empuje, actualizar, montar, desmontar, teletransportar, gesto, pose: null, rumboFijo: false, fijarRumbo(r) { rumbo = r; }, get montado() { return !!montado; }, get enSuelo() { return enSuelo; }, get rumbo() { return rumbo; }, get nino() { return cuerpo.nino; }, objeto: cuerpo.g };
+    const api = { pos, vel, empuje, actualizar, impulsar(v) { vy = v; enSuelo = false; coyote = 0; pos.y += 0.05; }, montar, desmontar, teletransportar, gesto, pose: null, rumboFijo: false, fijarRumbo(r) { rumbo = r; }, get montado() { return !!montado; }, get enSuelo() { return enSuelo; }, get rumbo() { return rumbo; }, get nino() { return cuerpo.nino; }, objeto: cuerpo.g };
     return api;
   };
 })();

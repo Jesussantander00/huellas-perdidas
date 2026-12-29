@@ -47,11 +47,11 @@
     const matsRayas = [];
     function pintarTigre(m) {
       m.traverse((n) => {
-        if (!n.isMesh) return; n.castShadow = true; n.frustumCulled = false;
+        if (!n.isMesh) return; n.castShadow = true; n.frustumCulled = false; if (HP.suavizar) HP.suavizar(n.geometry);
         n.material = (Array.isArray(n.material) ? n.material : [n.material]).map((mt) => {
           const c = mt.clone(); c.metalness = 0; c.roughness = 0.85;
           // todo el pelaje naranja con rayas; la panza, las patas por abajo y el hocico, crema (en el shader)
-          if (mt.name === 'Main' || mt.name === 'Main_Light') { c.color.setHex(0xd9731c).convertSRGBToLinear(); rayas(c, n.geometry); }
+          if (mt.name === 'Main' || mt.name === 'Main_Light') { c.color.setHex(0xb8622a).convertSRGBToLinear(); rayas(c, n.geometry); }
           else if (mt.name === 'Nose') c.color.setHex(0x3a2420).convertSRGBToLinear();
           return c;
         });
@@ -61,7 +61,9 @@
     // rayas en la tarjeta de video, con la posición del modelo en reposo (así se mueven con la piel).
     // El largo del cuerpo es el eje más largo de la malla; "arriba" es el del medio (el más corto es el ancho).
     function rayas(mat, geo) {
-      geo.computeBoundingBox(); const bb = geo.boundingBox, tam = new V3(); bb.getSize(tam);
+      geo.computeBoundingBox(); const bb = geo.boundingBox.clone(), tam = new V3();
+      if (geo.attributes.position.normalized) { bb.min.divideScalar(32767); bb.max.divideScalar(32767); } // el modelo viene comprimido: en el dibujo los puntos van de -1 a 1 (sin esto no salían las rayas)
+      bb.getSize(tam);
       const ejes = [['x', tam.x], ['y', tam.y], ['z', tam.z]].sort((a, b) => b[1] - a[1]);
       const vec = (k) => new V3(k === 'x' ? 1 : 0, k === 'y' ? 1 : 0, k === 'z' ? 1 : 0);
       const L = ejes[0][0], A = ejes[1][0];
@@ -176,7 +178,7 @@
     }
 
     // ---------- montar (adulto) ----------
-    const camObj = { pos: B.posV, vel: B.velV, get rumbo() { return B.h; }, alto: 1.9, dist: 7 };
+    const camObj = { pos: B.posV, vel: B.velV, get rumbo() { return B.h; }, alto: 1.9, dist: 7, relativo: true };
     function montar() {
       if (T.etapa < 3 || B.montado || !B.listo) return false;
       B.montado = true; B.estado = 'montado'; B.vel = 0;
@@ -260,7 +262,7 @@
       const p = jugador.pos, dJ = Math.hypot(p.x - B.x, p.z - B.z);
       if (B.montado) {
         // montado: lo manejás vos (relativo a la cámara)
-        const y = camaraTP.yaw, s = Math.sin(y), c = Math.cos(y), dx = E.mx * c + E.mz * s, dz = -E.mx * s + E.mz * c, f = Math.min(1, Math.hypot(dx, dz));
+        const y = camaraTP.yawMov, s = Math.sin(y), c = Math.cos(y), dx = E.mx * c + E.mz * s, dz = -E.mx * s + E.mz * c, f = Math.min(1, Math.hypot(dx, dz));
         const vObj = f * (E.correr ? E_().vel * 1.3 : E_().vel * 0.75);
         if (f > 0.1) girarA = Math.atan2(dx, dz);
         B.vel += (vObj - B.vel) * Math.min(1, dt * 3);

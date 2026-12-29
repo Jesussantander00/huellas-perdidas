@@ -46,7 +46,8 @@
     c.classList.add('oculta'); setTimeout(() => c.remove(), 900);
   };
   setTimeout(terminarCarga, 15000); // por las dudas: nunca más de 15 s de pantalla de carga
-  HP.crearVegetacion(escena, streaming, Q)
+  const pasto = HP.crearPasto(escena, jugador, Q);
+  HP.crearVegetacion(escena, streaming, Q, renderizador)
     .then((r) => {
       console.info('[vegetacion] ' + r.cantidad + ' plantas y rocas ' + JSON.stringify(r.porCapa));
       streaming.actualizar(0, jugador.pos, true);
@@ -116,8 +117,11 @@
   const telefono = HP.crearTelefono(escena, jugador, misiones);
   const misPueblo = HP.crearMisionesPueblo(escena, jugador, misiones, pueblo, vivo, telefono, trafico, cine);
   const rendimiento = HP.crearRendimiento(escena, camara, renderizador, jugador, Q, cine);
+  const rajaduras = HP.crearRajaduras(escena, camaraTP);
   const combate = HP.crearCombate(escena, camara, jugador, camaraTP, cine);
   const tigre = HP.crearTigre(escena, jugador, camaraTP, combate);
+  const grietas = HP.crearGrietas(escena, jugador, camaraTP, { combate, vivo, misiones, terreno, streaming, tigre });
+  const trampas = HP.crearTrampas(escena, jugador, { combate, grietas, misiones });
   // en calidad baja, lo chico (menos de 35 cm) no proyecta sombra: casi no se nota y cada sombra es un dibujo más
   if (Q.nombre === 'baja') {
     const esc = new THREE.Vector3(); let sinSombra = 0;
@@ -175,6 +179,7 @@
   // ---- HUD: nombre del sector al entrar ----
   const cartel = document.getElementById('cartel'), coords = document.getElementById('coords'), fpsEl = document.getElementById('fps');
   let sectorActual = null, tCartel = 0;
+  HP.mostrarCartel = mostrarCartel;
   function mostrarCartel(s) {
     cartel.querySelector('b').textContent = s.nombre;
     cartel.querySelector('span').textContent = s.aviso;
@@ -190,8 +195,7 @@
       const d = Math.hypot(jugador.pos.x - s.x, jugador.pos.z - s.z);
       if (d < s.r && d < dMejor) { mejor = s; dMejor = d; }
     }
-    // volviendo de un portal (el mundo se recargó): no repetir el cartel de la zona donde ya estabas
-    if (mejor && mejor !== sectorActual && !(sectorActual === null && VUELTA_PORTAL)) mostrarCartel(mejor);
+    if (mejor && mejor !== sectorActual) mostrarCartel(mejor);
     if (mejor) sectorActual = mejor;
   }
   const RUMBOS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
@@ -204,8 +208,6 @@
   });
   // la ayuda se va sola cuando el jugador empieza a moverse
   const ayuda = document.getElementById('ayuda');
-  const VUELTA_PORTAL = /portal=\d/.test(location.hash);
-  if (VUELTA_PORTAL) ayuda.classList.add('oculta'); // ya sabés los controles: venís de un nivel
   ayuda.textContent = HP.esTactil
     ? 'Palanca: moverte · Arrastrá a la derecha: mirar · ⤒ saltar · » correr · ✋ usar'
     : 'WASD: moverte · Shift: correr · Espacio: saltar · E: usar · M: mapa · I: mochila · Clic: mirar con el mouse';
@@ -220,7 +222,7 @@
   function cuadro(ahora) {
     requestAnimationFrame(cuadro);
     const dt = Math.min(0.05, (ahora - anterior) / 1000); anterior = ahora;
-    if (cargando || HP.pausado || detenido) return; // pausado: jugando un desafío clásico encima del mundo
+    if (cargando || HP.pausado || detenido) return;
     paso(dt, ahora);
   }
   // entrada simulada por el puente de prueba (x, y: -1..1; saltar, correr, usar)
@@ -231,11 +233,14 @@
     if (sim.usar) { sim.usar = false; misiones.usar && misiones.usar(); }
     return Object.assign({}, E, { mx: sim.x || 0, mz: -(sim.y || 0), correr: !!sim.correr, saltar: !!sim.saltar });
   }
+  let cuadroSombra = false;
   function paso(dt, ahora, simulado = false) {
     const E = combate.antes(leer(), dt); // mientras pega, bloquea o rueda se mueve menos
-    jugador.actualizar(dt, E, camaraTP.yaw);
-    combate.actualizar(dt);
+    jugador.actualizar(dt, E, camaraTP.yawMov);
+    combate.actualizar(dt); rajaduras.actualizar(dt, ahora / 1000);
     tigre.actualizar(dt, E);
+    grietas.actualizar(dt, ahora / 1000);
+    trampas.actualizar(dt, ahora / 1000);
     perro.actualizar(dt, jugador);
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
@@ -248,7 +253,7 @@
     camaraTP.actualizar(dt, E);
     combate.despuesCamara(dt);
     cine.actualizar(dt);
-    camara.updateMatrixWorld(); streaming.recortar(camara);
+    camara.updateMatrixWorld(); streaming.recortar(camara); if (pasto.recortar) pasto.recortar(camara);
     rendimiento.actualizar(dt);
     telefono.actualizar(dt, ahora / 1000);
     misPueblo.actualizar(dt, ahora / 1000);
@@ -257,7 +262,9 @@
     clima.actualizar(dt, ahora / 1000, camara.position);
     sonidos(dt);
     streaming.actualizar(dt, jugador.pos);
-    terreno.actualizar(jugador.pos);
+    terreno.actualizar(jugador.pos); pasto.actualizar(dt, jugador.pos);
+    // las sombras se rehacen cuadro por medio (no se nota y ahorra cientos de dibujos); en el celular lo maneja rendimiento.js
+    if (!HP.esTactil) { renderizador.shadowMap.autoUpdate = false; renderizador.shadowMap.needsUpdate = (cuadroSombra = !cuadroSombra); }
     if (!simulado) post.render();
     if (!simulado) HP.gobernarCalidad(ahora, renderizador, entorno.sol, streaming);
 
@@ -284,5 +291,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { tigre, combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { pasto, trampas, grietas, tigre, combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

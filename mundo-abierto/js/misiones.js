@@ -328,7 +328,7 @@
     const fondos = {};
     function fondo(V) {
       const c = document.createElement('canvas'); c.width = c.height = V.res; const x = c.getContext('2d'), img = x.createImageData(V.res, V.res);
-      const B = M.SECTORES[1];
+      const B = M.SECTORES[1], Zm = V.zona;
       for (let j = 0; j < V.res; j++) for (let i = 0; i < V.res; i++) {
         const wx = V.x - V.mitad + (i + 0.5) / V.res * 2 * V.mitad, wz = V.z - V.mitad + (j + 0.5) / V.res * 2 * V.mitad;
         const h = M.alturaAnalitica(wx, wz), e = 2, n = { x: M.alturaAnalitica(wx - e, wz) - M.alturaAnalitica(wx + e, wz), z: M.alturaAnalitica(wx, wz - e) - M.alturaAnalitica(wx, wz + e) };
@@ -342,6 +342,7 @@
         // desierto: arena; lo empinado, roca rojiza
         const des = md * HP.suave(370, 470, wx);
         if (des > 0) { const roca = n.y < 0.8 ? 1 : 0; const dr = roca ? 170 : 214, dg = roca ? 105 : 178, db = roca ? 75 : 122; r += (dr - r) * des; g += (dg - g) * des; b += (db - b) * des; }
+        if (Zm) { const c = n.y < 0.85 ? Zm.roca : Zm.suelo; r = c >> 16; g = (c >> 8) & 255; b = c & 255; if (!M.dentro(wx, wz)) { r *= 0.45; g *= 0.45; b *= 0.45; } }
         const luz = 0.75 + 0.5 * (n.x * -0.5 + n.z * -0.5 + n.y * 0.6);
         r *= luz; g *= luz; b *= luz;
         if (m[1] > 0.3) { r = 150; g = 115; b = 75; }
@@ -356,8 +357,11 @@
     $('lienzo-mapa').addEventListener('click', () => { vistaElegida = vista === VISTAS.valle ? 'mundo' : 'valle'; pintarMapa(); });
     function pintarMapa() {
       const enValle = Math.hypot(jugador.pos.x - M.CENTRO.x, jugador.pos.z - M.CENTRO.z) < M.LIMITE + 10;
-      vista = VISTAS[vistaElegida || (enValle ? 'valle' : 'mundo')];
-      const clave = vista === VISTAS.valle ? 'valle' : 'mundo';
+      // del otro lado de un portal, el mapa es el de esa zona
+      const Za = M.zonaEn(jugador.pos.x, jugador.pos.z, 20);
+      if (Za && !VISTAS[Za.id]) VISTAS[Za.id] = { x: Za.x, z: Za.z, mitad: 155, res: 220, titulo: Za.nombre, zona: Za };
+      const clave = Za ? Za.id : vistaElegida || (enValle ? 'valle' : 'mundo');
+      vista = VISTAS[clave];
       if (!fondos[clave]) fondos[clave] = fondo(vista);
       $('titulo-mapa').textContent = vista.titulo;
       const c = $('lienzo-mapa'), x = c.getContext('2d'), W = c.width;
@@ -386,7 +390,7 @@
       }
             // regiones sin descubrir: una flecha en el borde, hacia donde quedan
       const R = HP.REGIONES || [], desc = HP.guardado.datos.regiones.descubiertas;
-      for (const r of R.filter((q) => !desc.includes(q.id)).slice(0, 1)) { // solo la próxima por descubrir
+      for (const r of vista.zona ? [] : R.filter((q) => !desc.includes(q.id)).slice(0, 1)) { // solo la próxima por descubrir
         let [u, v] = aMapa(r.x, r.z, W); const cx = W / 2, cy = W / 2;
         const ang = Math.atan2(v - cy, u - cx), dentro = u > 20 && u < W - 20 && v > 20 && v < W - 20;
         if (!dentro) { const k = (W / 2 - 26) / Math.max(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang))); u = cx + Math.cos(ang) * k; v = cy + Math.sin(ang) * k; }
@@ -398,7 +402,7 @@
         x.textAlign = 'center';
       }
       const reg = HP.REGIONES ? HP.REGIONES.filter((r) => desc.includes(r.id)).length : 1;
-      $('cuenta-regiones').textContent = 'Regiones: ' + reg + ' de ' + (HP.REGIONES ? HP.REGIONES.length : 1) + ' · tocá el mapa para ' + (vista === VISTAS.valle ? 'ver el mundo' : 'ver el valle');
+      $('cuenta-regiones').textContent = vista.zona ? '🌀 grieta abierta · 🚪 portal de vuelta' : 'Regiones: ' + reg + ' de ' + (HP.REGIONES ? HP.REGIONES.length : 1) + ' · tocá el mapa para ' + (vista === VISTAS.valle ? 'ver el mundo' : 'ver el valle');
       for (const hu of huesos) if (hu.h.visible) { const [u, v] = aMapa(hu.x, hu.z, W); x.fillStyle = '#f4ecd8'; x.beginPath(); x.arc(u, v, 2.5, 0, 7); x.fill(); }
       const p = PASOS[estado.paso];
       if (p.donde) { const [u, v] = aMapa(p.donde.x, p.donde.z, W); x.font = '20px system-ui'; x.fillText('⭐', u, v + 7); }

@@ -1,0 +1,8 @@
+[["eval", "HP.diaNoche.hora = 23; __mundo.misiones.estado.paso = 11; 1"],
+ ["eval", "__mundo.grietas.entrar(0)"], ["espera", 5200], ["foto", "grieta-0"],
+ ["eval", "(()=>{const f=__mundo.grietas.estado.focos[0].f; __mundo.jugador.teletransportar(f.x+11,f.z+9,0); __mundo.camaraTP.mirarHacia(Math.atan2(11,9),1); return 1})()"], ["espera", 2500], ["foto", "grieta-0b"],
+ ["eval", "__mundo.grietas.entrar(1)"], ["espera", 5200], ["foto", "grieta-1"],
+ ["eval", "__mundo.grietas.entrar(2)"], ["espera", 5200], ["foto", "grieta-2"],
+ ["eval", "__mundo.grietas.entrar(3)"], ["espera", 5200], ["foto", "grieta-3"],
+ ["eval", "document.getElementById('b-mapa').click()"], ["espera", 900], ["foto", "grieta-mapa"],
+ ["eval", "document.getElementById('b-mapa').click(); __mundo.grietas.volver()"], ["espera", 3000], ["foto", "grieta-vuelta"]]

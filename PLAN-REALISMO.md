@@ -103,3 +103,9 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 - **El auto negro estacionado** frente al taller desaparece al recargar el juego.
 - **Distancia de dibujo:** si en el celular se nota que los autos o la gente aparecen de golpe a 70 m, se puede estirar (cuesta un poco de fluidez).
 - **Fluidez real:** medir en tu computadora y en tu celular (desde acá no hay tarjeta gráfica).
+
+## Paisaje más natural (29 de diciembre de 2026) — ✅ primera versión hecha
+- Hecho: pasto tupido, suelo con relieve y manchones, piedra con grano y musgo, copas con luz de volumen, árboles lejanos con fotos, árboles del valle también en el pueblo, nubes con sombra y noches de luna que se ven. También la ropa del chico (estaba puesta al revés y por eso se veía negro) y las rayas de Brasa (no salían).
+- Para no bajar de 50 imágenes por segundo: el suelo hace mucho menos cálculo, las sombras se rehacen cuadro por medio y los árboles con todo el detalle se dibujan más cerca. Prueba: `herramientas/pruebas/paisaje-fluidez.js`.
+- **Segunda vuelta, hecha el mismo día:** árboles, piedras, helechos, arbustos, troncos y tocones de Poly Haven (ver `realista.js`).
+- **Lo que falta para que parezca una foto:** las casas, los autos, las flores, los árboles secos y los personajes siguen siendo modelos de dibujo. En el archivo único quedan unos 1,3 MB libres.

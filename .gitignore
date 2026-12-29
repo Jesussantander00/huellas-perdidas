@@ -22,3 +22,6 @@ desktop.ini
 herramientas/node_modules/
 capturas/
 mundo-abierto/__con-nino.html
+
+# Modelos originales de Poly Haven (145 MB, se vuelven a bajar); en el juego van achicados en modelos/realista.glb
+modelos/polyhaven-originales/

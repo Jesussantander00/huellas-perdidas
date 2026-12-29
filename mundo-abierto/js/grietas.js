@@ -1,0 +1,278 @@
+// ============================================================
+// Mundo abierto · la Hondonada: el otro lado de los portales
+// ============================================================
+// Cada portal lleva a una zona abierta de este mismo mundo (el terreno está en mundo-abierto.js):
+// · 3 focos de grieta con guardianes: al derrotarlos el foco se cierra.
+// · Con los 3 cerrados aparece el jefe en el claro del centro. Al ganarle, la grieta queda sellada
+//   (premio en gemas) y se abre el portal siguiente.
+// · Mientras tanto, y también después, andan monstruos sueltos: se puede pelear todo lo que quieras.
+// · Cada vez que la volvés a sellar sube el rango: más vida, más esencias y más premio.
+// · Si perdés, reaparecés en la fogata de la entrada; lo que ya cerraste sigue cerrado.
+// En qué zona estás sale de tu posición, así que también anda al cargar una partida guardada adentro.
+(function () {
+  const HP = (window.HP = window.HP || {});
+
+  // cielo, bruma, hora fija (siempre con luz), monstruos y jefe de cada zona (mismo orden que M.ZONAS)
+  const DATOS = [
+    { hora: 16.4, cielo: 0xd98a5a, bruma: 0xe2b48c, niebla: 1.5, aviso: 'Cerrá los tres focos de la grieta.',
+      guardias: [['parasito', 'parasito', 'zombi'], ['zombi', 'zombi', 'parasito'], ['calabaza', 'parasito', 'parasito']], sueltos: ['parasito', 'zombi'],
+      esencias: [], jefe: { tipo: 'warrok', nombre: 'El Bruto', T: { vida: 18, jefe: true, gemas: 12 } } },
+    { hora: 9.5, cielo: 0x8d78c8, bruma: 0xb3a6d2, niebla: 2.0, aviso: 'Los cristales grises atraen a los monstruos.',
+      guardias: [['calabaza', 'calabaza', 'zombi'], ['esqueleto', 'zombi', 'zombi'], ['esqueleto', 'calabaza', 'parasito']], sueltos: ['zombi', 'calabaza', 'parasito'],
+      esencias: ['veneno'], jefe: { tipo: 'calabaza', nombre: 'El Rey Podrido', esencia: 'veneno', T: { alto: 2.7, vida: 22, dano: 2, radio: 0.9, alcanceAt: 2.5, jefe: true, aguanta: true, ruge: true, gemas: 16, voz: 0.6 } } },
+    { hora: 10.5, cielo: 0x62b6c4, bruma: 0xb4dcd6, niebla: 1.5, aviso: 'El santuario de los tigres.',
+      guardias: [['mutante', 'mutante', 'esqueleto'], ['nightshade', 'esqueleto', 'esqueleto'], ['nightshade', 'mutante', 'zombi']], sueltos: ['mutante', 'esqueleto', 'zombi'],
+      esencias: ['hielo'], jefe: { tipo: 'mutante', nombre: 'El Yeti de las ruinas', esencia: 'hielo', T: { alto: 2.6, vida: 24, dano: 2, radio: 0.95, huye: false, jefe: true, aguanta: true, ruge: true, gemas: 20, voz: 0.6 } } },
+    { hora: 16.8, cielo: 0xb4503c, bruma: 0xcf8e78, niebla: 1.8, aviso: 'Donde nació todo.',
+      guardias: [['vampiro', 'esqueleto', 'esqueleto'], ['warrok', 'nightshade'], ['vampiro', 'nightshade', 'mutante']], sueltos: ['esqueleto', 'nightshade', 'vampiro'],
+      esencias: ['fuego', 'sombra'], jefe: { tipo: 'maw', nombre: 'Maw, el devorador', esencia: 'fuego', T: { vida: 28, gemas: 30 } } },
+  ];
+
+  HP.crearGrietas = function (escena, jugador, camaraTP, { combate, vivo, misiones, terreno, streaming, tigre }) {
+    const M = HP.mundo, D = HP.guardado.datos, GR = D.grietas, V3 = THREE.Vector3;
+    const lin = (c) => new THREE.Color(c); // el cielo y la bruma se escriben tal como se ven
+    M.ZONAS.forEach((Z, i) => { const d = DATOS[i]; Object.assign(Z, { i, hora: d.hora, niebla: d.niebla, cCielo: lin(d.cielo), cBruma: lin(d.bruma), cBrillo: lin(Z.brillo), aviso: d.aviso }); });
+
+    // =====================================================================
+    // pantalla: el objetivo de la zona y el remolino del viaje
+    // =====================================================================
+    const css = document.createElement('style');
+    css.textContent = `
+      #obj-grieta{top:44px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:6px 14px 6px 10px;border-radius:18px;background:rgba(20,28,20,.5);font-size:15px;max-width:80vw}
+      #obj-grieta i{display:inline-block;width:22px;text-align:center;color:#ffd36b;font-size:18px;font-style:normal} #obj-grieta em{font-style:normal;opacity:.8;font-size:13px;white-space:nowrap}
+      body.en-grieta #obj-grieta{display:flex} body.en-grieta #objetivo,body.en-grieta #cont-huesos{display:none}
+      #viaje{position:fixed;inset:0;z-index:14;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(circle,#fff 0%,#bff4ff 16%,rgb(80,170,255) 45%,rgb(60,110,220) 100%);overflow:hidden}
+      #viaje.activo{opacity:1} #viaje::before{content:"";position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.28) 0deg 10deg,rgba(255,255,255,0) 10deg 30deg);animation:viaje-gira 1.4s linear infinite;animation-play-state:paused}
+      #viaje.activo::before{animation-play-state:running} .calma #viaje::before{display:none}
+      @keyframes viaje-gira{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+      @media (max-height:450px){#obj-grieta{top:40px;font-size:13px}}`;
+    document.head.appendChild(css);
+    const obj = document.createElement('div'); obj.id = 'obj-grieta'; obj.className = 'hud'; obj.innerHTML = '<i>▲</i><span></span><em></em>'; document.body.appendChild(obj);
+    const velo = document.createElement('div'); velo.id = 'viaje'; document.body.appendChild(velo);
+    const [oFlecha, oTexto, oDist] = obj.children;
+
+    // =====================================================================
+    // lo que se ve en cada zona: portal de vuelta, focos, piedras que flotan, cristales, columnas
+    // =====================================================================
+    let semilla = 77; const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+    const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), p4 = new V3(), s4 = new V3();
+    function varios(geo, mat, lista, sombra = true) {
+      const im = new THREE.InstancedMesh(geo, mat, Math.max(1, lista.length)); im.count = lista.length;
+      lista.forEach(([x, y, z, rx, ry, rz, sx, sy, sz], i) => { e4.set(rx, ry, rz); q4.setFromEuler(e4); im.setMatrixAt(i, m4.compose(p4.set(x, y, z), q4, s4.set(sx, sy, sz))); });
+      im.frustumCulled = false; im.castShadow = sombra; im.receiveShadow = sombra; return im;
+    }
+    const lejosDe = (Z, x, z, r) => ![Z, Z.entrada, ...Z.focos].some((p) => Math.hypot(p.x - x, p.z - z) < r) && !Z.trampas.some((p) => Math.hypot(p.x - x, p.z - z) < 11) && Math.hypot(Z.saltos.x - x, Z.saltos.z - z) > 17 && M.sendero(Z, x, z) > 4;
+    function lugares(Z, n, r = 12) {
+      const out = [];
+      for (let k = 0; k < 900 && out.length < n; k++) { const a = azar() * 6.283, d = 18 + azar() * (Z.r - 24), x = Z.x + Math.cos(a) * d, z = Z.z + Math.sin(a) * d; if (lejosDe(Z, x, z, r) && M.normalEn(x, z).y > 0.85) out.push([x, z]); }
+      return out;
+    }
+    const geoCristal = new THREE.CylinderGeometry(0, 0.5, 1, 5); geoCristal.translate(0, 0.42, 0);
+    const geoColumna = new THREE.CylinderGeometry(0.5, 0.56, 1, 10); geoColumna.translate(0, 0.5, 0);
+    const geoLosa = new THREE.BoxGeometry(1, 1, 1);
+    const geoPiedra = new THREE.DodecahedronGeometry(1, 0);
+    const geoHaz = new THREE.CylinderGeometry(0.5, 0.8, 1, 14, 1, true); geoHaz.translate(0, 0.5, 0);
+    function crearFoco(grupo, Z, x, z, alto) {
+      const y = M.alturaEn(x, z), g = new THREE.Group(); g.position.set(x, y, z);
+      const basico = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+      const raja = HP.rajaduras.crear(Z.brillo, alto); g.add(raja.g);
+      const haz = new THREE.Mesh(geoHaz, basico(Z.brillo, 0.07)); haz.scale.set(alto * 0.35, 70, alto * 0.35); g.add(haz);
+      grupo.add(g);
+      return { x, z, y, g, raja, haz, alto, k: 1 };
+    }
+    const grupos = [];
+    function armarZona(Z) {
+      const g = new THREE.Group(); g.visible = false;
+      const brilla = new THREE.MeshStandardMaterial({ color: Z.brillo, emissive: Z.brillo, emissiveIntensity: 0.55, roughness: 0.25, flatShading: true });
+      const piedra = HP.vestirPiedra(new THREE.MeshStandardMaterial({ flatShading: true }), { tono: Z.roca, musgo: Z.id === 'ruinas' ? 0.9 : 0, relieve: 1.2 });
+      // racimos de cristales
+      const cr = [];
+      for (const [x, z] of lugares(Z, Z.id === 'mina' ? 34 : 13)) {
+        const y = M.alturaEn(x, z), t = 0.8 + azar() * (Z.id === 'mina' ? 2.2 : 1.1);
+        for (let k = 0; k < 5; k++) { const a = azar() * 6.283, d = k ? 0.35 * t : 0; cr.push([x + Math.cos(a) * d, y - 0.15, z + Math.sin(a) * d, Math.sin(a) * 0.45 * (k ? 1 : 0.1), a, -Math.cos(a) * 0.45 * (k ? 1 : 0.1), t * 0.45, t * (k ? 1 + azar() * 0.5 : 2.1), t * 0.45]); }
+        M.colisiones.circulo(x, z, 0.55 * t, 2.5 * t);
+      }
+      g.add(varios(geoCristal, brilla, cr));
+      // piedras que flotan (nadie las toca: van altas)
+      const fl = [];
+      for (let k = 0; k < 34; k++) { const a = azar() * 6.283, d = 20 + azar() * 105, x = Z.x + Math.cos(a) * d, z = Z.z + Math.sin(a) * d, t = 0.8 + azar() * 2.6; if (Math.hypot(Z.saltos.x - x, Z.saltos.z - z) < 17) continue; fl.push([x, M.alturaEn(x, z) + 14 + azar() * 22, z, azar() * 6, azar() * 6, 0, t * 1.3, t, t * 1.1]); }
+      const flotan = varios(geoPiedra, piedra, fl, false); g.add(flotan);
+      // ruinas de los guardianes: columnas (enteras y rotas) alrededor del claro del jefe; en las ruinas, por todos lados
+      const col = [], los = [];
+      const columna = (x, z, alto, r) => {
+        const y = M.alturaEn(x, z); col.push([x, y - 0.3, z, 0, azar() * 6, 0, r * 2, alto, r * 2]);
+        los.push([x, y + 0.12, z, 0, 0.3, 0, r * 3, 0.5, r * 3]); if (alto > 4) los.push([x, y + alto - 0.1, z, 0, 0.3, 0, r * 2.9, 0.5, r * 2.9]);
+        M.colisiones.circulo(x, z, r * 1.4);
+      };
+      for (let k = 0; k < 10; k++) { const a = (k + 0.5) / 10 * 6.283, x = Z.x + Math.cos(a) * 19, z = Z.z + Math.sin(a) * 19; if (M.sendero(Z, x, z) > 3.5) columna(x, z, k % 3 ? 5.5 : 1.8 + azar() * 1.5, 0.6); }
+      if (Z.id === 'ruinas') for (const [x, z] of lugares(Z, 34)) columna(x, z, azar() < 0.45 ? 5 + azar() * 2 : 1.2 + azar() * 2, 0.55);
+      if (Z.id === 'crater') { const pu = []; for (const [x, z] of lugares(Z, 40)) { const t = 1.2 + azar() * 2; pu.push([x, M.alturaEn(x, z) - 0.4, z, (azar() - 0.5) * 0.3, azar() * 6, (azar() - 0.5) * 0.3, t, t * 2.6, t]); M.colisiones.circulo(x, z, t * 0.42); } g.add(varios(geoCristal, piedra, pu)); }
+      g.add(varios(geoColumna, piedra, col), varios(geoLosa, piedra, los));
+      escena.add(g);
+      const focos = Z.focos.map((p) => crearFoco(g, Z, p.x, p.z, 4.6));
+      const centro = crearFoco(g, Z, Z.x, Z.z, 8.5); centro.g.visible = false;
+      // portal de vuelta, atrás de la entrada
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.font = '64px system-ui'; x.textAlign = 'center'; x.fillText('🏡', 64, 86);
+      const portal = vivo.crearPortal({ x: Z.entrada.x, z: Z.entrada.z + 11 }, Math.PI, new THREE.CanvasTexture(c));
+      portal.remolino.material.uniforms.uA.value.set(0x2f9a4a); portal.remolino.material.uniforms.uB.value.set(0xbfffc8); portal.luz.material.color.set(0x9fffb0);
+      HP.puntos.push({ extra: true, x: portal.x, z: portal.z, r: 2.6, aviso: 'Volver al valle', al: () => volver() });
+      grupos[Z.i] = { g, focos, centro, portal, flotan };
+    }
+    M.ZONAS.forEach(armarZona);
+
+    // =====================================================================
+    // viajar: el remolino tapa la pantalla mientras se arma el terreno del otro lado
+    // =====================================================================
+    let viajando = false;
+    function llevar(x, z, r, camara) {
+      if (jugador.montado && tigre && tigre.montado) tigre.bajar();
+      jugador.teletransportar(x, z, r); combate.J.inv = 2.5; combate.J.fijado = null;
+      camaraTP.mirarHacia(camara, 0.9);
+      terreno.actualizar(jugador.pos, 999); streaming.actualizar(0, jugador.pos, true);
+      actualizarZona();
+    }
+    function viajar(destino, inmediato) {
+      if (viajando) return false;
+      if (HP.sonido && HP.sonido.portal) HP.sonido.portal();
+      if (inmediato) { destino(); return true; }
+      viajando = true; velo.classList.add('activo'); combate.J.inv = 3;
+      setTimeout(() => { try { destino(); } finally { setTimeout(() => { velo.classList.remove('activo'); viajando = false; }, 300); } }, 450);
+      return true;
+    }
+    function entrar(i, inmediato = false) {
+      const Z = M.ZONAS[i]; if (!Z) return false;
+      for (const t of new Set([...DATOS[i].guardias.flat(), ...DATOS[i].sueltos, DATOS[i].jefe.tipo])) combate.modelo(t).catch(() => {}); // así no se traba al aparecer
+      return viajar(() => llevar(Z.entrada.x, Z.entrada.z, Math.PI, 0), inmediato);
+    }
+    function volver(inmediato = false) {
+      if (!est) return false;
+      const s = vivo.salidaDe(est.i);
+      return viajar(() => { llevar(s.x, s.z, s.r, s.r); /* de frente, con el portal detrás */ HP.guardado.guardar(); }, inmediato);
+    }
+
+    // =====================================================================
+    // lo que pasa adentro
+    // =====================================================================
+    let est = null; // { i, Z, datos, rango, focos, fase: 'focos' | 'jefe' | 'libre', jefe, tSuelto }
+    function quitarMonstruos() { for (const e of [...combate.enemigos]) if (e.zona) combate.quitar(e); }
+    function actualizarZona() {
+      const Z = M.zonaEn(jugador.pos.x, jugador.pos.z, 25);
+      if (Z === (HP.zonaActual || null)) return;
+      quitarMonstruos();
+      grupos.forEach((g, i) => { g.g.visible = !!Z && Z.i === i; });
+      HP.zonaActual = Z; M.pintarZona(Z); document.body.classList.toggle('en-grieta', !!Z);
+      if (!Z) { est = null; return; }
+      const G = grupos[Z.i];
+      est = { i: Z.i, Z, datos: DATOS[Z.i], rango: GR.rango[Z.i] || 0, G, focos: G.focos.map((f) => ({ f, lista: [], activo: false, cerrado: false })), fase: 'focos', jefe: null, tSuelto: 7 };
+      for (const f of G.focos) { f.k = 1; f.g.visible = true; f.cierra = false; } G.centro.g.visible = false; G.centro.k = 1; G.centro.cierra = false;
+      if (HP.mostrarCartel) HP.mostrarCartel({ nombre: Z.nombre, aviso: est.rango ? 'Rango ' + (est.rango + 1) + ' · los monstruos son más fuertes' : Z.aviso });
+    }
+    // esencias: las propias de la zona, cada vez más seguido con el rango
+    function esencia() {
+      const l = est.datos.esencias.concat(est.rango > 0 ? ['fuego', 'hielo'] : [], est.rango > 1 ? ['veneno', 'sombra'] : []);
+      return l.length && Math.random() < 0.18 + est.rango * 0.14 ? l[Math.floor(Math.random() * l.length)] : 'normal';
+    }
+    function crear(tipo, x, z, op = {}) {
+      const vida = (op.T && op.T.vida) || combate.FAMILIAS[tipo].vida;
+      const e = combate.crearEnemigo(tipo, x, z, Object.assign({ esencia: esencia(), zona: true }, op, { T: Object.assign({}, op.T, { vida: vida * (1 + est.rango * 0.2) }) }));
+      return e;
+    }
+    function despertarFoco(q) {
+      q.activo = true; const n = est.focos.indexOf(q);
+      est.datos.guardias[n].forEach((tipo, k, l) => { const a = k / l.length * 6.283 + 0.6; const e = crear(tipo, q.f.x + Math.cos(a) * 4.5, q.f.z + Math.sin(a) * 4.5); HP.rajaduras.salir(e, q.f.x, q.f.z, 0.3 + k * 0.8); q.lista.push(e); });
+    }
+    const vencidos = (l) => l.every((e) => e.quitado && e.vida <= 0);
+    function cerrarFoco(q) {
+      q.cerrado = true; q.f.cierra = true;
+      const n = est.focos.filter((o) => o.cerrado).length; combate.soltarGemas(q.f.x, q.f.z, 3 + est.rango);
+      combate.particulas(16, 'estrella', q.f.x, q.f.y + 2, q.f.z, 6); if (HP.sonido && HP.sonido.portal) HP.sonido.portal();
+      if (n === 3) { est.fase = 'jefe'; est.G.centro.g.visible = true; est.G.centro.k = 0.02; combate.mensaje('¡La grieta grande se abre en el centro!', 2.4, '#ffd36b'); }
+      else combate.mensaje('Foco cerrado · ' + n + ' de 3', 2, '#9ee6ff');
+    }
+    function llamarJefe() {
+      const J = est.datos.jefe, Z = est.Z;
+      const dj = Math.hypot(jugador.pos.x - Z.x, jugador.pos.z - Z.z) || 1, jx = Z.x + (jugador.pos.x - Z.x) / dj * 4.5, jz = Z.z + (jugador.pos.z - Z.z) / dj * 4.5; // sale de la grieta grande hacia vos
+      est.jefe = HP.rajaduras.salir(crear(J.tipo, jx, jz, { esencia: J.esencia || 'normal', T: Object.assign({}, J.T, { detecta: 34 }) }), Z.x, Z.z, 0.5);
+      est.jefe.nombre = J.nombre; combate.mensaje(J.nombre, 2.4, '#ffb300'); combate.J.sacudon = 0.3;
+    }
+    function sellar() {
+      const i = est.i, nueva = !GR.selladas.includes(i), premio = 10 + i * 5 + est.rango * 5;
+      est.fase = 'libre'; est.G.centro.cierra = true; est.jefe = null;
+      if (nueva) GR.selladas.push(i);
+      GR.rango[i] = est.rango + 1; combate.soltarGemas(est.Z.x, est.Z.z, premio);
+      combate.particulas(24, 'estrella', est.Z.x, est.G.centro.y + 3, est.Z.z, 9);
+      vivo.refrescarPortales(); HP.guardado.guardar();
+      combate.mensaje('¡Grieta sellada!', 3, '#9ee6ff');
+      misiones.mensaje((nueva && i < 3 ? 'Se abrió el portal ' + (i + 2) + ': ' + M.ZONAS[i + 1].nombre + '. ' : nueva ? 'Sellaste las cuatro grietas del valle. ' : '') + 'Podés seguir peleando acá o volver por el portal.');
+    }
+    // monstruos sueltos: van llegando mientras recorrés la zona
+    const MAX_SUELTOS = HP.esTactil ? 2 : 3, vL = new V3();
+    function soltarUno() {
+      const p = jugador.pos, Z = est.Z, l = est.datos.sueltos;
+      for (let k = 0; k < 16; k++) {
+        const a = camaraTP.yaw + Math.PI + (Math.random() - 0.5) * (k < 9 ? 1.9 : 6.28), r = 17 + Math.random() * 13, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; // adelante, para ver abrirse la grieta
+        if (Math.hypot(x - Z.x, z - Z.z) > Z.r - 8 || M.normalEn(x, z).y < 0.85 || Math.hypot(x - Z.entrada.x, z - Z.entrada.z) < 20) continue;
+        vL.set(x, 0, z); M.colisiones.resolver(vL, 0.9, null); if (Math.hypot(vL.x - x, vL.z - z) > 0.05) continue;
+        const d = Math.hypot(p.x - x, p.z - z), e = crear(l[Math.floor(Math.random() * l.length)], x + (p.x - x) / d * 3, z + (p.z - z) / d * 3, { T: { detecta: 26 } }); e.suelto = true;
+        HP.rajaduras.sacar([e], x, z, Z.brillo); if (HP.sonido && HP.sonido.grieta) HP.sonido.grieta(0.6); return e;
+      }
+      return null;
+    }
+
+    let tTexto = 0;
+    function actualizar(dt, t) {
+      actualizarZona();
+      if (!est) return;
+      const { Z, G } = est, p = jugador.pos;
+      // el portal de vuelta: caminando a través del remolino
+      G.portal.remolino.material.uniforms.uT.value = t;
+      const rx = p.x - G.portal.x, rz = p.z - G.portal.z;
+      if (!viajando && Math.abs(rz) < 0.45 && Math.abs(rx) < 1.1) { volver(); return; }
+      // las rajaduras miran a la cámara, laten y se cierran
+      for (const f of [...G.focos, G.centro]) {
+        if (!f.g.visible) continue;
+        if (f.cierra) { f.k -= dt * 0.9; if (f.k <= 0.02) { f.g.visible = false; continue; } } else f.k = Math.min(1, f.k + dt * 0.7);
+        f.raja.poner(f.k * (0.94 + Math.sin(t * 2.4 + f.x) * 0.06)); f.haz.material.opacity = 0.07 * f.k;
+        f.g.rotation.y = camaraTP.yaw;
+      }
+      G.flotan.position.y = Math.sin(t * 0.4) * 1.2;
+      // focos
+      if (est.fase === 'focos') for (const q of est.focos) {
+        if (q.cerrado) continue;
+        const d = Math.hypot(q.f.x - p.x, q.f.z - p.z);
+        if (!q.activo && d < 32 && !combate.J.muerto) despertarFoco(q);
+        else if (q.activo && vencidos(q.lista)) cerrarFoco(q);
+        else if (q.activo && q.lista.every((e) => e.quitado)) { q.activo = false; q.lista = []; } // seguro: si alguno se fue sin pelear, vuelven a salir
+      }
+      // jefe
+      if (est.fase === 'jefe') {
+        if (!est.jefe && G.centro.k > 0.9 && Math.hypot(Z.x - p.x, Z.z - p.z) < 26 && !combate.J.muerto) llamarJefe();
+        else if (est.jefe && vencidos([est.jefe])) sellar();
+      }
+      // sueltos (en la pelea con el jefe no llegan más); los que quedaron muy lejos se van
+      for (const e of [...combate.enemigos]) if (e.suelto && e.estado !== 'muere' && Math.hypot(e.x - p.x, e.z - p.z) > 60) combate.quitar(e);
+      if (!est.jefe && !combate.J.muerto && (est.tSuelto -= dt) <= 0) {
+        est.tSuelto = est.fase === 'libre' ? 3 + Math.random() * 3 : 7 + Math.random() * 6;
+        if (combate.enemigos.filter((e) => e.suelto).length < MAX_SUELTOS + (est.fase === 'libre' ? 1 : 0)) soltarUno();
+      }
+      // el cartel del objetivo
+      if ((tTexto -= dt) <= 0) {
+        tTexto = 0.1; let o = null, txt;
+        if (est.fase === 'focos') {
+          const ab = est.focos.filter((q) => !q.cerrado); o = ab.map((q) => q.f).reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b));
+          txt = 'Derrotá a los guardianes de los focos · ' + (3 - ab.length) + '/3';
+        } else if (est.fase === 'jefe') { o = est.jefe || Z; txt = est.jefe ? ('Derrotá a ' + est.jefe.nombre).replace('a El ', 'al ') : 'Andá a la grieta grande, en el centro'; }
+        else txt = 'Grieta sellada · seguí peleando o volvé por el portal 🏡';
+        if (oTexto.textContent !== txt) oTexto.textContent = txt;
+        const m = o || G.portal, dx = m.x - p.x, dz = m.z - p.z, cy = Math.cos(camaraTP.yaw), sy = Math.sin(camaraTP.yaw);
+        oFlecha.style.transform = `rotate(${Math.atan2(dx * cy - dz * sy, -dx * sy - dz * cy)}rad)`; oDist.textContent = Math.round(Math.hypot(dx, dz)) + ' m';
+      }
+    }
+    const antes = HP.marcasMapa || (() => []);
+    HP.marcasMapa = () => (est ? [{ x: est.G.portal.x, z: est.G.portal.z, icono: '🚪' }, ...est.focos.filter((q) => !q.cerrado).map((q) => ({ x: q.f.x, z: q.f.z, icono: '🌀' })), ...(est.fase === 'jefe' ? [{ x: est.Z.x, z: est.Z.z, icono: '👹' }] : [])] : antes());
+
+    const api = { entrar, volver, actualizar, soltarUno, DATOS, grupos, get estado() { return est; }, get viajando() { return viajando; } };
+    HP.grietas = api;
+    return api;
+  };
+})();

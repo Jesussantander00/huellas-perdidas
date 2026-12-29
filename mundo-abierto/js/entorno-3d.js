@@ -13,10 +13,12 @@
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { uSol: { value: SOL_DIR }, uTiempo: { value: 0 }, uHorizonte: { value: HORIZONTE }, uNubes: { value: 0 }, uFlash: { value: 0 },
-        uDia: { value: 1 }, uAtardecer: { value: 0 }, uLuna: { value: new THREE.Vector3(0, 1, 0) } },
+        uDia: { value: 1 }, uAtardecer: { value: 0 }, uLuna: { value: new THREE.Vector3(0, 1, 0) },
+        uZonaF: { value: 0 }, uZonaCielo: { value: new THREE.Color(1, 1, 1) }, uZonaBrillo: { value: new THREE.Color(1, 1, 1) }, uGrietaV: { value: 0 } },
       vertexShader: `varying vec3 vDir;
         void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`,
       fragmentShader: `varying vec3 vDir; uniform vec3 uSol, uHorizonte, uLuna; uniform float uTiempo, uNubes, uFlash, uDia, uAtardecer;
+        uniform float uZonaF, uGrietaV; uniform vec3 uZonaCielo, uZonaBrillo;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
@@ -24,7 +26,7 @@
         void main(){
           vec3 d = normalize(vDir);
           float alt = max(d.y, 0.0);
-          vec3 cenit = mix(vec3(0.22, 0.45, 0.80), vec3(0.42, 0.46, 0.50), uNubes);
+          vec3 cenit = mix(vec3(0.17, 0.36, 0.68), vec3(0.42, 0.46, 0.50), uNubes);
           cenit = mix(mix(vec3(0.03, 0.05, 0.11), vec3(0.06, 0.065, 0.08), uNubes), cenit, uDia);   // de noche, azul muy oscuro
           vec3 col = mix(uHorizonte, cenit, pow(alt, 0.55));
           // atardecer: resplandor naranja del lado del sol, pegado al horizonte
@@ -40,17 +42,30 @@
           col += vec3(0.85, 0.9, 1.0) * (smoothstep(0.99935, 0.9996, lu) * 1.6 + pow(lu, 40.0) * 0.12) * (1.0 - uDia) * (1.0 - uNubes * 0.8);
           float s = max(dot(d, uSol), 0.0);
           float tapa = 1.0 - uNubes * 0.9;
-          col += vec3(1.0, 0.85, 0.6) * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.6) * tapa;   // halo del sol
+          col += vec3(1.0, 0.85, 0.6) * (pow(s, 6.0) * 0.16 + pow(s, 90.0) * 0.4) * tapa;   // halo del sol
           col += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, s) * 3.0 * tapa * tapa;  // disco
           // nubes: capa plana a lo lejos, más finas cerca del horizonte
           if (d.y > 0.0) {
             vec2 uv = d.xz / (d.y + 0.08) * 1.6 + vec2(uTiempo * 0.004, uTiempo * 0.0015);
             float c = smoothstep(0.48 - uNubes * 0.42, 0.78 - uNubes * 0.3, fbm(uv));
-            vec3 colNube = mix(vec3(0.78, 0.80, 0.84), vec3(1.0, 0.97, 0.92), smoothstep(0.5, 0.9, fbm(uv + uSol.xz * 0.08)));
+            float gros = fbm(uv * 1.9 + 4.0), sombraN = clamp((fbm(uv + uSol.xz * 0.16) - fbm(uv)) * 3.0 + 0.5, 0.0, 1.0);
+            c = clamp(c * (0.72 + gros * 0.75), 0.0, 1.0);
+            vec3 colNube = mix(vec3(0.60, 0.65, 0.73), vec3(1.0, 0.985, 0.95), clamp(1.15 - sombraN * 0.9 + (gros - 0.5) * 0.5, 0.0, 1.0));
             colNube += vec3(1.0, 0.8, 0.55) * pow(s, 6.0) * 0.5 * tapa;
             colNube = mix(colNube, vec3(0.38, 0.40, 0.44) * (0.8 + 0.4 * fbm(uv * 1.7)), uNubes * 0.85);  // nubes de lluvia
             colNube = mix(colNube * vec3(0.06, 0.07, 0.1), colNube, uDia) + vec3(1.0, 0.5, 0.25) * uAtardecer * 0.35 * (1.0 - uNubes);
             col = mix(col, colNube, c * smoothstep(0.0, 0.18, d.y) * (0.9 + uNubes * 0.1));
+          }
+          // en la Hondonada: cielo del color de la zona, con la gran grieta abierta hacia el norte
+          float hayG = max(uZonaF, uGrietaV);
+          if (hayG > 0.0) {
+            float lz = dot(col, vec3(0.3, 0.5, 0.2));
+            col = mix(col, mix(uHorizonte, uZonaCielo * (0.55 + 0.7 * lz), smoothstep(0.0, 0.35, alt)), uZonaF);
+            float a = atan(d.x, -d.z) + (n(vec2(d.y * 16.0, 3.0)) - 0.5) * 0.16 + (n(vec2(d.y * 52.0, 9.0)) - 0.5) * 0.05;
+            float largo = smoothstep(0.1, 0.24, d.y) * smoothstep(0.82, 0.5, d.y);
+            float ancho = 0.012 + 0.045 * largo * (0.75 + 0.25 * sin(uTiempo * 0.9));
+            col += uZonaBrillo * exp(-abs(a) * 7.0) * largo * 0.5 * hayG;
+            col = mix(col, uZonaBrillo * 0.6 + 0.65, smoothstep(ancho, ancho * 0.35, abs(a)) * largo * hayG);
           }
           col = mix(col, uHorizonte * 0.92, smoothstep(0.02, -0.12, d.y)); // bajo el horizonte = bruma
           col += vec3(0.75, 0.8, 1.0) * uFlash * 0.9;                       // relámpago
@@ -58,7 +73,7 @@
         }`,
     });
     const m = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 16), mat);
-    m.frustumCulled = false; m.renderOrder = -1;
+    m.frustumCulled = false; m.renderOrder = 3; // al final: solo se calcula el cielo que se ve
     return m;
   }
 
@@ -124,6 +139,24 @@
         else if (v < 0.72 + 0.08 * (1 - HP.suave(20, 80, Math.hypot(qx, qz - 45)))) poner(elegir(FLORES), qx, qz, 0.22 + r() * 0.15, 'pasto', 0);
       }
     }
+    // la Hondonada: cada zona con lo suyo (los senderos, los focos y la entrada quedan libres)
+    for (const Z of M.ZONAS) for (let x = Z.x - 160; x < Z.x + 160; x += 7) for (let z = Z.z - 160; z < Z.z + 160; z += 7) {
+      const px = x + r() * 7, pz = z + r() * 7, d = Math.hypot(px - Z.x, pz - Z.z), u = r();
+      if (d > Z.r + 22 || d < 17 || M.sendero(Z, px, pz) < 4.5) continue;
+      if ([Z.entrada, ...Z.focos].some((p) => Math.hypot(p.x - px, p.z - pz) < 13) || Z.trampas.some((p) => Math.hypot(p.x - px, p.z - pz) < 11) || Math.hypot(Z.saltos.x - px, Z.saltos.z - pz) < 25) continue;
+      if (M.normalEn(px, pz).y < 0.82) continue;
+      const roca = Z.id === 'trampas' ? 'RocaCanon_' : Z.id === 'crater' ? 'RocaCrater_' : Z.id === 'mina' ? 'RocaMina_' : 'Rock_Medium_';
+      if (u < 0.09) { const g = r() < 0.22; poner(roca + (1 + Math.floor(r() * 3)), px, pz, g ? 2.4 + r() * 2 : 0.6 + r() * 0.9, 'roca', 0.9); continue; }
+      if (Z.id === 'ruinas') {
+        if (u < 0.135) poner(r() < 0.12 ? 'TwistedTree_1' : elegir(PINOS), px, pz, 0.9 + r() * 0.6, 'arbol', 0.45);
+        else if (u < 0.24) poner(r() < 0.5 ? 'Fern_1' : 'Bush_Common', px, pz, 0.4 + r() * 0.4, 'arbusto', 0);
+        else if (u < 0.55) poner(elegir(PASTOS), px, pz, 0.45 + r() * 0.4, 'pasto', 0);
+      } else if (Z.id === 'mina') {
+        if (u < 0.19) { poner('Mushroom_Common', px, pz, 2.5 + r() * 4.5, 'roca', 0); lista[lista.length - 1].radio = 0.5; } // hongos gigantes
+        else if (u < 0.22) poner(r() < 0.5 ? 'DeadTree_3' : 'DeadTree_4', px, pz, 0.45 + r() * 0.3, 'arbol', 0.5);
+      } else if (u < 0.15) poner(r() < 0.5 ? 'DeadTree_3' : 'DeadTree_4', px, pz, 0.4 + r() * 0.35, 'arbol', 0.45);
+      else if (u < 0.21) poner(r() < 0.5 ? 'Dead_1' : 'Dead_2', px, pz, 0.6 + r() * 0.5, 'arbusto', 0);
+    }
     // desierto: rocas grandes, árboles secos y cactus, cada vez más ralos hacia el valle
     const D = M.DESIERTO, PD = 9;
     for (let x = D.x - D.r; x < D.x + D.r; x += PD) for (let z = D.z - D.r; z < D.z + D.r; z += PD) {
@@ -167,11 +200,22 @@
     return out;
   }
 
-  HP.crearVegetacion = async function (escena, streaming, calidad) {
+  HP.crearVegetacion = async function (escena, streaming, calidad, renderizador) {
     const M = HP.mundo;
     const gltf = await HP.cargarGLB('NATURALEZA_GLB', '../modelos/naturaleza.glb');
     // plantillas: cada modelo → sus partes (geometría + material + matriz local) y su caja
     const plantillas = {};
+    // colores de verdad (el paquete viene muy saturado), copas que toman la luz como un volumen, piedra con grano
+    const tono = (m, r, g, b) => { if (!m.userData.tono) { m.userData.tono = true; m.color.setRGB(r, g, b); } };
+    function naturalizar(o, m) {
+      m.vertexColors = false; // el paquete guarda ahí datos del viento, no color: oscurecía las hojas
+      if (/^Rocks/.test(m.name)) { if (!m.userData.piedra) { m.userData.piedra = true; HP.vestirPiedra(m, { tono: 0x8f8a80, musgo: 1 }); } return; }
+      if (/^Bark/.test(m.name)) { m.roughness = 0.95; if (/Dead/.test(m.name)) tono(m, 0.62, 0.58, 0.54); else tono(m, 0.58, 0.8, 1.0); return; }
+      if (/Leaves_Pine/.test(m.name)) { HP.redondearCopa(o.geometry, 0.62, 0.1); tono(m, 0.72, 0.8, 0.72); }
+      else if (/Leaves_/.test(m.name)) { HP.redondearCopa(o.geometry, 0.85, 0.2); tono(m, 0.74, 0.72, 0.62); }
+      else if (/Leaves|Grass/.test(m.name)) { HP.redondearCopa(o.geometry, 0.8, 0.6); tono(m, 0.68, 0.74, 0.6); }
+      if (m.alphaTest > 0 && !m.userData.caras) { m.userData.caras = true; m.envMapIntensity = 0.75; HP.dosCaras(m, 0.45); }
+    }
     gltf.scene.updateMatrixWorld(true);
     let hojaVerde = null;
     gltf.scene.traverse((o) => { if (o.isMesh && /^Leaves_NormalTree/.test(o.material.name)) hojaVerde = o.material.map; });
@@ -189,6 +233,7 @@
           // viento: el pasto y las flores se mueven mucho, las copas poco (una vez por material)
           if (HP.agregarViento && !m.userData.viento) { m.userData.viento = true; HP.agregarViento(m, /Grass|Flowers/i.test(m.name) ? 'pasto' : 'hoja'); }
         }
+        naturalizar(o, m);
         partes.push({ geo: o.geometry, mat: m, local: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld) });
       });
       // los modelos no siempre tienen la base en y = 0: se apoya en el piso
@@ -201,50 +246,42 @@
     for (const k of [1, 2, 3]) {
       const P = plantillas['Rock_Medium_' + k]; if (!P) continue;
       plantillas['RocaDesierto_' + k] = Object.assign({}, P, { partes: P.partes.map((pt) => {
-        const m = pt.mat.clone(); m.color = new THREE.Color(0xc88a62); m.userData = {};
+        const m = HP.vestirPiedra(new THREE.MeshStandardMaterial(), { tono: 0xb98560 });
+        return Object.assign({}, pt, { mat: m });
+      }) });
+      // rocas de la Hondonada: piedra pelada, del color de su zona (la textura del valle trae musgo)
+      for (const [nombre, color] of [['RocaCanon_', 0xa8653f], ['RocaCrater_', 0x6b5049], ['RocaMina_', 0x7a7488]]) plantillas[nombre + k] = Object.assign({}, P, { partes: P.partes.map((pt) => {
+        const m = HP.vestirPiedra(new THREE.MeshStandardMaterial(), { tono: color });
         return Object.assign({}, pt, { mat: m });
       }) });
     }
-    const lista = repartir(M).filter((p) => plantillas[p.tipo]);
+    let realistas = false;
+    try { await HP.ponerRealistas(plantillas); realistas = true; } catch (err) { console.warn('[vegetacion] sin modelos realistas: ' + err.message); }
+    const tupido = calidad.nombre !== 'baja', lista = (realistas ? HP.repartirRealistas(repartir(M), M) : repartir(M)).filter((p) => plantillas[p.tipo] && !(tupido && /^Grass_/.test(p.tipo) && (p.x < 400 || p.z > 600)));
+
+    for (const a of HP.arbolesPueblo || []) lista.push({ tipo: ['CommonTree_2', 'CommonTree_5', 'CommonTree_4'][a.k % 3], x: a.x, z: a.z, y: M.alturaEn(a.x, a.z) + 0.1, giro: a.k * 2.4, esc: a.esc, capa: 'arbol', col: 0.3, pueblo: true });
 
     // colisiones: troncos y rocas
     for (const p of lista) {
+      if (p.pueblo) continue; // (ya la puso el pueblo)
       if (p.capa === 'arbol') M.colisiones.circulo(p.x, p.z, p.col * Math.min(1.6, p.esc));
-      else if (p.capa === 'roca' && p.esc > 0.7) M.colisiones.circulo(p.x, p.z, 1.25 * p.esc);
+      else if (p.capa === 'roca' && p.esc > 0.7) M.colisiones.circulo(p.x, p.z, p.radio || 1.25 * p.esc);
     }
 
-    const radios = { arbol: calidad.radioArboles, roca: calidad.radioArboles, arbusto: calidad.radioPasto * 1.5, pasto: calidad.radioPasto };
-    const tams = { arbol: 64, roca: 96, arbusto: 48, pasto: 32 };
+    const radios = { arbol: calidad.radioArboles, roca: Math.max(75, calidad.radioArboles), arbusto: calidad.radioPasto * 1.5, pasto: calidad.radioPasto };
+    const tams = { arbol: 44, roca: 96, arbusto: 48, pasto: 32 };
     // sombras de la vegetación: en el celular (baja) solo los árboles muy cerca; cada sombra es un dibujo más
-    const sombras = calidad.nombre === 'baja' ? { arbol: 18, roca: 0, arbusto: 0, pasto: 0 } : calidad.nombre === 'media' ? { arbol: 30, roca: 15, arbusto: 0, pasto: 0 } : { arbol: 45, roca: 30, arbusto: 15, pasto: 0 };
+    const sombras = calidad.nombre === 'baja' ? { arbol: 18, roca: 0, arbusto: 0, pasto: 0 } : calidad.nombre === 'media' ? { arbol: 30, roca: 15, arbusto: 0, pasto: 0 } : { arbol: 30, roca: 25, arbusto: 12, pasto: 0 };
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
     const matriz = (p) => { e.set(0, p.giro, 0); q.setFromEuler(e); s.setScalar(p.esc); v.set(p.x, p.y - plantillas[p.tipo].base * p.esc - 0.05, p.z); return m4.compose(v, q, s); };
 
-    // impostores (siluetas lejanas de los árboles): copa + tronco, una llamada cada uno
-    const arboles = lista.filter((p) => p.capa === 'arbol');
-    const copaHoja = new THREE.IcosahedronGeometry(0.5, 0); copaHoja.translate(0, 0.62, 0);
-    const copaPino = new THREE.ConeGeometry(0.5, 0.8, 7); copaPino.translate(0, 0.58, 0);
-    const tronco = new THREE.CylinderGeometry(0.06, 0.09, 0.4, 5); tronco.translate(0, 0.2, 0);
-    const imp = {
-      hoja: new THREE.InstancedMesh(copaHoja, new THREE.MeshStandardMaterial({ color: 0x2e4a22, roughness: 1, envMapIntensity: 0.15 }), arboles.length),
-      pino: new THREE.InstancedMesh(copaPino, new THREE.MeshStandardMaterial({ color: 0x1d3321, roughness: 1, envMapIntensity: 0.15 }), arboles.length),
-      tronco: new THREE.InstancedMesh(tronco, new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), arboles.length),
-    };
-    for (const k in imp) { imp[k].frustumCulled = false; imp[k].receiveShadow = false; escena.add(imp[k]); }
-    const cero = new THREE.Matrix4().makeScale(0, 0, 0);
+    // los árboles lejanos: una foto de cada tipo en un cartel que mira a la cámara (una sola llamada)
+    const arboles = lista.filter((p) => p.capa === 'arbol' && !/Cactus/.test(p.tipo)); // los cactus no tienen silueta lejana
+    const lejanos = HP.crearArbolesLejanos(escena, renderizador, plantillas, [...new Set(arboles.map((p) => p.tipo))], arboles.length);
     function rehacerImpostores(trozos) {
-      const tam = tams.arbol;
-      for (let i = 0; i < arboles.length; i++) {
-        const p = arboles[i], t = trozos.get(Math.floor(p.x / tam) + ',' + Math.floor(p.z / tam));
-        if (t && t.cerca) { imp.hoja.setMatrixAt(i, cero); imp.pino.setMatrixAt(i, cero); imp.tronco.setMatrixAt(i, cero); continue; }
-        const P = plantillas[p.tipo], an = P.ancho * p.esc * 0.8, al = P.alto * p.esc;
-        e.set(0, p.giro, 0); q.setFromEuler(e); v.set(p.x, p.y - 0.1, p.z); s.set(an, al, an);
-        m4.compose(v, q, s);
-        const esPino = /Pine/.test(p.tipo), seco = /Dead/.test(p.tipo);
-        const cactus = /Cactus/.test(p.tipo); // los cactus no tienen silueta lejana
-        imp.hoja.setMatrixAt(i, esPino || seco || cactus ? cero : m4); imp.pino.setMatrixAt(i, esPino ? m4 : cero); imp.tronco.setMatrixAt(i, cactus ? cero : m4);
-      }
-      for (const k in imp) imp[k].instanceMatrix.needsUpdate = true;
+      const tam = tams.arbol; lejanos.empezar();
+      for (const p of arboles) { const t = trozos.get(Math.floor(p.x / tam) + ',' + Math.floor(p.z / tam)); if (!(t && t.cerca)) lejanos.sumar(p); }
+      lejanos.terminar();
     }
 
     // capas con detalle por trozos
@@ -261,7 +298,7 @@
         for (const [tipo, items] of tipos) for (const parte of plantillas[tipo].partes) {
           const im = new THREE.InstancedMesh(parte.geo, parte.mat, items.length);
           items.forEach((p, n) => { im.setMatrixAt(n, new THREE.Matrix4().multiplyMatrices(matriz(p), parte.local)); });
-          im.receiveShadow = nombre !== 'pasto';
+          im.receiveShadow = nombre !== 'pasto'; if (parte.mat.userData.sombra) im.customDepthMaterial = parte.mat.userData.sombra;
           capa.agregar(i, j, im);
         }
       }
@@ -290,7 +327,7 @@
         const pm = new THREE.PMREMGenerator(renderizador);
         escena.environment = pm.fromEquirectangular(t).texture;
         t.dispose(); pm.dispose();
-        hemi.intensity = api.hemiBase = 0.12;
+        hemi.intensity = api.hemiBase = 0.3;
       }, undefined, () => console.warn('[entorno] sin HDRI: queda la luz de hemisferio'));
     }
 

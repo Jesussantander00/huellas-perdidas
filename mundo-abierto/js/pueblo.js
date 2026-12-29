@@ -380,8 +380,7 @@
     // árboles (plátanos) de la plaza y de las veredas
     const arboles = [];
     const arbol = (x, z, esc = 1) => {
-      agregar(new THREE.CylinderGeometry(0.16 * esc, 0.24 * esc, 3.2 * esc, 7), 'tronco', x, YV + 1.6 * esc, z);
-      for (let k = 0; k < 4; k++) agregar(new THREE.IcosahedronGeometry((1.3 + azar() * 0.5) * esc, 0), 'copa', x + (azar() - 0.5) * 1.6 * esc, YV + (3.4 + azar() * 1.3) * esc, z + (azar() - 0.5) * 1.6 * esc, azar() * 3);
+      azar(); (HP.arbolesPueblo = HP.arbolesPueblo || []).push({ x, z, esc: 0.78 * esc, k: arboles.length }); // los planta entorno-3d.js con los mismos árboles del valle
       C.circulo(x, z, 0.3 * esc, 4); arboles.push([x, z]);
     };
     for (const [ax, az] of [[-30, -34.5], [-10, -34.5], [-30, -14.5], [-10, -14.5], [-20, -14], [-30.5, -24.5], [-9.5, -24.5]]) arbol(ax, az, 1.1);

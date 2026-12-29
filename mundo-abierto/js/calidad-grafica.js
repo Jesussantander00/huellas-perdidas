@@ -9,8 +9,8 @@
   const esTactil = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   const PRESETS = {
     //            celdas del terreno lejano, metros entre puntos y baldosas alrededor del terreno cercano, sombras, nitidez máx., distancia de niebla
-    alta:  { nombre: 'alta',  celdas: 300, pasoTerreno: 2,   radioTerreno: 3, sombra: 2048, pixeles: 1.75, niebla: 0.0011, antialias: true, radioArboles: 110, radioPasto: 32 },
-    media: { nombre: 'media', celdas: 260, pasoTerreno: 2.4, radioTerreno: 3, sombra: 1024, pixeles: 1.25, niebla: 0.0013, antialias: true, radioArboles: 70, radioPasto: 24 },
+    alta:  { nombre: 'alta',  celdas: 300, pasoTerreno: 2,   radioTerreno: 3, sombra: 2048, pixeles: 1.75, niebla: 0.0011, antialias: true, radioArboles: 45, radioPasto: 32 },
+    media: { nombre: 'media', celdas: 260, pasoTerreno: 2.4, radioTerreno: 3, sombra: 1024, pixeles: 1.25, niebla: 0.0013, antialias: true, radioArboles: 40, radioPasto: 24 },
     baja:  { nombre: 'baja',  celdas: 200, pasoTerreno: 3,   radioTerreno: 2, sombra: 512,  pixeles: 1.0,  niebla: 0.0019, antialias: false, radioArboles: 45, radioPasto: 14 },
   };
   // ajustes elegidos por el jugador (botón ⚙️): calidad, efectos y fps

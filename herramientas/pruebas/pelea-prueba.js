@@ -2,7 +2,7 @@
   const W = __mundo, K = W.combate, J = W.jugador, R = { errores: [] };
   const av = (s) => __juego.avanzar(s, false);
   // moverse hacia un ángulo del mundo (convertido a la palanca, que es relativa a la cámara)
-  const ir = (ang, f = 1) => { const y = W.camaraTP.yaw, s = Math.sin(y), c = Math.cos(y), dx = Math.sin(ang) * f, dz = Math.cos(ang) * f; const mx = dx * c - dz * s, mz = dx * s + dz * c; __juego.entrada({ x: mx, y: -mz }); };
+  const ir = (ang, f = 1) => { const y = W.camaraTP.yawMov, s = Math.sin(y), c = Math.cos(y), dx = Math.sin(ang) * f, dz = Math.cos(ang) * f; const mx = dx * c - dz * s, mz = dx * s + dz * c; __juego.entrada({ x: mx, y: -mz }); };
   const quieto = () => __juego.entrada({ x: 0, y: 0 });
   try {
     av(2);

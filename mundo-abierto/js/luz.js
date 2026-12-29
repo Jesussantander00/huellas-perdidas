@@ -78,7 +78,7 @@
     // =====================================================================
     let tCielo = 0;
     function actualizar(dt, t) {
-      const dn = HP.diaNoche, hora = dn ? dn.hora : 12, dia = dn ? dn.dia : 1, noche = 1 - dia;
+      const dn = HP.diaNoche, hora = dn ? dn.horaVista : 12, dia = dn ? dn.dia : 1, noche = 1 - dia;
       // cielo según la hora (cada medio segundo alcanza)
       if ((tCielo -= dt) <= 0) {
         tCielo = 0.5;

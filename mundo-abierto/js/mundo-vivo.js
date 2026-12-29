@@ -476,7 +476,7 @@
       const frases = [
         noche ? 'Ya es de noche… las gallinas se meten solas al gallinero. Andá con cuidado por el bosque, que salen los jabalíes.' : 'Linda tarde para recorrer el valle.',
         SEC.carrera ? 'Tu mejor tiempo en el cañón es ' + fmt(SEC.carrera) + '. ' + (SEC.carrera <= RECORD_SOBRINO ? '¡Le ganaste a mi sobrino!' : 'Mi sobrino lo hizo en ' + fmt(RECORD_SOBRINO).replace(/\.0$/, '') + '…') : 'La bandera de la carrera está en la bajada al desierto, junto al buggy.',
-        'Dicen que hay piedras con huellas por todo el mundo. Cada una guarda un desafío. Llevás ' + D.clasicos.completados.length + ' de 10.',
+        'Dicen que los portales de piedra llevan a otro mundo, lleno de monstruos. Llevás ' + D.grietas.selladas.length + ' de 4 grietas selladas.',
         'Ese perro tuyo no se te despega más, ¿eh?',
       ];
       decir('Don Ramón', frases[charla++ % frases.length]);
@@ -568,20 +568,13 @@
     marcas.push(() => carreraLista() ? [{ x: BANDERA.x, z: BANDERA.z, icono: '🏁' }] : []);
 
     // =====================================================================
-    // 6) Desafíos: los 10 niveles clásicos, detrás de portales.
-    //    Caminás hacia el portal, entrás y se juega el nivel clásico completo (con sus abejas,
-    //    enemigos y animaciones). Al terminar salís por el mismo portal, al mundo abierto.
+    // 6) Portales: los cuatro sellos de los guardianes (HISTORIA.md).
+    //    Cada uno lleva a una zona de la Hondonada, en este mismo mundo (grietas.js). El siguiente se
+    //    abre al sellar la grieta anterior. (Los 10 niveles clásicos se juegan desde el menú.)
     // =====================================================================
-    const LUGARES_DESAFIO = [
-      [14, 26], [-38, 72], [134, -28], [56, -150], [-28, -186],
-      [-128, -66], [-170, -112], [325, -160], [620, -300], [905, -244],
-    ].map(([x, z], i) => lugar(x, z, 1.4, i >= 7));
-    // ¿estamos dentro del juego completo? Se pregunta con un mensaje (anda aunque el marco sea estricto)
-    let dentroDelJuego = false;
-    addEventListener('message', (ev) => { if (ev.data && ev.data.tipo === 'huellas-juego' && ev.data.evento === 'aca') dentroDelJuego = true; });
-    if (parent !== window) try { parent.postMessage({ tipo: 'huellas-mundo', evento: 'hola' }, '*'); } catch (e) {}
-    const enJuego = () => { if (dentroDelJuego) return true; try { return parent !== window && !!parent.__mundoAbierto; } catch (e) { return false; } };
-    const hecho = (i) => D.clasicos.completados.includes(i);
+    const LUGARES_PORTAL = [[14, 26], [134, -28], [-128, -66], [-28, -186]].map(([x, z]) => lugar(x, z, 1.4));
+    const GR = (D.grietas = D.grietas || { selladas: [], rango: [0, 0, 0, 0] });
+    const hecho = (i) => GR.selladas.includes(i);
     const abierto = (i) => i === 0 || hecho(i - 1) || hecho(i);
     function cartelDesafio(i) {
       const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
@@ -589,12 +582,12 @@
       x.fillStyle = ok ? 'rgba(255,205,60,.95)' : ab ? 'rgba(255,255,255,.92)' : 'rgba(90,90,90,.8)';
       x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
       x.fillStyle = ok ? '#5a3a00' : ab ? '#223' : '#ddd'; x.textAlign = 'center';
-      x.font = 'bold 30px system-ui'; x.fillText(ok ? '✔' : ab ? '🐾' : '🔒', 64, 52);
+      x.font = 'bold 30px system-ui'; x.fillText(ok ? '✔' : ab ? '🌀' : '🔒', 64, 52);
       x.font = 'bold 40px system-ui'; x.fillText(String(i + 1), 64, 100);
       return new THREE.CanvasTexture(c);
     }
     // ---------- el portal: un arco de piedras con un remolino de luz adentro ----------
-    const matArco = new THREE.MeshStandardMaterial({ color: 0x6a645c, roughness: 0.95, flatShading: true, envMapIntensity: 0.4 });
+    const matArco = HP.vestirPiedra(new THREE.MeshStandardMaterial({ flatShading: true }), { tono: 0x8b8274, musgo: 0.8, grano: 0.6, relieve: 1.3 });
     const geoBloque = new THREE.DodecahedronGeometry(0.42, 0);
     const R_PORTAL = 1.35, ALTO_PORTAL = 1.75; // radio del remolino y altura de su centro
     const vertRemolino = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -618,8 +611,9 @@
       let mejor = null; for (const [cx, cz] of (M.CAMINO || [])) { const d = Math.hypot(cx - x, cz - z); if (!mejor || d < mejor.d) mejor = { d, cx, cz }; }
       return mejor && mejor.d > 0.5 ? Math.atan2(mejor.cx - x, mejor.cz - z) : 0;
     }
-    const desafios = LUGARES_DESAFIO.map((L, i) => {
-      const g = new THREE.Group(), y = M.alturaEn(L.x, L.z), cara = caraHaciaCamino(L.x, L.z);
+    // arma un portal en (x, z) mirando hacia "cara"; tex: el cartel de arriba
+    function crearPortal(L, cara, tex) {
+      const g = new THREE.Group(), y = M.alturaEn(L.x, L.z);
       // arco: bloques de piedra en semicírculo sobre dos columnas
       for (let k = 0; k <= 10; k++) {
         const a = Math.PI * k / 10, b = new THREE.Mesh(geoBloque, matArco);
@@ -633,7 +627,7 @@
       const mat = new THREE.ShaderMaterial({ vertexShader: vertRemolino, fragmentShader: fragRemolino, transparent: true, depthWrite: false, side: THREE.DoubleSide,
         uniforms: { uT: { value: 0 }, uFuerza: { value: 1 }, uA: { value: new THREE.Color(0x2f6bff) }, uB: { value: new THREE.Color(0x7ff0ff) } } });
       const remolino = new THREE.Mesh(geoRemolino, mat); remolino.position.y = ALTO_PORTAL; g.add(remolino);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cartelDesafio(i), depthWrite: false, fog: false }));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, fog: false }));
       sp.scale.set(0.9, 0.9, 1); sp.position.y = ALTO_PORTAL + R_PORTAL + 1.1; g.add(sp);
       const luz = new THREE.Mesh(new THREE.CircleGeometry(1.6, 28), new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.3, depthWrite: false }));
       luz.rotation.x = -Math.PI / 2; luz.position.y = 0.04; luz.scale.set(1, 0.6, 1); g.add(luz);
@@ -641,10 +635,11 @@
       // se choca con las columnas; por el medio se pasa
       const nx = Math.sin(cara), nz = Math.cos(cara), lx = nz, lz = -nx; // n: hacia donde mira; l: de costado
       for (const lado of [-1, 1]) C.circulo(L.x + lx * lado * (R_PORTAL + 0.32), L.z + lz * lado * (R_PORTAL + 0.32), 0.5, 3);
-      return { g, sp, luz, remolino, i, x: L.x, z: L.z, nx, nz, lx, lz, cara };
-    });
-    function refrescarDesafios() {
-      desafios.forEach((d) => {
+      return { g, sp, luz, remolino, x: L.x, z: L.z, nx, nz, lx, lz, cara };
+    }
+    const portales = LUGARES_PORTAL.map((L, i) => Object.assign(crearPortal(L, caraHaciaCamino(L.x, L.z), cartelDesafio(i)), { i }));
+    function refrescarPortales() {
+      portales.forEach((d) => {
         d.sp.material.map.dispose(); d.sp.material.map = cartelDesafio(d.i); d.sp.material.needsUpdate = true;
         const ok = hecho(d.i), ab = abierto(d.i), u = d.remolino.material.uniforms;
         u.uFuerza.value = ab ? 1 : 0;
@@ -652,67 +647,25 @@
         d.luz.visible = ab; d.luz.material.color.set(ok ? 0xffc23a : 0x7fd8ff);
       });
     }
-    refrescarDesafios();
-    let jugandoDesafio = -1;
+    refrescarPortales();
     let ladoEntrada = 1, bloqueoPortal = -1; // por dónde entraste, y el portal recién usado (no vuelve a tragarte al salir)
-    function jugarDesafio(i) {
-      if (!abierto(i)) { mensaje('Portal ' + (i + 1) + ' cerrado: primero superá el desafío ' + i + '.'); return; }
-      if (!enJuego()) { mensaje('Los portales se abren desde el juego completo: abrí Huellas Perdidas y tocá «Jugar ▶».'); return; }
-      const d = desafios[i]; ladoEntrada = Math.sign((jugador.pos.x - d.x) * d.nx + (jugador.pos.z - d.z) * d.nz) || 1;
-      D.ultimoLadoPortal = ladoEntrada;
-      HP.sonido && HP.sonido.portal && HP.sonido.portal();
-      jugandoDesafio = i;
-      if (document.pointerLockElement) document.exitPointerLock();
-      HP.guardado.guardar();
-      HP.pausado = true; HP.sonido && HP.sonido.pausar && HP.sonido.pausar(true);
-      parent.postMessage({ tipo: 'huellas-mundo', evento: 'desafio', nivel: i }, '*');
+    function entrarPortal(i) {
+      if (!abierto(i)) { mensaje('🔒 Portal ' + (i + 1) + ' cerrado: primero sellá la grieta del portal ' + i + '.'); return false; }
+      const d = portales[i]; ladoEntrada = Math.sign((jugador.pos.x - d.x) * d.nx + (jugador.pos.z - d.z) * d.nz) || 1;
+      bloqueoPortal = i; GR.lado = ladoEntrada;
+      return HP.grietas.entrar(i);
     }
-    addEventListener('message', (ev) => {
-      const d = ev.data;
-      if (!d || d.tipo !== 'huellas-desafio' || d.evento !== 'fin') return;
-      volverDelPortal(d.nivel, d.ok);
-    });
-    // al volver de un nivel: por mensaje (el mundo siguió cargado) o por la dirección #portal=n&ok=1
-    // (en celulares el mundo se descarga mientras jugás el nivel y se recarga al volver)
-    let vueltaRevisada = false;
-    function revisarVueltaPorDireccion() {
-      if (vueltaRevisada) return; vueltaRevisada = true;
-      const m = /portal=(\d+)&ok=(\d)/.exec(location.hash || '');
-      if (!m) return;
-      ladoEntrada = D.ultimoLadoPortal || 1;
-      volverDelPortal(+m[1], m[2] === '1');
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    // salís por el mismo portal, del lado por donde entraste, mirando hacia afuera
+    function salidaDe(i) {
+      const p = portales[i], l = GR.lado || 1; bloqueoPortal = i;
+      return { x: p.x + p.nx * l * 2.8, z: p.z + p.nz * l * 2.8, r: Math.atan2(p.nx * l, p.nz * l) };
     }
-    function volverDelPortal(i, ok) {
-      HP.pausado = false; HP.sonido && HP.sonido.pausar && HP.sonido.pausar(false);
-      const d = { nivel: i, ok };
-      jugandoDesafio = -1;
-      // salís por el mismo portal, del lado por donde entraste, mirando hacia afuera
-      const pd = desafios[i];
-      if (pd && jugador.teletransportar) {
-        const sx = pd.x + pd.nx * ladoEntrada * 2.8, sz = pd.z + pd.nz * ladoEntrada * 2.8, r = Math.atan2(pd.nx * ladoEntrada, pd.nz * ladoEntrada);
-        jugador.teletransportar(sx, sz, r);
-        HP.camaraTP && HP.camaraTP.mirarHacia(r, 0.8); // la cámara lo ve de frente, con el portal detrás
-        bloqueoPortal = i;
-      }
-      if (d.ok) {
-        const nuevo = !hecho(i); if (nuevo) D.clasicos.completados.push(i);
-        refrescarDesafios(); HP.guardado.guardar();
-        const n = D.clasicos.completados.length;
-        mensaje('🏆 ¡Desafío ' + (i + 1) + ' superado! ' + (n === 10 ? 'Completaste los 10 desafíos.' : nuevo && i < 9 ? 'Se abrió el desafío ' + (i + 2) + '.' : n + ' de 10.'));
-        HP.sonido && HP.sonido.objeto && HP.sonido.objeto();
-      } else mensaje('Desafío ' + (i + 1) + ' sin terminar. Podés volver cuando quieras.');
-      HP.guardado.guardar();
-    }
-    desafios.forEach((d) => HP.puntos.push({
+    portales.forEach((d) => HP.puntos.push({
       extra: true, x: d.x, z: d.z, r: 2.6,
-      aviso: () => 'Portal ' + (d.i + 1) + (hecho(d.i) ? ' · superado ✔ (entrar otra vez)' : abierto(d.i) ? ' · entrar al nivel clásico' : ' · 🔒 primero el ' + d.i),
-      al: () => jugarDesafio(d.i),
+      aviso: () => 'Portal ' + (d.i + 1) + (abierto(d.i) ? ' · ' + M.ZONAS[d.i].nombre + (hecho(d.i) ? ' · sellada ✔ (volver a entrar)' : '') : ' · 🔒 primero el ' + d.i),
+      al: () => entrarPortal(d.i),
     }));
-    // en el mapa solo aparecen los de las regiones que ya descubriste
-    const REGION_DESAFIO = (i) => i < 7 ? 'valle' : i === 7 ? 'paso' : 'canon';
-    const descubierta = (id) => { const R = D.regiones; return id === 'valle' || !!(R && R.descubiertas && R.descubiertas.includes(id)); };
-    marcas.push(() => desafios.filter((d) => descubierta(REGION_DESAFIO(d.i))).map((d) => ({ x: d.x, z: d.z, icono: hecho(d.i) ? '🏆' : abierto(d.i) ? '🐾' : '🔒' })));
+    marcas.push(() => portales.map((d) => ({ x: d.x, z: d.z, icono: hecho(d.i) ? '🏆' : abierto(d.i) ? '🌀' : '🔒' })));
 
     // =====================================================================
     // cada cuadro
@@ -760,7 +713,6 @@
     }
 
     function actualizar(dt, t) {
-      if (!vueltaRevisada) revisarVueltaPorDireccion();
       const dn = HP.diaNoche, dia = dn ? dn.dia : 1, noche = dn ? dn.esNoche : false;
       if (cerca(CASA_GALLINAS.x, CASA_GALLINAS.z, 160)) for (const ga of gallinas) actualizarGallina(ga, dt, t, noche);
       for (const j of jabalies) if (cerca(j.x, j.z, 140)) { j.g.visible = true; actualizarJabali(j, dt, t); } else j.g.visible = false;
@@ -782,18 +734,14 @@
         ramon.h += angulo(meta - ramon.h) * Math.min(1, dt * 3); ramon.g.rotation.y = ramon.h;
       }
       if (BANDERA.g) { BANDERA.g.visible = carreraLista(); BANDERA.g.userData.tela.rotation.y = Math.sin(t * 3) * 0.25; }
-      for (const d of desafios) {
+      for (const d of portales) {
         if (!cerca(d.x, d.z, 90)) continue;
         d.remolino.material.uniforms.uT.value = t + d.i;
         if (d.luz.visible) d.luz.material.opacity = 0.22 + Math.sin(t * 2.5 + d.i) * 0.1;
         // caminar a través del remolino te mete en el portal
         const rx = jugador.pos.x - d.x, rz = jugador.pos.z - d.z, dn = rx * d.nx + rz * d.nz, dl = rx * d.lx + rz * d.lz, dist = Math.hypot(rx, rz);
         if (bloqueoPortal === d.i) { if (dist > 3.6) bloqueoPortal = -1; continue; }
-        if (jugandoDesafio < 0 && !HP.pausado && Math.abs(dn) < 0.45 && Math.abs(dl) < R_PORTAL - 0.25 && !(HP.vehiculos && HP.vehiculos.conduciendo)) {
-          if (abierto(d.i) && enJuego()) jugarDesafio(d.i);
-          else if (!abierto(d.i)) { bloqueoPortal = d.i; mensaje('🔒 Portal ' + (d.i + 1) + ' cerrado: primero superá el desafío ' + d.i + '.'); }
-          else { bloqueoPortal = d.i; jugarDesafio(d.i); }
-        }
+        if (!HP.pausado && Math.abs(dn) < 0.45 && Math.abs(dl) < R_PORTAL - 0.25 && !(HP.vehiculos && HP.vehiculos.conduciendo)) { bloqueoPortal = d.i; entrarPortal(d.i); }
       }
       actualizarCarrera(dt);
       sonidosYPerro(dt, noche);
@@ -801,6 +749,6 @@
       actualizarPedido(dt, t);
       if (tDialogo > 0 && (tDialogo -= dt) <= 0) dialogo.classList.remove('visible');
     }
-    return { actualizar, get pedido() { return pedido; }, atenderPedido, TOMAS, tomas, hablarTomas, gallinas, jabalies, desafios, ramon, carrera, AROS, BANDERA, RAMON, jugarDesafio, decir, get jugandoDesafio() { return jugandoDesafio; } };
+    return { actualizar, get pedido() { return pedido; }, atenderPedido, TOMAS, tomas, hablarTomas, gallinas, jabalies, portales, crearPortal, refrescarPortales, salidaDe, ramon, carrera, AROS, BANDERA, RAMON, entrarPortal, decir };
   };
 })();

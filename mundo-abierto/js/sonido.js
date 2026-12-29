@@ -189,6 +189,12 @@
       tono(t, 0.9, 180, 1400, 0.07, 'sine'); tono(t + 0.05, 0.85, 270, 2100, 0.04, 'triangle');
       rafaga(t, 0.9, 1800, 'bandpass', 0.05, 2);
     };
+    // se rasga el aire (sale un monstruo): crujido y un zumbido grave que baja; v = cuánto se oye
+    ef.grieta = function (v = 1) {
+      if (!listo()) return; const t = ctx.currentTime;
+      for (let i = 0; i < 5; i++) rafaga(t + i * 0.05 + Math.random() * 0.03, 0.07, 700 + Math.random() * 1500, 'bandpass', 0.09 * v, 3);
+      tono(t, 1.1, 240, 48, 0.1 * v, 'sawtooth'); tono(t + 0.05, 1.2, 95, 40, 0.14 * v, 'sine');
+    };
     // sacudirse (el perro al salir del agua)
     ef.sacudon = function () {
       if (!listo()) return; const t = ctx.currentTime;

@@ -27,7 +27,8 @@
       m.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = o.geometry.attributes.position.count > 400; o.receiveShadow = true; o.frustumCulled = false;
-        (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => { mt.metalness = 0; mt.roughness = Math.max(mt.roughness, 0.75); mt.envMapIntensity = 0.7; });
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => { mt.metalness = 0; mt.roughness = Math.max(mt.roughness, 0.75); mt.envMapIntensity = 0.7; mt.flatShading = false; });
+        if (HP.suavizar) HP.suavizar(o.geometry); // sin facetas
       });
       // la caja se mide con la piel ya deformada por los huesos (el esqueleto y la
       // malla vienen en escalas distintas, así que la caja normal no sirve)

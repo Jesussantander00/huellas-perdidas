@@ -97,6 +97,8 @@
     // =====================================================================
     // estado del jugador
     // =====================================================================
+    // ¿hay un monstruo encima? (la espada se saca, y la cámara no da la vuelta al retroceder)
+    HP.enPeleaCerca = () => enemigos.some((e) => e.estado !== 'muere' && e.estado !== 'quieto' && e.estado !== 'vuelve' && Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < 11);
     const J = { vidaMax: 12, vida: 12, aguante: 100, tAguante: 0, inv: 0, accion: null, combo: 0, tCombo: 0, cola: false,
       bloqueando: false, tBloqueo: 0, cargando: -1, fijado: null, muerto: false, tMuerto: 0, contra: 0, hitstop: 0, lento: 0, sacudon: 0, tHonda: 0 };
     let ultimoPintado = '';
@@ -140,8 +142,10 @@
       golpeado: (p) => ({ tIncl: curva(p, [[0, 0], [0.2, 0.35], [1, 0]]) }),
     };
     let rodando = false;
+    let tCuadro = 0.016;
     function poner(N, dt, rumbo) {
       if (!N || !N.huesos) return;
+      tCuadro = dt;
       const H = N.huesos;
       F.set(Math.sin(rumbo), 0, Math.cos(rumbo)); R.set(-Math.cos(rumbo), 0, Math.sin(rumbo)); // R: el lado derecho del chico
       let pose = null;
@@ -171,9 +175,28 @@
       }
       ubicarPalo(H);
     }
-    // el palo: va en la mano derecha, siguiendo al antebrazo
-    const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.86, 7), new THREE.MeshStandardMaterial({ color: 0x7a5434, roughness: 0.9 }));
-    palo.castShadow = true; palo.visible = false; escena.add(palo);
+    // la espada de madera (la que talló Don Ramón): cruzada en la espalda, y en la mano al pelear.
+    // Origen en el puño, la hoja sube por +Y
+    const palo = (() => {
+      const g = new THREE.Group(), lin = (c) => new THREE.Color(c).convertSRGBToLinear();
+      const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'); // vetas de la madera
+      x.fillStyle = '#c99a5f'; x.fillRect(0, 0, 64, 256);
+      for (let i = 0; i < 70; i++) { x.strokeStyle = 'rgba(' + (i % 3 ? '110,70,35' : '235,195,140') + ',' + (0.1 + Math.random() * 0.25) + ')'; x.lineWidth = 0.6 + Math.random() * 1.6; const a = Math.random() * 64, b = (Math.random() - 0.5) * 8; x.beginPath(); x.moveTo(a, 0); x.bezierCurveTo(a + b, 80, a - b, 170, a + b * 0.5, 256); x.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 1.4);
+      const madera = new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, envMapIntensity: 0.8 });
+      const oscura = new THREE.MeshStandardMaterial({ color: lin(0x6b4226), roughness: 0.7 }), cuero = new THREE.MeshStandardMaterial({ color: lin(0x8c2f22), roughness: 0.85 });
+      const s = new THREE.Shape(); s.moveTo(-0.036, 0); s.lineTo(-0.032, 0.56); s.quadraticCurveTo(-0.028, 0.66, 0, 0.72); s.quadraticCurveTo(0.028, 0.66, 0.032, 0.56); s.lineTo(0.036, 0); s.closePath();
+      const hoja = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.011, bevelSegments: 2, curveSegments: 6 }), madera); hoja.position.set(0, 0.09, -0.004);
+      const guarda = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.034, 0.05), oscura); guarda.position.y = 0.085;
+      const puntaA = new THREE.Mesh(new THREE.SphereGeometry(0.027, 8, 6), oscura); puntaA.position.set(0.1, 0.085, 0); const puntaB = puntaA.clone(); puntaB.position.x = -0.1;
+      const puno = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.17, 8), cuero); puno.position.y = -0.01;
+      const pomo = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), oscura); pomo.position.y = -0.11;
+      for (const m of [hoja, guarda, puntaA, puntaB, puno, pomo]) { m.castShadow = true; g.add(m); }
+      return g;
+    })();
+    palo.visible = false; escena.add(palo);
+    let enMano = 0; // 0 = en la espalda, 1 = en la mano
+    const pe = new V3(), ejeX = new V3(), ejeZ = new V3(), mE = new THREE.Matrix4(), qE = new THREE.Quaternion();
     const pa = new V3(), pb = new V3(), dirP = new V3();
     function ubicarPalo(H) {
       if (!H.RightHand || !H.RightForeArm) return;
@@ -181,7 +204,19 @@
       dirP.subVectors(pb, pa); if (dirP.lengthSq() < 1e-6) return; dirP.normalize();
       // con el brazo colgando, el palo va inclinado hacia adelante (si no, se clava en el piso)
       if (dirP.y < -0.3) { dirP.addScaledVector(F, (-dirP.y - 0.3) * 1.6).normalize(); }
-      palo.position.copy(pb).addScaledVector(dirP, 0.36); palo.quaternion.setFromUnitVectors(U, dirP);
+      // en la mano: el filo mira hacia adelante
+      ejeX.copy(F).addScaledVector(dirP, -F.dot(dirP)); if (ejeX.lengthSq() < 0.01) ejeX.copy(U).addScaledVector(dirP, -U.dot(dirP)); ejeX.normalize(); ejeZ.crossVectors(ejeX, dirP);
+      pb.addScaledVector(dirP, 0.075); palo.quaternion.setFromRotationMatrix(mE.makeBasis(ejeX, dirP, ejeZ)); palo.position.copy(pb);
+      const usa = J.accion && J.accion.tipo !== 'esquive' && J.accion.tipo !== 'honda' || J.bloqueando || J.cargando >= 0 || (HP.enPeleaCerca && HP.enPeleaCerca());
+      enMano = Math.max(0, Math.min(1, enMano + (usa ? 1 : -1) * tCuadro * (usa ? 9 : 4)));
+      if (enMano < 1 && H.Spine2) {
+        // en la espalda: cruzada sobre la mochila, el puño asoma por el hombro derecho
+        H.Spine2.getWorldPosition(pe); dirP.copy(U).multiplyScalar(-0.86).addScaledVector(R, -0.5).normalize();
+        ejeZ.copy(F).multiplyScalar(-1); ejeX.crossVectors(dirP, ejeZ).normalize();
+        pe.addScaledVector(F, -0.27).addScaledVector(U, 0.24).addScaledVector(R, 0.2);
+        qE.setFromRotationMatrix(mE.makeBasis(ejeX, dirP, ejeZ));
+        const k = enMano * enMano * (3 - 2 * enMano); palo.position.lerp(pe, 1 - k); palo.quaternion.slerp(qE, 1 - k);
+      }
       palo.visible = true;
     }
     jugador.pose = (N, dt, rumbo) => poner(N, dt, rumbo);
@@ -255,9 +290,9 @@
     }
     const texAura = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
     function crearEnemigo(tipo, x, z, opciones = {}) {
-      const F = FAMILIAS[tipo] || FAMILIAS.parasito, esencia = ESENCIAS[opciones.esencia] ? opciones.esencia : 'normal', ES = ESENCIAS[esencia];
+      const F = Object.assign({}, FAMILIAS[tipo] || FAMILIAS.parasito, opciones.T), esencia = ESENCIAS[opciones.esencia] ? opciones.esencia : 'normal', ES = ESENCIAS[esencia];
       const e = { tipo, T: F, esencia, ES, x, z, y: M.alturaEn(x, z), h: Math.random() * 6.28, vidaMax: F.vida * ES.vida, estado: 'aparece', t: 0, vx: 0, vz: 0, hop: 0,
-        tAtaque: 1 + Math.random(), g: new THREE.Group(), mats: [], acc: {}, anim: {}, actual: null, base: { x, z }, flash: 0, oleada: !!opciones.oleada, noche: !!opciones.noche, pego: false,
+        tAtaque: 1 + Math.random(), g: new THREE.Group(), mats: [], acc: {}, anim: {}, actual: null, base: { x, z }, flash: 0, oleada: !!opciones.oleada, noche: !!opciones.noche, zona: !!opciones.zona, pego: false,
         alto: F.alto, brillos: [], mallas: [], turno: true, rugio: false, racha: 0, tRacha: 0, vueloActual: F.vuela || 0, angRodeo: Math.random() * 6.28, tSombra: 2 + Math.random() * 3, invisible: false };
       e.vida = e.vidaMax;
       e.nombre = F.nombre + (ES.nombre ? ' ' + ES.nombre : '');
@@ -333,7 +368,18 @@
       const p = jugador.pos, dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), T = e.T;
       let mover = 0, girarA = null, vueloObj = T.vuela || 0;
       switch (e.estado) {
-        case 'aparece': e.g.scale.setScalar(Math.min(1, 0.01 + Math.max(0, e.t) * 2.2)); if (e.t > 0.45) { e.g.scale.setScalar(1); e.estado = 'quieto'; e.t = 0; } break;
+        case 'aparece':
+          if (e.sale) { // sale caminando de una rajadura
+            const S = e.sale, k = Math.min(1, Math.max(0, e.t / S.dura));
+            e.g.visible = e.t > 0; e.x = S.gx + (S.tx - S.gx) * k; e.z = S.gz + (S.tz - S.gz) * k; e.y = M.alturaEn(e.x, e.z);
+            const g = Math.min(1, 0.25 + k * 1.9); e.g.scale.setScalar(g);
+            if (e.t > 0) andar(e, 2.4); for (const c of e.brillos) c.setRGB(0.5 * (1 - k), 0.3 * (1 - k), 0.8 * (1 - k));
+            e.vueloActual = vueloObj * k; e.g.position.set(e.x, e.y + e.vueloActual, e.z); e.g.rotation.y = e.h;
+            e.barra.s.visible = false;
+            if (k >= 1) { e.sale = null; e.g.visible = true; e.barra.s.visible = !!T.jefe; e.g.scale.setScalar(1); e.estado = 'quieto'; e.t = 0; }
+            return;
+          }
+          e.g.scale.setScalar(Math.min(1, 0.01 + Math.max(0, e.t) * 2.2)); if (e.t > 0.45) { e.g.scale.setScalar(1); e.estado = 'quieto'; e.t = 0; } break;
         case 'quieto':
           jugar(e, 'idle');
           if (!J.muerto && d < T.detecta && !aSalvo(e, p)) {
@@ -507,7 +553,7 @@
     function lugarSpawn() {
       const p = jugador.pos, yc = camaraTP.yaw;
       for (let i = 0; i < 14; i++) {
-        const a = yc + (Math.random() - 0.5) * Math.PI * 1.3, r = 26 + Math.random() * 16; // del lado de la cámara (detrás tuyo) o de costado
+        const a = yc + Math.PI + (Math.random() - 0.5) * Math.PI * (i < 8 ? 0.8 : 1.6), r = 20 + Math.random() * 14; // adelante, para ver abrirse la grieta
         const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
         if (!M.dentro(x, z) || (M.PUEBLO && M.pesoPueblo(x, z) > 0.05) || (M.agua && M.agua(x, z) > 0) || M.normalEn(x, z).y < 0.8 || enFogata(x, z)) continue;
         v1.set(x, 0, z); M.colisiones.resolver(v1, 0.8, null); if (Math.hypot(v1.x - x, v1.z - z) > 0.05) continue;
@@ -531,11 +577,13 @@
       const tipo = pool[Math.floor(Math.random() * pool.length)];
       const lugar = lugarSpawn(); if (!lugar) return;
       const grupo = tipo === 'mutante' || tipo === 'zombi' ? 2 : 1;
+      const salen = [], [gx, gz] = lugar, dl = Math.hypot(p.x - gx, p.z - gz) || 1, ux = (p.x - gx) / dl, uz = (p.z - gz) / dl; // caminan hacia tu lado
       for (let i = 0; i < grupo; i++) {
-        const x = lugar[0] + (Math.random() - 0.5) * 3, z = lugar[1] + (Math.random() - 0.5) * 3;
+        const l = (i - (grupo - 1) / 2) * 2.2, x = gx + ux * 2.8 - uz * l, z = gz + uz * 2.8 + ux * l;
         const e = crearEnemigo(tipo, x, z, { noche: true, esencia: elegirEsencia(der) });
-        particulas(6, 'humo', x, M.alturaEn(x, z) + 0.3, z, 1.4); e.estado = 'quieto'; e.g.scale.setScalar(1);
+        salen.push(e);
       }
+      HP.rajaduras.sacar(salen, gx, gz, 0x9a6bff); if (HP.sonido && HP.sonido.grieta) HP.sonido.grieta(0.6);
     }
 
     // =====================================================================
@@ -623,6 +671,7 @@
     // recibir un golpe: esquive, bloqueo, contraataque o daño
     function recibir(dano, ox, oz, atacante) {
       if (J.muerto) return 'nada';
+      if (atacante && jugador.pos.y - M.alturaEn(atacante.x, atacante.z) > 3) return 'nada'; // arriba de una torre de saltos no llegan
       const a = J.accion;
       if (a && a.tipo === 'esquive' && a.t > 0.02 && a.t < 0.4) {
         if (a.t < 0.22 && !a.perfecto) { a.perfecto = true; J.lento = 0.9; mensaje('¡Esquive perfecto!', 1, '#9ee6ff'); SON.perfecto(); }
@@ -655,7 +704,9 @@
       if (document.pointerLockElement) document.exitPointerLock();
     }
     function reaparecer() {
-      const f = fogatas.find((q) => q.id === C.fogata) || fogatas.reduce((a, b) => (Math.hypot(b.x - jugador.pos.x, b.z - jugador.pos.z) < Math.hypot(a.x - jugador.pos.x, a.z - jugador.pos.z) ? b : a));
+      // del otro lado de un portal se reaparece en la fogata de la entrada de esa zona
+      const Z = M.zonaEn(jugador.pos.x, jugador.pos.z, 30);
+      const f = fogatas.find((q) => q.id === (Z ? 'zona-' + Z.id : C.fogata)) || fogatas.reduce((a, b) => (Math.hypot(b.x - jugador.pos.x, b.z - jugador.pos.z) < Math.hypot(a.x - jugador.pos.x, a.z - jugador.pos.z) ? b : a));
       // los monstruos de cerca vuelven a su lugar; la oleada se termina
       terminarOleada(false);
       for (const e of [...enemigos]) if (Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < 40) { e.estado = 'vuelve'; e.t = 0; }
@@ -692,13 +743,14 @@
       return f;
     }
     function descansar(f) {
-      J.vida = J.vidaMax; J.aguante = 100; C.fogata = f.id; HP.guardado.guardar(); tHudVisible = 4;
+      J.vida = J.vidaMax; J.aguante = 100; if (!M.zonaEn(f.x, f.z)) C.fogata = f.id; HP.guardado.guardar(); tHudVisible = 4;
       SON.fogata(); mensaje('Descansaste · ' + f.nombre, 1.6, '#ffd36b');
       if (jugador.gesto) jugador.gesto('agachado', 1.2);
     }
     crearFogata('claro', 'el Claro de práctica', CLARO.x - 6, CLARO.z - 6);
     crearFogata('casa', 'tu casa', -8, 62);
     crearFogata('pueblo', 'San Huellas', -60, -20);
+    for (const Z of M.ZONAS) crearFogata('zona-' + Z.id, 'la entrada · ' + Z.nombre, Z.entrada.x - 6, Z.entrada.z - 5);
 
     // =====================================================================
     // claro de práctica: oleadas de monstruos
@@ -719,14 +771,15 @@
       const fam = ['parasito', ...(n >= 2 ? ['zombi'] : []), ...(n >= 3 ? ['calabaza'] : []), ...(n >= 4 ? ['esqueleto'] : []), ...(n >= 5 ? ['mutante'] : []), ...(n >= 6 ? ['nightshade'] : []), ...(n >= 7 ? ['vampiro'] : []), ...(n >= 8 ? ['warrok'] : [])];
       const ess = [...(n >= 4 ? ['fuego'] : []), ...(n >= 6 ? ['hielo'] : []), ...(n >= 8 ? ['veneno'] : []), ...(n >= 10 ? ['sombra'] : [])];
       oleada = { n, lista: [] };
+      const G = Math.min(3, cuantos), a0 = Math.random() * 6.283, porGrieta = Array.from({ length: G }, () => []);
       for (let i = 0; i < cuantos; i++) {
-        const a = Math.random() * 6.283, r = 7 + Math.random() * 3, x = CLARO.x + Math.cos(a) * r, z = CLARO.z + Math.sin(a) * r;
+        const g = i % G, a = a0 + g / G * 6.283 + (Math.floor(i / G) % 2 ? 0.22 : -0.22), r = 7.2, x = CLARO.x + Math.cos(a) * r, z = CLARO.z + Math.sin(a) * r;
         const tipo = n % 5 === 0 && i === 0 ? 'maw' : fam[Math.floor(Math.random() * fam.length)];
         const esencia = ess.length && Math.random() < 0.25 + (n - 4) * 0.07 ? ess[Math.floor(Math.random() * ess.length)] : 'normal';
         const e = crearEnemigo(tipo, x, z, { oleada: true, esencia });
-        e.base = { x: CLARO.x, z: CLARO.z }; e.t = -i * 0.25; oleada.lista.push(e);
-        particulas(6, 'humo', x, M.alturaEn(x, z) + 0.3, z, 1.4);
+        e.base = { x: CLARO.x, z: CLARO.z }; oleada.lista.push(e); porGrieta[g].push(e);
       }
+      porGrieta.forEach((l, g) => { const a = a0 + g / G * 6.283; HP.rajaduras.sacar(l, CLARO.x + Math.cos(a) * 10, CLARO.z + Math.sin(a) * 10, 0x9a6bff); });
       SON.oleada(); mensaje('Oleada ' + n + (n % 5 === 0 ? ' · ¡Maw, el devorador!' : ''), 1.4, '#ffd36b'); tHudVisible = 5;
     }
     function terminarOleada(ganada) {
@@ -893,7 +946,7 @@
       if (oleada && Math.hypot(jugador.pos.x - CLARO.x, jugador.pos.z - CLARO.z) > 45) { mensaje('Te alejaste: se terminó la oleada', 1.6); terminarOleada(false); }
       // fogatas que titilan
       const t = performance.now() / 1000;
-      for (const f of fogatas) { const k = 1 + Math.sin(t * 13 + f.x) * 0.08 + Math.sin(t * 7.3) * 0.06; f.llama.scale.set(1, k, 1); f.llama2.scale.set(1, 2 - k, 1); f.brillo.material.opacity = 0.75 + Math.sin(t * 11) * 0.15; }
+      for (const f of fogatas) { const k = 1 + Math.sin(t * 13 + f.x) * 0.08 + Math.sin(t * 7.3) * 0.06; f.llama.scale.set(1, k, 1); f.llama2.scale.set(1, 2 - k, 1); f.brillo.material.opacity = (0.75 + Math.sin(t * 11) * 0.15) * (HP.diaNoche ? 1 - 0.85 * HP.diaNoche.dia : 1); }
       // ¿hay pelea? (muestra los botones del celular y la vida)
       if ((tRevisarPelea -= dt) <= 0) {
         tRevisarPelea = 0.3;
@@ -917,7 +970,7 @@
     }
 
     const api = {
-      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, particulas, zonas, EF, spawnNoche, alcanzable, modelo,
+      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, particulas, zonas, EF, spawnNoche, alcanzable, modelo, elegirEsencia, quitar: quitarEnemigo, soltarGemas, zona, sonidoGema: SON.gema, mensaje, texBrillo: texAura,
       golpe: pedirGolpe, fuerte: golpeFuerte, esquivar, bloquear: apretarBloqueo, fijar, honda, empezarOleada, terminarOleada, descansar,
       get J() { return J; }, get oleada() { return oleada; }, get gemas() { return C.gemas; }, get enPelea() { return enPelea; },
     };

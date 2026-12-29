@@ -1,7 +1,7 @@
 (() => {
   const W = __mundo, Tg = W.tigre, K = W.combate, J = W.jugador, B = Tg.B, R = { errores: [] };
   const av = (s) => __juego.avanzar(s, false);
-  const ir = (ang, f = 1, correr = false) => { const y = W.camaraTP.yaw, s = Math.sin(y), c = Math.cos(y), dx = Math.sin(ang) * f, dz = Math.cos(ang) * f; __juego.entrada({ x: dx * c - dz * s, y: -(dx * s + dz * c), correr }); };
+  const ir = (ang, f = 1, correr = false) => { const y = W.camaraTP.yawMov, s = Math.sin(y), c = Math.cos(y), dx = Math.sin(ang) * f, dz = Math.cos(ang) * f; __juego.entrada({ x: dx * c - dz * s, y: -(dx * s + dz * c), correr }); };
   const quieto = () => __juego.entrada({ x: 0, y: 0 });
   try {
     av(2); R.cargado = B.listo; R.etapaInicial = Tg.etapa;
