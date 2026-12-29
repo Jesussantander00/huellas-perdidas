@@ -3,6 +3,41 @@
 > Escrita al pasar el trabajo de la sesión en la nube a una sesión de Claude Code en la computadora de Jesús.
 > Leela entera antes de empezar.
 
+## Hacia dónde va el juego (decisiones de Jesús)
+
+Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.md` (la historia), `HUELLAS-PERDIDAS.md` (lo construido) y `PLAN-REALISMO.md` (realismo y ajustes pendientes).
+
+- **El juego nuevo:** «Rugido del Valle» (nombre provisorio; se puede cambiar). El protagonista es **Nico**, el chico de la gorra.
+- **El compañero:** **Brasa**, un tigre que crece en 3 etapas, pelea con vos, ruge, rastrea y se monta de adulto. **Reemplaza al perro.**
+- **La búsqueda del perro se saca.** La historia nueva es la de `HISTORIA.md`:
+  - una tormenta abre grietas y salen monstruos;
+  - hay **4 sellos/portales** que llevan a **zonas del mismo mundo abierto** (no a niveles aparte), con obstáculos, trampas y un jefe;
+  - la banda de motoqueros se llama **Los Cuervos**;
+  - el villano es **el Coleccionista**, el del auto negro: un ex guardián que al final se arrepiente.
+- **Se pueden usar motos y autos.** Las motos son una fase propia.
+- **Niveles:** **12 niveles de historia** y después un **bucle sin fin («Las Grietas»)**, para que el juego no se termine:
+  - cada semana del juego se abre una grieta nueva, con rango que sube;
+  - las zonas se arman por piezas;
+  - hay enemigos con esencias (fuego, hielo, veneno, sombra);
+  - los jefes se arman al azar;
+  - hay premios y mejoras.
+- **Estilo:** quiere **realismo de mundo abierto** (tipo GTA). **No** quiere monstruos de dibujo animado: los enemigos tienen que ser de buena calidad, como el chico (Mixamo).
+- **Plataformas:** juega en **computadora y celular**. Todo tiene que andar fluido en los dos.
+- **Fases (`PLAN-JUEGO.md`):**
+
+  | Fase | Qué | Estado |
+  |---|---|---|
+  | 1 | Pelear | ✅ |
+  | 2 | Brasa | ✅ |
+  | 3 | Monstruos | en curso |
+  | 4 | Motos y autos | |
+  | 5 | Zonas por piezas | |
+  | 6 y 7 | Historia nueva | |
+  | 8 | Bucle sin fin | |
+  | 9 | Pulido | |
+
+- **Ajustes pendientes para el final:** están en `PLAN-REALISMO.md` («Ajustes para el final»): récord de la carrera, tablero, peatones nuevos, volúmenes, etc.
+
 ## Dónde quedamos
 
 - **Plan del juego:** `PLAN-JUEGO.md`. La historia está en `HISTORIA.md` y todo lo construido en `HUELLAS-PERDIDAS.md`.
