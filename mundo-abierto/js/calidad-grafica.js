@@ -16,6 +16,8 @@
   // ajustes elegidos por el jugador (botón ⚙️): calidad, efectos y fps
   let AJ = {}; try { AJ = JSON.parse(localStorage.getItem('hp_ajustes_mundo') || '{}') || {}; } catch (e) {}
   HP.ajustes = AJ;
+  // menos movimiento: lo que eligió el jugador o, si nunca eligió, lo que pide la computadora
+  HP.menosMovimiento = typeof AJ.menosMovimiento === 'boolean' ? AJ.menosMovimiento : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   HP.guardarAjustes = () => { try { localStorage.setItem('hp_ajustes_mundo', JSON.stringify(AJ)); } catch (e) {} };
   const pedida = new URLSearchParams(location.search).get('calidad') || (PRESETS[AJ.calidad] ? AJ.calidad : null);
   const inicial = PRESETS[pedida] ? pedida : (esTactil ? 'media' : 'alta');

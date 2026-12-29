@@ -23,6 +23,7 @@
       marcas: { icono: '🛞', nombre: 'Marcas de ruedas', texto: 'De un auto negro que salió del campamento hacia el este.' },
       huevos: { icono: '🥚', nombre: 'Huevos de Don Ramón', texto: 'Una docena, por devolverle las gallinas al gallinero.' },
       perro: { icono: '🐕', nombre: 'Tu perro', texto: 'Rescatado de la jaula del auto negro. Ahora te acompaña a todos lados.' },
+      medalla: { icono: '🏅', nombre: 'Medalla del buen vecino', texto: 'Te la dio Tomás por encontrarle tres cosas perdidas.' },
       nota: { icono: '📝', nombre: 'Nota de Don Ramón', texto: 'Te presta la camioneta: el auto negro fue hacia el paso.' },
     };
     // la camioneta de la granja (para la nota del parabrisas): un punto junto a la puerta del conductor
@@ -364,8 +365,7 @@
       const etiquetas = vista === VISTAS.valle ? M.SECTORES : (HP.REGIONES || []).filter((r) => desc0.includes(r.id));
       // lagos
       for (const L of M.LAGOS || []) { const [u, v] = aMapa(L.x, L.z, W), [u2] = aMapa(L.x + L.r * 0.92, L.z, W); x.fillStyle = 'rgba(70,140,190,.9)'; x.beginPath(); x.arc(u, v, Math.max(2, u2 - u), 0, 7); x.fill(); }
-      for (const s of etiquetas) { const [u, v] = aMapa(s.x, s.z, W); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(s.nombre, u + 1, v + 1); x.fillStyle = '#fff'; x.fillText(s.nombre, u, v); }
-      // regiones sin descubrir: una flecha en el borde, hacia donde quedan
+            // regiones sin descubrir: una flecha en el borde, hacia donde quedan
       const R = HP.REGIONES || [], desc = HP.guardado.datos.regiones.descubiertas;
       for (const r of R.filter((q) => !desc.includes(q.id)).slice(0, 1)) { // solo la próxima por descubrir
         let [u, v] = aMapa(r.x, r.z, W); const cx = W / 2, cy = W / 2;
@@ -386,6 +386,13 @@
       if (HP.vehiculos) for (const ve of HP.vehiculos.lista) if (ve !== HP.vehiculos.conduciendo) { const [u, v] = aMapa(ve.x, ve.z, W); x.font = '16px system-ui'; x.fillText(ve.tipo === 'buggy' ? '🏎️' : '🛻', u, v + 6); }
       if (HP.marcasMapa) for (const mk of HP.marcasMapa()) { const [u, v] = aMapa(mk.x, mk.z, W); x.font = '15px system-ui'; x.fillText(mk.icono, u, v + 5); }
       if (estado.perro || perro.estado !== 'perdido') { const [u, v] = aMapa(perro.pos.x, perro.pos.z, W); x.font = '16px system-ui'; x.fillText('🐕', u, v + 6); }
+      x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center';
+      // nombres de zona: arriba del punto y con fondo, así no tapan la estrella, la flecha ni los íconos
+      for (const s of etiquetas) {
+        const [u, v0] = aMapa(s.x, s.z, W), v = v0 - 18, w = x.measureText(s.nombre).width + 10;
+        x.fillStyle = 'rgba(20,24,30,.5)'; x.beginPath(); if (x.roundRect) x.roundRect(u - w / 2, v - 12, w, 17, 8); else x.rect(u - w / 2, v - 12, w, 17); x.fill();
+        x.fillStyle = '#fff'; x.fillText(s.nombre, u, v);
+      }
       const [u, v] = aMapa(jugador.pos.x, jugador.pos.z, W);
       x.save(); x.translate(u, v); x.rotate(-jugador.rumbo + Math.PI); x.fillStyle = '#ff4a3d'; x.strokeStyle = '#fff'; x.lineWidth = 2;
       x.beginPath(); x.moveTo(0, -9); x.lineTo(6, 7); x.lineTo(0, 3); x.lineTo(-6, 7); x.closePath(); x.fill(); x.stroke(); x.restore();

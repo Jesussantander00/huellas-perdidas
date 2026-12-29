@@ -376,6 +376,11 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - El perro reacciona al mundo: corre a plantarse delante de un jabalí y le ladra, le dan curiosidad las gallinas del patio (las sueltas no, para no arruinarte la misión) y se sacude al salir del agua.
 - Carrera del cañón: el récord del sobrino de Don Ramón ahora es 0:21 (antes 0:40, demasiado fácil). Medido: a fondo y perfecto se hace en 17,6 s; manejando con cuidado, entre 20 y 23 s.
 - El Cañón del desierto viejo (la carrera contra el auto negro) ahora también abre dentro del juego en un solo archivo.
+- **Pedido del día de Tomás** (después de la historia): cada día de juego Tomás pierde algo (canasta, farol, regadera, sombrero o bufanda) en algún lugar del valle. Te dice por qué zona fue, lo marca con ⭐ en el mapa, lo recogés con E y se lo devolvés. Cada pedido suma un favor; al tercero te da la **Medalla del buen vecino** 🏅. Los favores quedan guardados.
+- El campamento abandonado tiene lo que dejaron al irse: bolsa de dormir, mochila, linterna y latas.
+- En el mapa, los nombres de las zonas van arriba de su punto, con fondo, y ya no tapan la estrella, la flecha ni los íconos.
+- **Menos movimiento** (⚙️): la cámara deja de girar sola detrás del chico (manejando sí sigue al auto) y no se anima nada en pantalla. Se prende solo si la computadora o el celular ya piden menos movimiento.
+- Puente de prueba `window.__juego` (avanzar, entrada, estado, info): con él las herramientas de prueba de Game Architect juegan el mundo con el reloj fijo.
 - Segunda partida de prueba: la cámara ya no se pega al chico en las subidas (primero se eleva para ver por encima de la loma y solo se acerca si no alcanza), y los objetos mates que reflejaban el cielo de más (la carpa del campamento, las piedras y los juncos) ya no se ven blancos al sol.
 
 ## 8. Gráficos de los niveles: los 12 pasos
@@ -438,6 +443,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Con Game Architect | Pedido del día de Tomás, campamento con detalles, mapa sin nombres encimados, menos movimiento y puente de prueba |
 | Segunda prueba | Cámara en las subidas y objetos que se veían blancos al sol |
 | Mejoras 6 a 10 | Orilla de la laguna, sonidos de animales y agua, perro que reacciona, récord de la carrera en 0:21 y Cañón del desierto dentro del juego en un archivo |
 | Mejoras 1 a 5 | Textos sin encimarse, Tomás el vecino, mapa sin spoilers, noche más clara y gallinas sin trabarse |

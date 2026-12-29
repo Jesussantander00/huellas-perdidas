@@ -83,6 +83,10 @@
       if (k === 'calidad' && antes !== AJ.calidad) { HP.guardado.guardar(); const u = new URL(location.href); u.searchParams.delete('calidad'); u.searchParams.delete('x'); u.searchParams.delete('z'); u.searchParams.delete('rumbo'); location.replace(u.href); return; }
       pintar();
     });
+    const cajaMM = panel.querySelector('[data-ajuste="menosMovimiento"]');
+    const ponerMM = () => { cajaMM.checked = HP.menosMovimiento; document.body.classList.toggle('calma', HP.menosMovimiento); };
+    cajaMM.addEventListener('change', () => { HP.menosMovimiento = AJ.menosMovimiento = cajaMM.checked; HP.guardarAjustes(); ponerMM(); });
+    ponerMM();
     document.getElementById('b-ajustes').addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) { pintar(); if (document.pointerLockElement) document.exitPointerLock(); } });
     pintar();
   })();
@@ -163,11 +167,22 @@
   });
 
   let anterior = performance.now(), cuadros = 0, tFps = anterior, recorrido = 0;
+  let detenido = false, sim = null, tSim = 0;
   function cuadro(ahora) {
     requestAnimationFrame(cuadro);
     const dt = Math.min(0.05, (ahora - anterior) / 1000); anterior = ahora;
-    if (cargando || HP.pausado) return; // pausado: jugando un desafío clásico encima del mundo
+    if (cargando || HP.pausado || detenido) return; // pausado: jugando un desafío clásico encima del mundo
+    paso(dt, ahora);
+  }
+  // entrada simulada por el puente de prueba (x, y: -1..1; saltar, correr, usar)
+  function leer() {
     const E = HP.leerEntrada();
+    if (!sim) return E;
+    if (sim.usar) { sim.usar = false; misiones.usar && misiones.usar(); }
+    return Object.assign({}, E, { mx: sim.x || 0, mz: -(sim.y || 0), correr: !!sim.correr, saltar: !!sim.saltar });
+  }
+  function paso(dt, ahora) {
+    const E = leer();
     jugador.actualizar(dt, E, camaraTP.yaw);
     perro.actualizar(dt, jugador);
     misiones.actualizar(dt, ahora / 1000);
@@ -196,6 +211,16 @@
     cuadros++;
     if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
   }
+  // ---------- puente de prueba: un script juega con el reloj fijo, sin depender de la computadora ----------
+  globalThis.__juego = { version: 1, semilla: 1, mundo: { scene: escena, camera: camara, renderer: renderizador },
+    detener() { detenido = true; }, seguir() { detenido = false; anterior = performance.now(); },
+    avanzar(segundos, dibujar = true) { const h = 1 / 30, n = Math.max(1, Math.round(segundos / h)); for (let i = 0; i < n; i++) { tSim += h; paso(h, tSim * 1000); } if (dibujar) post.render(); return this.estado(); },
+    dibujar: () => post.render(),
+    estado: () => ({ x: +jugador.pos.x.toFixed(2), y: +jugador.pos.y.toFixed(2), z: +jugador.pos.z.toFixed(2), paso: misiones.estado.paso, perro: perro.estado, hora: +diaNoche.hora.toFixed(2), maneja: vehiculos.conduciendo ? vehiculos.conduciendo.id : null, cargando, pausado: !!HP.pausado }),
+    entrada: (a) => { sim = a ? Object.assign({}, a) : null; },
+    reiniciar(s = 1) { this.semilla = s; sim = null; return this.estado(); },
+    info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
+  tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
   window.__mundo = { escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

@@ -16,6 +16,8 @@
     background: rgba(20, 28, 20, .42); white-space: nowrap; transition: opacity 1s; }
   #ayuda.oculta { opacity: 0; }
   #cartel { top: max(22%, 178px); left: 50%; transform: translate(-50%, 8px); text-align: center; opacity: 0; transition: opacity .9s, transform .9s; }
+  .calma *, .calma *::before, .calma *::after { transition: none !important; animation: none !important; }
+  .caja-aj { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; } .caja-aj input { width: 20px; height: 20px; }
   #cartel.visible { opacity: 1; transform: translate(-50%, 0); }
   #cartel b { display: block; font: 300 44px/1.1 Georgia, 'Times New Roman', serif; letter-spacing: .06em; }
   #cartel span { display: block; margin-top: 8px; font-size: 17px; opacity: .9; }
@@ -97,6 +99,7 @@
 <div id="panel-ajustes" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Ajustes</h2>
   <div class="fila-aj"><b>Calidad</b><span data-aj="calidad"><button data-v="auto">Automática</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="baja">Baja</button></span></div>
   <div class="fila-aj"><b>Brillo y color</b><span data-aj="efectos"><button data-v="auto">Automático</button><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
+  <div class="fila-aj"><b>Menos movimiento</b><label class="caja-aj"><input type="checkbox" data-ajuste="menosMovimiento"> la cámara no gira sola y nada se anima en pantalla</label></div>
   <div class="fila-aj"><b>Mostrar fps</b><span data-aj="fps"><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
   <p id="aj-estado"></p><p><small>La calidad se aplica al recargar el mundo (se guarda la partida antes). Si los fps bajan de 50 (30 en celular), el juego baja solo: primero el brillo y color, después la nitidez, la vegetación y las sombras.</small></p></div>
 <div id="final" class="panel" hidden><h2>¡Lo rescataste! 🐕</h2><p>Seguiste las pistas por el valle, cruzaste la montaña y alcanzaste al auto negro en el cañón. Tu perro está a salvo y ahora te acompaña a todos lados.</p><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small>Historia completada. Ya podés usar el buggy y recorrer todo el mundo libremente.</small></p><button id="b-seguir">Seguir explorando</button></div>

@@ -347,6 +347,7 @@
       else if (p <= 4) t = '¿Un auto negro? Sí… pasó despacito ayer a la tarde, mirando los patios. No me gustó nada. Iba para el oeste, por la zona de la búsqueda.';
       else if (p < 10) t = 'Don Ramón salió temprano para el pueblo, pero siempre deja la camioneta en la granja. Si es por tu perro, seguro que te la presta.';
       else if (p < F) t = '¡Corré, abrí esa jaula!';
+      else if (atenderPedido()) return;
       else {
         const frases = [
           '¡Lo encontraste! Ya volvió Don Ramón a la granja: pasá a saludarlo, que te anda buscando.',
@@ -358,7 +359,81 @@
       }
       decir('Tomás, el vecino', t);
     }
-    HP.puntos.push({ extra: true, x: TOMAS.x, z: TOMAS.z, r: 2.8, aviso: 'Hablar con Tomás', al: hablarTomas });
+    HP.puntos.push({ extra: true, x: TOMAS.x, z: TOMAS.z, r: 2.8, aviso: () => pedido && pedido.tiene ? 'Devolverle ' + pedido.cosa.nombre + ' a Tomás' : 'Hablar con Tomás', al: hablarTomas });
+
+    // ---------- el pedido del día: terminada la historia, Tomás pierde algo cada día ----------
+    // Cada día de juego hay un pedido nuevo. Lo encontrás (⭐ en el mapa), se lo llevás y suma un favor.
+    const COSAS = [
+      { nombre: 'la canasta', icono: '🧺', donde: 'por el bosque', color: 0x9a6b3a, forma: 'canasta' },
+      { nombre: 'el farol', icono: '🏮', donde: 'cerca de la laguna', color: 0x3a3f46, forma: 'farol' },
+      { nombre: 'la regadera', icono: '🪣', donde: 'subiendo la colina', color: 0x4f7f9a, forma: 'balde' },
+      { nombre: 'el sombrero', icono: '👒', donde: 'para el lado de la granja', color: 0xc9a85a, forma: 'sombrero' },
+      { nombre: 'la bufanda', icono: '🧣', donde: 'por el campamento del oeste', color: 0xa33a2a, forma: 'bufanda' },
+    ];
+    const SITIOS = [[-30, -20], [-60, 48], [74, 22], [36, 62], [-18, -150], [104, -96], [-120, -70], [-150, -110], [40, -70], [12, -100]];
+    if (!SEC.favores) SEC.favores = 0;
+    let pedido = null; // { cosa, x, z, tiene, dia }
+    const diaDeJuego = () => SEC.diaPedido || 0;
+    function sitioLibre(k) {
+      for (let n = 0; n < SITIOS.length; n++) {
+        const [x0, z0] = SITIOS[(k + n) % SITIOS.length];
+        for (let t = 0; t < 8; t++) { const x = x0 + Math.cos(t) * t * 2, z = z0 + Math.sin(t) * t * 2; if (M.libre(x, z, 1.5) && !(M.agua && M.agua(x, z) > 0)) return { x, z }; }
+      }
+      return { x: SITIOS[0][0], z: SITIOS[0][1] };
+    }
+    const objPedido = new THREE.Group(); objPedido.visible = false; escena.add(objPedido);
+    function armarCosa(c) {
+      while (objPedido.children.length) { const o = objPedido.children.pop(); o.geometry && o.geometry.dispose(); }
+      const m = new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.8, envMapIntensity: 0.4 });
+      const geo = { canasta: new THREE.CylinderGeometry(0.28, 0.22, 0.3, 10), farol: new THREE.CylinderGeometry(0.12, 0.14, 0.4, 6), balde: new THREE.CylinderGeometry(0.2, 0.16, 0.32, 10), sombrero: new THREE.CylinderGeometry(0.42, 0.42, 0.05, 16), bufanda: new THREE.TorusGeometry(0.22, 0.07, 6, 14) }[c.forma];
+      const o = new THREE.Mesh(geo, m); o.castShadow = true; o.position.y = c.forma === 'bufanda' ? 0.08 : 0.18; if (c.forma === 'bufanda') o.rotation.x = Math.PI / 2; objPedido.add(o);
+      if (c.forma === 'sombrero') { const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.22, 12), m); copa.position.y = 0.3; objPedido.add(copa); }
+      if (c.forma === 'farol') { const vid = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd36b })); vid.position.y = 0.2; objPedido.add(vid); }
+      const brillo = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.6, 24), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+      brillo.rotation.x = -Math.PI / 2; brillo.position.y = 0.03; brillo.name = 'brillo'; objPedido.add(brillo);
+    }
+    function nuevoPedido() {
+      const d = diaDeJuego(), cosa = COSAS[d % COSAS.length], sitio = sitioLibre(d * 3 + 1);
+      pedido = { cosa, x: sitio.x, z: sitio.z, tiene: false, dia: d, aceptado: false };
+      armarCosa(cosa); objPedido.position.set(sitio.x, M.alturaEn(sitio.x, sitio.z), sitio.z);
+    }
+    function atenderPedido() {
+      if (!misiones.terminada) return false;
+      if (!pedido || pedido.hecho) {
+        if (pedido && pedido.hecho) { decir('Tomás, el vecino', 'Hoy ya me salvaste el día. Mañana seguro pierdo otra cosa… ¡vení a verme! (Favores: ' + SEC.favores + ')'); return true; }
+        return false;
+      }
+      if (pedido.tiene) {
+        pedido.hecho = true; pedido.tiene = false; SEC.favores++; HP.guardado.guardar();
+        const g = ['¡Gracias!', '¡Qué alivio!', '¡Sos un genio!'][SEC.favores % 3];
+        decir('Tomás, el vecino', g + ' Te debo ' + (SEC.favores === 1 ? 'un favor' : SEC.favores + ' favores') + '. ' + (SEC.favores === 3 ? 'Tomá, esta medalla de buen vecino: te la ganaste. 🏅' : 'Volvé mañana, que seguro pierdo algo más.'), 6);
+        if (SEC.favores === 3 && misiones.dar) misiones.dar('medalla');
+        HP.sonido && HP.sonido.objeto && HP.sonido.objeto();
+        return true;
+      }
+      pedido.aceptado = true; objPedido.visible = true;
+      // la pista sale de la zona donde quedó de verdad
+      let zona = null, dz = Infinity;
+      for (const sc of (M.SECTORES || [])) { const d = Math.hypot(sc.x - pedido.x, sc.z - pedido.z); if (d < dz) { dz = d; zona = sc.id; } }
+      const pista = { pradera: 'por la pradera', bosque: 'por el bosque', rural: 'por la granja', busqueda: 'por la zona de búsqueda, al oeste', colina: 'por la colina' }[zona] || 'por el valle';
+      decir('Tomás, el vecino', '¡Qué cabeza la mía! Perdí ' + pedido.cosa.nombre + ' ' + pedido.cosa.icono + '. Creo que fue ' + pista + '. ¿Me ayudás a buscar? Te marqué el lugar en el mapa con una ⭐.', 7);
+      return true;
+    }
+    HP.puntos.push({ extra: true, get x() { return pedido ? pedido.x : 1e9; }, get z() { return pedido ? pedido.z : 1e9; }, r: 2.2,
+      aviso: () => 'Recoger ' + pedido.cosa.nombre + ' ' + pedido.cosa.icono,
+      activo: () => !!(pedido && pedido.aceptado && !pedido.tiene && !pedido.hecho),
+      al: () => { pedido.tiene = true; objPedido.visible = false; mensaje('¡Encontraste ' + pedido.cosa.nombre + '! Llevásela a Tomás, en la pradera.'); HP.sonido && HP.sonido.objeto && HP.sonido.objeto(); } });
+    marcas.push(() => pedido && pedido.aceptado && !pedido.tiene && !pedido.hecho ? [{ x: pedido.x, z: pedido.z, icono: '⭐' }] : []);
+    let horaAntes = HP.diaNoche ? HP.diaNoche.hora : 12;
+    function actualizarPedido(dt, t) {
+      if (!misiones.terminada) return;
+      // pasa la medianoche: día nuevo, pedido nuevo
+      const h = HP.diaNoche ? HP.diaNoche.hora : 12;
+      if (h < horaAntes - 12) { SEC.diaPedido = diaDeJuego() + 1; pedido = null; objPedido.visible = false; }
+      horaAntes = h;
+      if (!pedido) nuevoPedido();
+      if (objPedido.visible) { const b = objPedido.getObjectByName('brillo'); if (b) b.material.opacity = 0.3 + Math.sin(t * 3) * 0.2; objPedido.rotation.y += dt * 0.6; }
+    }
     marcas.push(() => [{ x: TOMAS.x, z: TOMAS.z, icono: '🧑‍🌾' }]);
     function hablarRamon() {
       const noche = HP.diaNoche && HP.diaNoche.esNoche;
@@ -612,8 +687,9 @@
       for (const d of desafios) if (d.luz.visible) d.luz.material.opacity = 0.25 + Math.sin(t * 2.5 + d.i) * 0.12;
       actualizarCarrera(dt);
       sonidosYPerro(dt, noche);
+      actualizarPedido(dt, t);
       if (tDialogo > 0 && (tDialogo -= dt) <= 0) dialogo.classList.remove('visible');
     }
-    return { actualizar, TOMAS, tomas, hablarTomas, gallinas, jabalies, desafios, ramon, carrera, AROS, BANDERA, RAMON, jugarDesafio, decir, get jugandoDesafio() { return jugandoDesafio; } };
+    return { actualizar, get pedido() { return pedido; }, atenderPedido, TOMAS, tomas, hablarTomas, gallinas, jabalies, desafios, ramon, carrera, AROS, BANDERA, RAMON, jugarDesafio, decir, get jugandoDesafio() { return jugandoDesafio; } };
   };
 })();

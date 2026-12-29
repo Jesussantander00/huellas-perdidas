@@ -182,6 +182,16 @@
       for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, o = new THREE.Mesh(piedra, mp); o.position.set(4 + Math.cos(a) * 0.7, 0.1, 1 + Math.sin(a) * 0.7); o.castShadow = true; g.add(o); }
       for (let i = 0; i < 3; i++) caja(g, 0.9, 0.12, 0.12, mat(null, 0x2a1d14), 4, 0.12, 1, 0, i * 1.05, 0.1);
       caja(g, 1.4, 0.4, 0.4, mat('tablas', 0x6b5340), 3.5, 0.2, 2.6, 0, 0.3, 0); // tronco para sentarse
+      // lo que dejaron al irse apurados: bolsa de dormir, mochila, linterna y latas
+      const tela = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, envMapIntensity: 0.3 });
+      const bolsa = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.9, 10), tela(0x2f4a6b));
+      bolsa.rotation.z = Math.PI / 2; bolsa.rotation.y = 0.3; bolsa.scale.set(1, 1, 0.55); bolsa.position.set(-0.3, 0.16, 1.9); bolsa.castShadow = bolsa.receiveShadow = true; g.add(bolsa);
+      const mochila = caja(g, 0.45, 0.55, 0.28, tela(0x7a3b2a), 1.8, 0.27, -1.4, 0, 0.4, 0.12);
+      caja(g, 0.38, 0.22, 0.06, tela(0x5e2c20), 1.8 + Math.sin(0.4) * 0.16, 0.2, -1.4 + Math.cos(0.4) * 0.16, 0, 0.4, 0.12); // bolsillo
+      const lint = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xb8bcc2, roughness: 0.4, metalness: 0.6 }));
+      lint.rotation.z = Math.PI / 2; lint.rotation.y = 1.1; lint.position.set(2.6, 0.06, 2.2); lint.castShadow = true; g.add(lint);
+      const mLata = new THREE.MeshStandardMaterial({ color: 0xa8443a, roughness: 0.5, metalness: 0.5 }), gLata = new THREE.CylinderGeometry(0.045, 0.045, 0.12, 8);
+      [[4.9, 0.5, 0], [5.1, 1.6, 1.4], [3.3, 0.3, 1.2]].forEach(([x, z, tumbada]) => { const l = new THREE.Mesh(gLata, mLata); l.position.set(x, tumbada ? 0.045 : 0.06, z); if (tumbada) l.rotation.z = Math.PI / 2; l.rotation.y = x; g.add(l); });
       colocar(g, -146, -90, 0.6, 3);
       C.caja(-146, -90, 2.6, 2.0, 0.6, 1.8);
       HP.lugares.campamento = { x: -146, z: -90 };

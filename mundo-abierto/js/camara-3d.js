@@ -33,7 +33,7 @@
 
       // vuelta automática detrás del jugador al caminar, si hace rato no se toca
       const rapidez = Math.hypot(obj.vel.x, obj.vel.z), auto = obj !== jugador;
-      if (quieto > (auto ? 0.7 : 1.6) && rapidez > 1.5) {
+      if ((auto || !HP.menosMovimiento) && quieto > (auto ? 0.7 : 1.6) && rapidez > 1.5) { // manejando sigue siempre al auto
         let d = (obj.rumbo + Math.PI) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         yaw += d * (1 - Math.exp(-(auto ? 2.6 : 1.2) * dt)) * Math.min(1, rapidez / 4);
       }
