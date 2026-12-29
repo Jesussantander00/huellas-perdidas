@@ -21,7 +21,8 @@ El mayor salto de realismo: hoy el mundo es campo, granja, montaña y desierto. 
 - Edificios con **detalle a distancia (LOD)**: completos de cerca y en versión simple de lejos, para que el pueblo no cueste fluidez.
 - **Listo cuando:** se puede recorrer el pueblo a pie y en auto sin bajar de 50 imágenes por segundo en computadora, y la foto de la calle principal se ve como un lugar habitado aunque todavía esté vacío.
 
-### Fase 2 · Tráfico y gente
+### Fase 2 · Tráfico y gente — ✅ primera versión hecha
+Hecho (`trafico.js`): autos que circulan por la mano derecha, frenan en el semáforo, guardan distancia, ceden a los peatones y tocan bocina; autos estacionados; peatones que caminan, cruzan con cuidado, miran vidrieras y reaccionan; palomas en la plaza; menos gente de noche. Pendiente para más adelante: perros detrás de las rejas y personajes variados (fase 3).
 - **Autos que circulan solos** por las calles y la ruta: respetan los carriles, frenan en los semáforos y en las esquinas, esquivan y tocan bocina si te cruzás.
 - **Peatones** por las veredas con rutinas: caminan, esperan para cruzar, entran a los negocios, charlan de a dos y reaccionan si pasás corriendo o con el auto muy cerca.
 - **Animales del pueblo:** perros que ladran detrás de las rejas, palomas en la plaza que vuelan cuando llegás.

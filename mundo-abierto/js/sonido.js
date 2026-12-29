@@ -153,6 +153,16 @@
       if (!listo() || vol < 0.02) return; const t = ctx.currentTime;
       rafaga(t, 0.5 + Math.random() * 0.4, 900 + Math.random() * 500, 'bandpass', 0.05 * vol, 0.8, pan);
     };
+    // bocina de auto: dos tonos juntos, cortos (vol: 0..1 según la distancia)
+    ef.bocina = function (vol = 1) {
+      if (!listo() || vol < 0.02) return; const t = ctx.currentTime;
+      for (const [t0, d] of [[0, 0.22], [0.3, 0.35]]) { tono(t + t0, d, 415, 405, 0.05 * vol, 'square'); tono(t + t0, d, 523, 515, 0.04 * vol, 'square'); }
+    };
+    // palomas que salen volando: aleteos rápidos
+    ef.aleteo = function () {
+      if (!listo()) return; const t = ctx.currentTime;
+      for (let i = 0; i < 10; i++) rafaga(t + i * 0.045 + Math.random() * 0.02, 0.05, 900 + Math.random() * 600, 'bandpass', 0.05, 1.2);
+    };
     // entrar a un portal: un barrido que sube, con brillo
     ef.portal = function () {
       if (!listo()) return; const t = ctx.currentTime;

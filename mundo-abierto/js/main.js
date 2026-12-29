@@ -64,6 +64,7 @@
   HP.camaraTP = camaraTP;
   const vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
   const pueblo = HP.crearPueblo(escena, jugador, vivo, misiones);
+  const trafico = HP.crearTrafico(escena, jugador, pueblo, HP.vehiculos);
   const agua = HP.crearAgua(escena, entorno);
 
   // ---- posprocesado (brillo, color, antialias) y ajustes ⚙️ ----
@@ -194,6 +195,7 @@
     vehiculos.actualizar(dt, E);
     vivo.actualizar(dt, ahora / 1000);
     pueblo.actualizar(dt);
+    trafico.actualizar(dt);
     agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);
@@ -228,5 +230,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

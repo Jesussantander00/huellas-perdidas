@@ -567,8 +567,16 @@
         let dd = meta - o.g.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); o.g.rotation.y += dd * Math.min(1, dt * 3);
       }
     }
+    // ¿un punto queda adentro de una pared? Los locales con interior solo dejan pasar
+    // la cámara por su espacio de adentro (las paredes tapan igual desde afuera)
+    function tapa(x, y, z, focoAdentro = false) {
+      for (const ed of edificios) {
+        if (!(x > ed.x0 && x < ed.x1 && z > ed.z0 && z < ed.z1 && y < ed.y1)) continue;
+        if (!ed.interior || !focoAdentro || !interiorEn(x, z, y)) return true;
+      }
+      return false;
+    }
     // ¿el punto está adentro de un local? (la cámara no sale por las paredes)
-    function tapa(x, y, z) { for (const e of edificios) if (!e.interior && x > e.x0 && x < e.x1 && z > e.z0 && z < e.z1 && y < e.y1) return true; return false; }
     function interiorEn(x, z, y) { for (const i of interiores) if (x > i.x0 && x < i.x1 && z > i.z0 && z < i.z1 && y < i.y1 + 0.5) return i; return null; }
 
     const api = { actualizar, interiorEn, tapa, interiores, edificios, semaforos, vecinos, faroles, grupo };

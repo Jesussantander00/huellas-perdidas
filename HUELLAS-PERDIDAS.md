@@ -246,6 +246,31 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Los carteles y los vecinos se dejan de dibujar lejos.
 - **Terreno:** está aplanado a 5 m con un borde largo, para que no quede arriba de un terraplén. Ahí no crecen árboles ni hay lomitas (`PUEBLO` en `mundo-abierto.js`).
 
+### Tráfico y gente en San Huellas (plan de realismo, fase 2)
+
+- **Autos que circulan:**
+  - Sedanes, hatchbacks y furgonetas en diez colores, con ruedas que giran, sombra y la carrocería que se inclina en las subidas.
+  - Van por la mano derecha y entran y salen del pueblo por las tres rutas. Hacen seis recorridos: este–oeste, este–pradera y oeste–pradera, en los dos sentidos. Las esquinas son curvas suaves.
+  - **Frenan con el semáforo en rojo** (y con el amarillo si todavía están lejos), guardan distancia con el de adelante, no se meten en un cruce ocupado y frenan por la gente que cruza.
+  - Si te parás adelante, frenan y te tocan **bocina**.
+  - De noche prenden los faros, y las luces de atrás se encienden al frenar.
+  - Si estás a pie no te atraviesan. Si los chocás con tu auto, rebotan y suena el golpe.
+- **Autos estacionados** en la calle Las Huellas, frente al taller y en la estación de servicio.
+- **Peatones:**
+  - Caminan por las veredas y doblan en las esquinas.
+  - **Para cruzar** esperan a que no venga ningún auto y, cerca de los semáforos, a que los autos tengan rojo. Cruzan apurados.
+  - A veces se paran a **mirar una vidriera**.
+  - Si pasás corriendo al lado, **te miran**. Si venís rápido con el auto, **se corren** corriendo.
+  - Ropa, piel y altura distintas para cada uno. Por ahora todos usan el modelo del granjero; personajes más variados llegan en la fase 3.
+- **Palomas** en la plaza: caminan y picotean. Si te acercás salen volando con un aleteo y bajan en otro lugar.
+- **Según la hora:** hasta 8 autos y 12 personas de día, y cerca de un tercio de noche. En el celular, la mitad.
+- **Rendimiento:**
+  - Los autos aparecen y se van en las puntas de las rutas, lejos tuyo.
+  - Las personas aparecen de a una, para no trabar mientras se cargan.
+  - Lejos del pueblo, todo se detiene.
+  - Cuesta 0,22 ms por cuadro.
+- **Comprobado:** 3 minutos de pueblo simulado sin un solo choque entre autos, sin ninguno que pase en rojo, sin peatones cruzando con un auto encima y sin nadie trabado. La espera más larga fue de 17,7 s, lo que dura el rojo.
+
 ### Portales: los niveles clásicos desde el mundo
 
 - **Diez portales** repartidos por el mundo: cinco en el valle, dos en la zona de búsqueda, uno en el paso y dos en el desierto. Cada portal es un arco de piedras con un remolino de luz adentro y lleva a uno de los 10 niveles clásicos **completos**: con sus abejas, avispas, jabalíes, cofres, tirolesas, enemigos y todas sus animaciones. Cada portal mira hacia el camino más cercano.
@@ -330,6 +355,7 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `vehiculos.js` | La camioneta y el buggy: modelos, manejo, subir y bajar |
 | `mundo-vivo.js` | Don Ramón, gallinas, jabalíes, pájaros, luciérnagas, misiones secundarias y desafíos |
 | `pueblo.js` | El pueblo de San Huellas: calles, veredas, edificios, interiores, plaza, faroles, semáforos y vecinos |
+| `trafico.js` | Autos que circulan y estacionados, peatones que cruzan con el semáforo y palomas en la plaza |
 | `agua.js` | Superficie de la laguna, anillos y chapoteo |
 | `posprocesado.js` | Brillo, corrección de color, viñeta y antialias |
 | `perro-3d.js` | El perro: perdido, feliz y compañero |
@@ -477,6 +503,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Tráfico y gente | Fase 2: autos que respetan los semáforos y tocan bocina, estacionados, peatones que cruzan con cuidado y palomas que vuelan |
 | Pueblo de San Huellas | Fase 1 del plan de realismo: pueblo en el centro del valle, con calles de asfalto, plaza, almacén y veterinaria con interior, vecinos, faroles, semáforos y rutas |
 | Portales | Las piedras de desafío ahora son portales: entrás caminando, un remolino de luz te lleva al nivel clásico completo y al terminar salís por el mismo portal |
 | Con Game Architect | Pedido del día de Tomás, campamento con detalles, mapa sin nombres encimados, menos movimiento y puente de prueba |

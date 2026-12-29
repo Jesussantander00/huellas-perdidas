@@ -46,12 +46,14 @@
 
       // si el terreno se interpone (una loma atrás), primero se eleva la cámara;
       // solo si ni así se ve, se acerca
+      // ¿el chico está adentro de un local? (desde afuera, el local entero tapa)
+      const focoAdentro = !!(HP.pueblo && HP.pueblo.interiorEn(foco.x, foco.z, foco.y));
       const libreHasta = (p) => {
         const dx = Math.sin(yaw) * Math.cos(p), dy = Math.sin(p), dz = Math.cos(yaw) * Math.cos(p);
         for (let i = 1; i <= 10; i++) {
           const t = dist * i / 10;
           const px = foco.x + dx * t, py = foco.y + dy * t, pz = foco.z + dz * t;
-          if (M.alturaEn(px, pz) + 0.35 > py || (HP.pueblo && HP.pueblo.tapa(px, py, pz))) return Math.max(1.2, t - dist / 10);
+          if (M.alturaEn(px, pz) + 0.35 > py || (HP.pueblo && HP.pueblo.tapa(px, py, pz, focoAdentro))) return Math.max(1.2, t - dist / 10);
         }
         return dist;
       };
