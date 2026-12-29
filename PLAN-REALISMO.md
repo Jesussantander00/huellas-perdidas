@@ -38,7 +38,8 @@ Hecho: el chico camina / trota / corre mezclando por velocidad (animaciones de M
 - El perro con más animaciones: olfatear el suelo, seguirte trotando o al galope, sentarse cuando parás.
 - **Listo cuando:** en las fotos en secuencia (6 a 8 cuadros seguidos) no se ven pies resbalando ni cortes entre animaciones.
 
-### Fase 4 · Autos con peso
+### Fase 4 · Autos con peso — ✅ primera versión hecha
+Hecho: agarre por suelo, derrape (freno de mano), marcas y polvo, frenada real, suspensión con resortes, cinco marchas con tacómetro, abolladuras y parabrisas rajado, tres vistas (con la de adentro y su tablero) y radio con dos emisoras y locutor.
 - Física de verdad: suspensión que se hunde al frenar y se levanta al acelerar, transferencia de peso en las curvas, derrape controlable en tierra, distinto agarre en asfalto, tierra, pasto y arena.
 - Motor que suena según las revoluciones, con cambios de marcha.
 - Raspones, abolladuras y vidrios rajados al chocar, solo estéticos.
@@ -81,3 +82,12 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 
 1. ¿Dónde lo vas a jugar principalmente: computadora o celular? Define hasta dónde puede llegar la calidad.
 2. ¿Te parece bien usar modelos y animaciones con licencia libre para los personajes y los autos? Si preferís todo hecho con código, se puede, pero el realismo de los personajes va a tener un techo más bajo.
+
+## Ajustes para el final (los vamos anotando y los hacemos todos juntos al terminar las fases)
+
+- **Carrera del cañón:** con la física nueva (menos agarre en tierra, frenada real) hay que volver a medir el récord del sobrino de Don Ramón (hoy 0:21).
+- **Vista desde adentro:** los relojes del tablero casi no se ven; la camioneta es maciza por dentro (no tiene hueco de cabina), así que la vista es desde arriba del tablero.
+- **Abolladuras:** se ven poco desde atrás; quizás marcarlas más.
+- **Estatua del perro en la plaza:** de espaldas parece un muñeco de nieve; darle más forma de perro.
+- **Peatones:** todavía hay solo dos modelos (el granjero y Michelle).
+- **Fluidez real:** medir en tu computadora y en tu celular (desde acá no hay tarjeta gráfica).

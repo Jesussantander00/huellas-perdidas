@@ -41,6 +41,9 @@
   .fila-aj button { margin: 2px; padding: 6px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
   .fila-aj button.activo { background: #ffd36b; color: #222; border-color: #ffd36b; font-weight: bold; } #aj-estado { font-size: 13px; opacity: .85; white-space: pre-line; }
   #b-mapa { top: 60px; left: 12px; } #b-inv { top: 112px; left: 12px; } #b-sonido { top: 164px; left: 12px; font-size: 18px; } #b-ajustes { top: 216px; left: 12px; font-size: 18px; }
+  #b-vista { bottom: 90px; right: 28px; font-size: 18px; } #b-radio { bottom: 90px; right: 82px; font-size: 18px; } #b-vista[hidden], #b-radio[hidden] { display: none; }
+  body.tactil #b-vista { bottom: auto; top: 112px; right: 16px; width: 44px; height: 44px; } body.tactil #b-radio { bottom: auto; top: 112px; right: 68px; width: 44px; height: 44px; }
+  #velocimetro small { font-size: 14px; opacity: .8; margin-left: 4px; }
   #b-accion { right: 30px; bottom: 140px; width: 72px; height: 72px; font-size: 30px; background: rgba(255, 211, 107, .85); }
   #b-accion[hidden] { display: none; }
   .panel { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 20px; border-radius: 16px; background: rgba(18, 24, 18, .9); color: #fff; max-height: 90vh; overflow: auto; }
@@ -88,6 +91,8 @@
 <div id="cont-huesos" class="hud"></div>
 <div id="aviso" class="hud" hidden></div>
 <div id="velocimetro" class="hud" hidden></div>
+<button id="b-vista" class="b-hud" aria-label="Cambiar vista (C)" title="Cambiar vista (C)" hidden>🎥</button>
+<button id="b-radio" class="b-hud" aria-label="Radio (R)" title="Radio (R)" hidden>📻</button>
 <div id="mensaje" class="hud"></div>
 <button id="b-mapa" class="b-hud" aria-label="Mapa (M)" title="Mapa (M)">🗺️</button>
 <button id="b-sonido" class="b-hud" aria-label="Sonido">🔊</button>
@@ -132,6 +137,7 @@
 <script src="js/mundo-vivo.js"></script>
 <script src="js/pueblo.js"></script>
 <script src="js/trafico.js"></script>
+<script src="js/radio.js"></script>
 <script src="js/agua.js"></script>
 <script src="js/posprocesado.js"></script>
 <script src="js/camara-3d.js"></script>

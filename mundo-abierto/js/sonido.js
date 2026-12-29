@@ -128,6 +128,26 @@
       motorN.f.frequency.setTargetAtTime(300 + vueltas * 900 + (gas ? 500 : 0), t, 0.1);
       motorN.g.gain.setTargetAtTime(encendido && !mudo ? 0.05 + vueltas * 0.05 + (gas ? 0.025 : 0) : 0, t, encendido ? 0.15 : 0.4);
     };
+    // chirrido de gomas al derrapar en el asfalto (0 = nada, 1 = fuerte): un ruido continuo afinado
+    let chirN = null;
+    ef.chirrido = function (k) {
+      if (!ctx || ctx.state !== 'running') return;
+      if (!chirN) {
+        const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = true;
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 6;
+        const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 3200; f2.gain.value = 8;
+        const g = ctx.createGain(); g.gain.value = 0; s.connect(f).connect(f2).connect(g).connect(master); s.start();
+        chirN = { f, g };
+      }
+      const t = ctx.currentTime;
+      chirN.g.gain.setTargetAtTime(mudo ? 0 : k * 0.09, t, 0.05);
+      chirN.f.frequency.setTargetAtTime(1700 + k * 700 + Math.random() * 150, t, 0.05);
+    };
+    // pasar de marcha: el motor baja un instante
+    ef.cambio = function () { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.12, 400, 'lowpass', 0.05, 1); };
+    // para la radio: el contexto y la salida
+    ef.contexto = () => ctx;
+    ef.salida = () => master;
     // golpe al chocar y portazo al subir o bajar
     ef.golpe = function (fuerza) { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.3, 180, 'lowpass', 0.35 * fuerza); tono(t, 0.2, 90, 45, 0.2 * fuerza); };
     ef.puerta = function () { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.12, 600, 'bandpass', 0.18, 2); tono(t, 0.08, 160, 90, 0.08); };

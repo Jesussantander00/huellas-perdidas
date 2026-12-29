@@ -118,7 +118,24 @@
       r.position.set(sx * 1.0, 0.47, sz * 1.3); g.add(r);
       ruedas.push({ r, gira, delantera: sz < 0 });
     }
-    return { g, cuerpo, ruedas, fuegos, asientos };
+    // tablero con velocímetro y tacómetro (se ve desde la vista de adentro)
+    const lzT = document.createElement('canvas'); lzT.width = 256; lzT.height = 128;
+    const texT = new THREE.CanvasTexture(lzT); texT.encoding = THREE.sRGBEncoding;
+    const tablero = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 0.4), m.oscuro); tablero.position.set(0, buggy ? 1.16 : 1.24, buggy ? -0.62 : -0.5); tablero.scale.set(1, buggy ? 1 : 0.6, buggy ? 1 : 0.6); cuerpo.add(tablero);
+    const reloj = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshBasicMaterial({ map: texT })); reloj.position.set(-0.4, tablero.position.y + (buggy ? 0.14 : 0.1), tablero.position.z + 0.06); reloj.rotation.set(-0.5, Math.PI, 0); cuerpo.add(reloj);
+    return { g, cuerpo, ruedas, fuegos, asientos, tablero: { lz: lzT, tex: texT, malla: reloj }, mats: m };
+  }
+  // los dos relojes del tablero (velocidad y vueltas del motor)
+  function pintarTablero(T, kmh, rpm, marcha) {
+    const x = T.lz.getContext('2d'); x.fillStyle = '#0c0d10'; x.fillRect(0, 0, 256, 128);
+    const dial = (cx, frac, max, txt) => {
+      x.strokeStyle = '#3a3e46'; x.lineWidth = 6; x.beginPath(); x.arc(cx, 70, 48, Math.PI * 0.8, Math.PI * 2.2); x.stroke();
+      x.strokeStyle = frac > 0.85 && max === 7 ? '#ff4a3d' : '#ffd36b'; x.beginPath(); x.arc(cx, 70, 48, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * Math.min(1, frac))); x.stroke();
+      const a = Math.PI * (0.8 + 1.4 * Math.min(1, frac)); x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, 70); x.lineTo(cx + Math.cos(a) * 40, 70 + Math.sin(a) * 40); x.stroke();
+      x.fillStyle = '#e8eef5'; x.font = 'bold 18px system-ui'; x.textAlign = 'center'; x.fillText(txt, cx, 112);
+    };
+    dial(64, kmh / 140, 140, kmh + ' km/h'); dial(192, rpm / 7000, 7, marcha + ' · ' + Math.round(rpm / 100) * 100);
+    T.tex.needsUpdate = true;
   }
 
   const DATOS = {
@@ -127,6 +144,16 @@
     buggy: { nombre: 'el buggy', de: 'del buggy', vmax: 33, acel: 19, atras: 8, fueraCamino: 0.05, giroK: 1.75 },
   };
 
+  // cómo agarra cada suelo: agarre (lateral), tracción, frenado y resistencia
+  const SUELOS = {
+    asfalto: { agarre: 1.15, traccion: 1, freno: 1, rodadura: 0, nombre: 'asfalto' },
+    tierra: { agarre: 0.8, traccion: 0.92, freno: 0.82, rodadura: 0.012, nombre: 'tierra' },
+    pasto: { agarre: 0.68, traccion: 0.85, freno: 0.7, rodadura: 1, nombre: 'pasto' },     // rodadura: 1 = la del vehículo fuera del camino
+    arena: { agarre: 0.55, traccion: 0.75, freno: 0.62, rodadura: 1.25, nombre: 'arena' },
+    agua: { agarre: 0.45, traccion: 0.6, freno: 0.5, rodadura: 0, nombre: 'agua' },
+  };
+  // cinco marchas: hasta qué parte de la velocidad máxima llega cada una
+  const MARCHAS = [0, 0.2, 0.38, 0.58, 0.8, 1.02];
   HP.crearVehiculos = function (escena, jugador, perro, camaraTP) {
     const M = HP.mundo, D = HP.guardado.datos;
     D.vehiculos = D.vehiculos || {};
@@ -139,7 +166,8 @@
       const g0 = D.vehiculos[L.id] || L;
       const mod = construir(L.tipo);
       escena.add(mod.g);
-      const v = Object.assign({ id: L.id, tipo: L.tipo, x: g0.x, z: g0.z, h: g0.h, y: 0, vy: 0, v: 0, giro: 0, pitch: 0, roll: 0, enAire: false, gas: 0 }, DATOS[L.tipo], mod);
+      const v = Object.assign({ id: L.id, tipo: L.tipo, x: g0.x, z: g0.z, h: g0.h, y: 0, vy: 0, v: 0, vl: 0, giro: 0, pitch: 0, roll: 0, enAire: false, gas: 0,
+        marcha: 1, rpm: 850, tCambio: 0, aLong: 0, yaw: 0, susP: 0, susPv: 0, susR: 0, susRv: 0, susY: 0, susYv: 0, suelo: 'pasto', danio: 0 }, DATOS[L.tipo], mod);
       v.y = M.alturaEn(v.x, v.z);
       return v;
     });
@@ -149,6 +177,67 @@
     escena.add(faro, faro.target);
     const mFaros = lista.map((v) => { let m = null; v.cuerpo.traverse((o) => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex() === 0xffe3b0) m = o.material; }); return m; });
     const vel = new THREE.Vector3();
+
+    // ¿qué suelo hay en (x, z)? asfalto en las calles y rutas del pueblo, tierra en los caminos,
+    // arena en el desierto, agua en la laguna y pasto en el resto
+    const P = M.PUEBLO, tramos = [];
+    if (P) for (const ruta of P.rutas) for (let i = 0; i < ruta.length - 1; i++) tramos.push([ruta[i], ruta[i + 1]]);
+    function enRuta(x, z) {
+      for (const [[ax, az], [bx, bz]] of tramos) { const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2)); if (Math.hypot(x - ax - ex * t, z - az - ez * t) < P.anchoRuta / 2 + 0.3) return true; }
+      return false;
+    }
+    function tipoSuelo(x, z) {
+      if (HP.sueloDePrueba) return HP.sueloDePrueba; // solo para las pruebas: el mismo lugar con distinto suelo
+      if (M.agua && M.agua(x, z) > 0.15) return 'agua';
+      if (P && M.pesoPueblo(x, z) > 0.999) return 'asfalto';                 // calles, veredas y patios del pueblo
+      if (P && Math.hypot(x - P.x, z - P.z) < 200 && enRuta(x, z)) return 'asfalto';
+      if (M.leerMapa(x, z)[0] > 0.3) return 'tierra';
+      if (M.mascaraDesierto && M.mascaraDesierto(x, z) > 0.5) return 'arena';
+      return 'pasto';
+    }
+
+    // ---------- efectos del derrape: polvo en la tierra y marcas negras en el asfalto ----------
+    const lzPolvo = document.createElement('canvas'); lzPolvo.width = lzPolvo.height = 64;
+    { const x = lzPolvo.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+    const texPolvo = new THREE.CanvasTexture(lzPolvo), polvo = [];
+    for (let i = 0; i < 48; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texPolvo, color: 0xb59a74, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; escena.add(sp); polvo.push({ sp, t: 0 }); }
+    let iPolvo = 0;
+    function soltarPolvo(x, y, z, color) {
+      const p = polvo[iPolvo++ % polvo.length]; p.t = 1.3; p.sp.visible = true; p.sp.material.color.set(color);
+      p.sp.position.set(x + (Math.random() - 0.5) * 0.4, y + 0.3, z + (Math.random() - 0.5) * 0.4); p.sp.scale.setScalar(0.8); p.vy = 0.6 + Math.random() * 0.5;
+    }
+    const N_MARCAS = 400, marcas = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.24, 0.5), new THREE.MeshBasicMaterial({ color: 0x101010, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), N_MARCAS);
+    marcas.count = 0; marcas.renderOrder = 1; escena.add(marcas);
+    let iMarca = 0; const mM = new THREE.Matrix4(), qM = new THREE.Quaternion(), eM = new THREE.Euler(0, 0, 0, 'YXZ'), vM = new THREE.Vector3(), sM = new THREE.Vector3(1, 1, 1);
+    function marcar(x, z, h) {
+      eM.set(-Math.PI / 2, h, 0); qM.setFromEuler(eM); mM.compose(vM.set(x, M.alturaEn(x, z) + 0.12, z), qM, sM);
+      marcas.setMatrixAt(iMarca % N_MARCAS, mM); iMarca++; marcas.count = Math.min(N_MARCAS, iMarca); marcas.instanceMatrix.needsUpdate = true;
+    }
+
+    // ---------- abolladuras: la carrocería se hunde donde chocás ----------
+    function abollar(v, wx, wz, fuerza) {
+      let malla = null; v.cuerpo.traverse((o) => { if (!malla && o.isMesh && o.material === v.mats.pintura) malla = o; });
+      if (!malla) return;
+      const pto = malla.worldToLocal(new THREE.Vector3(wx, v.y + 0.8, wz)), pos = malla.geometry.attributes.position, prof = Math.min(0.16, fuerza * 0.009);
+      for (let i = 0; i < pos.count; i++) {
+        const dx = pos.getX(i) - pto.x, dy = pos.getY(i) - pto.y, dz = pos.getZ(i) - pto.z, d = Math.hypot(dx, dy, dz);
+        if (d > 0.95) continue;
+        const k = prof * (1 - d / 0.95) * (0.7 + Math.random() * 0.6), lx = pos.getX(i), lz = pos.getZ(i), l = Math.hypot(lx, lz) || 1;
+        pos.setXYZ(i, lx - lx / l * k, pos.getY(i) - k * 0.3, lz - lz / l * k);
+      }
+      pos.needsUpdate = true; malla.geometry.computeVertexNormals();
+      v.danio = Math.min(1, v.danio + fuerza / 60);
+      // la pintura se raya: un poco más opaca y oscura con cada golpe
+      v.mats.pintura.roughness = Math.min(0.85, 0.42 + v.danio * 0.4); v.mats.pintura.color.multiplyScalar(1 - Math.min(0.04, fuerza * 0.002));
+      // un golpe fuerte de frente raja el parabrisas
+      if (fuerza > 13 && !v.rajado) {
+        v.rajado = true;
+        const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#14202a'; x.fillRect(0, 0, 256, 256);
+        x.strokeStyle = 'rgba(230,240,255,.75)'; x.lineWidth = 1.5; const ox = 90 + Math.random() * 80, oy = 80 + Math.random() * 60;
+        for (let k = 0; k < 14; k++) { let px = ox, py = oy; const a = k / 14 * Math.PI * 2; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 6; j++) { px += Math.cos(a + (Math.random() - 0.5) * 0.6) * 18; py += Math.sin(a + (Math.random() - 0.5) * 0.6) * 18; x.lineTo(px, py); } x.stroke(); }
+        v.mats.cristal.map = new THREE.CanvasTexture(c); v.mats.cristal.color.set(0xffffff); v.mats.cristal.needsUpdate = true;
+      }
+    }
 
     // altura de las cuatro ruedas → altura, cabeceo y balanceo
     function apoyo(v, x, z, h) {
@@ -175,23 +264,66 @@
     }
     function fisica(v, dt, E) {
       const { gas, freno, mano, volante } = mando(v, E);
-      const enCamino = M.leerMapa(v.x, v.z)[0] > 0.3;
+      const suelo = v.suelo = tipoSuelo(v.x, v.z), S = SUELOS[suelo];
+      // los autos que maneja el juego (el auto negro de la historia) agarran un poco más: la persecución no falla
+      const extra = v.ai ? 1.45 : v.tipo === 'buggy' && suelo !== 'asfalto' ? 1.12 : 1;
+      const rodadura = S.rodadura >= 1 ? v.fueraCamino * S.rodadura : S.rodadura;
+      // marchas: suben y bajan solas; al cambiar se corta un instante la fuerza
+      const vel01 = Math.abs(v.v) / v.vmax;
+      if (v.v < -0.3) v.marcha = -1;
+      else {
+        if (v.marcha < 1) v.marcha = 1;
+        if (v.marcha < 5 && vel01 > MARCHAS[v.marcha] * 0.97) { v.marcha++; v.tCambio = 0.22; if (conduciendo === v && HP.sonido && HP.sonido.cambio) HP.sonido.cambio(); }
+        else if (v.marcha > 1 && vel01 < MARCHAS[v.marcha - 1] * 0.72) v.marcha--;
+      }
+      const lo = v.marcha > 1 ? MARCHAS[v.marcha - 1] * 0.62 : 0, hi = MARCHAS[Math.max(1, v.marcha)];
+      const rpmObj = v.marcha === -1 ? 1500 + vel01 * 9000 : Math.abs(v.v) < 0.5 ? 850 + (gas ? 2600 : 0) : 1000 + Math.max(0, Math.min(1, (vel01 - lo) / (hi - lo))) * 5600;
+      v.rpm += (rpmObj - v.rpm) * Math.min(1, dt * (v.tCambio > 0 ? 18 : 8));
+      v.tCambio -= dt;
       let a = 0;
       if (!v.enAire) {
-        if (gas) a += v.acel * gas * (1 - Math.max(v.v, 0) / v.vmax) + 2 * gas;
-        if (freno) a -= v.v > 0.5 ? 30 * freno : 7 * freno;
-        if (mano) a -= Math.sign(v.v) * Math.min(Math.abs(v.v) / dt, 26);
-        a -= v.v * (0.04 + (enCamino ? 0 : v.fueraCamino) + Math.min(0.9, (M.agua ? M.agua(v.x, v.z) : 0) * 0.8)) + Math.sign(v.v) * 1.2; // el agua frena mucho
+        if (gas) a += (v.acel * gas * (1 - Math.max(v.v, 0) / v.vmax) + 2 * gas) * S.traccion * (v.tCambio > 0 ? 0.25 : 1);
+        if (freno) a -= v.v > 0.5 ? (v.ai ? 24 : 11) * freno * S.freno : 7 * freno; // frenada real: unos 11 m/s² en asfalto
+        if (mano) a -= Math.sign(v.v) * Math.min(Math.abs(v.v) / dt, 9);   // freno de mano: traba atrás (frena poco y hace derrapar)
+        a -= v.v * (0.04 + rodadura + Math.min(0.9, (M.agua ? M.agua(v.x, v.z) : 0) * 0.8)) + Math.sign(v.v) * 1.2; // el agua frena mucho
         a -= 9.8 * Math.sin(v.pitch) * 0.9;                         // la pendiente ayuda o frena
       }
       v.v = Math.max(-v.atras, Math.min(v.vmax, v.v + a * dt));
-      if (!gas && !freno && Math.abs(v.v) < 0.35 && Math.abs(Math.sin(v.pitch)) < 0.12) v.v = 0;
-      v.gas = gas;
+      if (!gas && !freno && Math.abs(v.v) < 0.35 && Math.abs(Math.sin(v.pitch)) < 0.12) { v.v = 0; v.vl *= 0.5; }
+      v.aLong = v.enAire ? 0 : a; v.gas = gas;
       v.giro += (volante - v.giro) * (1 - Math.exp(-8 * dt));
-      const agarre = v.enAire ? 0 : Math.min(1, Math.abs(v.v) / 6) * (1 - 0.4 * Math.abs(v.v) / v.vmax);
-      v.h -= v.giro * v.giroK * agarre * dt * Math.sign(v.v || 1) * (mano ? 1.5 : 1);
+      // dirección: como una bicicleta; menos ángulo a alta velocidad. El agarre del suelo limita cuánto puede doblar
+      const hAnt = v.h;
+      let yaw = 0;
+      if (!v.enAire) {
+        const ang = v.giro * 0.55 * (1 - 0.55 * Math.min(1, Math.abs(v.v) / v.vmax));
+        yaw = v.v * Math.tan(ang) / 2.6;
+        const tope = S.agarre * extra * 9.8 * 1.15 / Math.max(2, Math.abs(v.v)) + 0.15;
+        yaw = Math.max(-tope, Math.min(tope, yaw));
+        if (mano && Math.abs(v.v) > 4) yaw *= 1.6;                   // con el freno de mano la cola se va
+        yaw += v.vl * 0.06 * Math.sign(v.v || 1) * (mano ? 1 : 0.3); // al derrapar, el auto sigue rotando un poco
+        v.h -= yaw * dt;
+      }
+      v.yaw = yaw;
+      // derrape: la velocidad no gira del todo con el auto; el agarre lateral la va enderezando
+      const fx0 = Math.sin(hAnt), fz0 = Math.cos(hAnt), rx0 = -Math.cos(hAnt), rz0 = Math.sin(hAnt);
+      const Vx = fx0 * v.v + rx0 * v.vl, Vz = fz0 * v.v + rz0 * v.vl;
+      const fx = Math.sin(v.h), fz = Math.cos(v.h), rx = -Math.cos(v.h), rz = Math.sin(v.h);
+      v.v = Vx * fx + Vz * fz; v.vl = Vx * rx + Vz * rz;
+      if (!v.enAire) {
+        const lat = S.agarre * extra * (mano ? 0.42 : 1) * 9.8 * 1.3 * dt;
+        v.vl -= Math.sign(v.vl) * Math.min(Math.abs(v.vl), lat);
+        v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), Math.abs(v.vl) * 0.35 * dt); // deslizar cuesta velocidad
+      }
+      // efectos del derrape (solo el que manejás)
+      if (conduciendo === v && !v.enAire && Math.abs(v.vl) > 2.3) {
+        const iz = v.x - fx * 1.3 + rx * 0.9, iz2 = v.z - fz * 1.3 + rz * 0.9, de = v.x - fx * 1.3 - rx * 0.9, de2 = v.z - fz * 1.3 - rz * 0.9;
+        if (suelo === 'asfalto') { marcar(iz, iz2, v.h); marcar(de, de2, v.h); }
+        else if (Math.random() < 0.6) soltarPolvo(Math.random() < 0.5 ? iz : de, v.y, Math.random() < 0.5 ? iz2 : de2, suelo === 'arena' ? 0xd8c08a : suelo === 'pasto' ? 0x8a8a5a : 0xb59a74);
+      }
+      if (conduciendo === v && HP.sonido && HP.sonido.chirrido) HP.sonido.chirrido(!v.enAire && suelo === 'asfalto' ? Math.max(0, Math.min(1, (Math.abs(v.vl) - 2) / 6)) : 0);
 
-      let nx = v.x + Math.sin(v.h) * v.v * dt, nz = v.z + Math.cos(v.h) * v.v * dt;
+      let nx = v.x + (fx * v.v + rx * v.vl) * dt, nz = v.z + (fz * v.v + rz * v.vl) * dt;
       // demasiado empinado para subir: rebota
       const hA = M.alturaEn(v.x, v.z), hN = M.alturaEn(nx, nz);
       if (hN > hA + 0.02 && M.normalEn(nx, nz).y < 0.62) { if (Math.abs(v.v) > 6 && HP.sonido) HP.sonido.golpe(Math.min(1, Math.abs(v.v) / 20)); v.v *= -0.25; nx = v.x; nz = v.z; }
@@ -201,12 +333,12 @@
         v.v *= 0.96;
       }
       // choques: dos círculos (adelante y atrás) contra árboles, rocas, casas y cercas
-      let mx = 0, mz = 0;
+      let mx = 0, mz = 0, gx = 0, gz = 0;
       const p = new THREE.Vector3();
       for (const l of [1.25, -1.25]) {
         const cx = nx + Math.sin(v.h) * l, cz = nz + Math.cos(v.h) * l;
         p.set(cx, 0, cz);
-        if (M.colisiones.resolver(p, 1.05, v.y + 0.3)) { mx += p.x - cx; mz += p.z - cz; }
+        if (M.colisiones.resolver(p, 1.05, v.y + 0.3)) { mx += p.x - cx; mz += p.z - cz; const d = Math.hypot(p.x - cx, p.z - cz) || 1; gx = cx - (p.x - cx) / d * 1.05; gz = cz - (p.z - cz) / d * 1.05; }
       }
       // y contra el otro vehículo
       for (const o of lista) if (o !== v && !o.oculto) {
@@ -215,9 +347,10 @@
       }
       if (mx || mz) {
         nx += mx; nz += mz;
-        const golpe = Math.abs(v.v);
+        const golpe = Math.hypot(v.v, v.vl);
         if (golpe > 5 && HP.sonido && conduciendo === v) HP.sonido.golpe(Math.min(1, golpe / 22));
-        v.v *= 0.35;
+        if (golpe > 5 && (gx || gz)) abollar(v, gx, gz, golpe);
+        v.v *= 0.35; v.vl *= 0.3;
       }
       v.x = nx; v.z = nz;
       // vertical: pegado al suelo, salvo que el suelo "se vaya" (salta en las crestas)
@@ -226,6 +359,7 @@
       if (prevista > ap.y + 0.04) { v.enAire = true; v.y = prevista; v.vy -= G * dt; }
       else {
         if (v.enAire && v.vy < -6 && HP.sonido && conduciendo === v) HP.sonido.golpe(Math.min(1, -v.vy / 16));
+        if (v.enAire) v.susYv -= Math.min(4, -v.vy * 0.35); // al caer, la carrocería rebota
         v.enAire = false; v.vy = Math.max(-15, Math.min(12, (ap.y - v.y) / dt)); v.y = ap.y;
       }
       const k = 1 - Math.exp(-(v.enAire ? 2 : 10) * dt);
@@ -235,18 +369,42 @@
     function colocar(v, dt) {
       v.g.position.set(v.x, v.y, v.z);
       v.g.rotation.set(v.pitch, v.h + Math.PI, v.roll, 'YXZ');
-      // la carrocería se inclina un poco al acelerar y al doblar
-      v.cuerpo.rotation.x += ((v.gas ? -0.02 : 0) - v.cuerpo.rotation.x) * 0.15;
-      v.cuerpo.rotation.z += (v.giro * Math.min(1, Math.abs(v.v) / v.vmax) * 0.05 - v.cuerpo.rotation.z) * 0.15;
-      for (const r of v.ruedas) { r.gira.rotation.x -= v.v * dt / 0.46; if (r.delantera) r.r.rotation.y = -v.giro * 0.4; }
+      // suspensión: resortes con amortiguación. Se hunde de trompa al frenar, se levanta al acelerar,
+      // se inclina hacia afuera en las curvas y rebota al caer de un salto
+      if (dt > 0) {
+        const objP = Math.max(-0.075, Math.min(0.05, (v.aLong || 0) * 0.0045)), objR = Math.max(-0.085, Math.min(0.085, (v.yaw || 0) * Math.abs(v.v) * 0.0075));
+        v.susPv += (90 * (objP - v.susP) - 11 * v.susPv) * dt; v.susP += v.susPv * dt;
+        v.susRv += (80 * (objR - v.susR) - 10 * v.susRv) * dt; v.susR += v.susRv * dt;
+        v.susYv += (140 * (0 - v.susY) - 13 * v.susYv) * dt; v.susY = Math.max(-0.18, Math.min(0.12, v.susY + v.susYv * dt));
+      }
+      v.cuerpo.rotation.x = v.susP; v.cuerpo.rotation.z = v.susR; v.cuerpo.position.y = v.susY;
+      for (const r of v.ruedas) { r.gira.rotation.x -= v.v * dt / 0.46; if (r.delantera) r.r.rotation.y = -v.giro * 0.4 * (1 - 0.5 * Math.min(1, Math.abs(v.v) / v.vmax)); }
       for (const f of v.fuegos) { f.visible = v.gas > 0 && v.v > 2; f.scale.set(1, 1, 0.6 + Math.random() * 0.7); }
     }
 
     // ---------- subir y bajar ----------
+    // tres vistas: cerca, lejos y desde adentro (con el tablero). Tecla C o el botón 🎥
+    const VISTAS = [{ nombre: 'cerca', alto: 1.6, dist: 7.5 }, { nombre: 'lejos', alto: 2.6, dist: 12 }, { nombre: 'adentro', adentro: true }];
+    let vista = 0;
+    const ojo = new THREE.Vector3(), mira = new THREE.Vector3(), arriba = new THREE.Vector3(), qArriba = new THREE.Quaternion();
+    function objetivoCamara(v) {
+      const V = VISTAS[vista];
+      return { pos: new THREE.Vector3(v.x, v.y, v.z), vel, get rumbo() { return v.h; }, alto: V.alto || 1.6, dist: V.dist || 9,
+        adentro: V.adentro ? () => { const a = v.asientos.conductor.pos; v.g.updateMatrixWorld(true); ojo.set(a.x, a.y + (v.tipo === 'buggy' ? 0.95 : 1.02), a.z + 0.12); v.cuerpo.localToWorld(ojo); mira.set(a.x, a.y - 1.0, a.z - 12); v.cuerpo.localToWorld(mira); v.cuerpo.getWorldQuaternion(qArriba); arriba.set(0, 1, 0).applyQuaternion(qArriba); return { ojo, mira, arriba }; } : null };
+    }
+    function cambiarVista() {
+      if (!conduciendo) return;
+      vista = (vista + 1) % VISTAS.length;
+      camaraTP.seguir(objetivoCamara(conduciendo));
+      jugador.objeto.visible = !VISTAS[vista].adentro; // desde adentro no se ve el propio cuerpo
+      aviso('Vista: ' + VISTAS[vista].nombre);
+    }
+    addEventListener('keydown', (e) => { if (e.code === 'KeyC' && conduciendo) cambiarVista(); });
     function subir(v) {
-      conduciendo = v; v.vy = 0;
+      conduciendo = v; v.vy = 0; v.vl = 0;
       jugador.montar(v.cuerpo, v.asientos.conductor.pos, v.asientos.conductor.ver);
-      camaraTP.seguir({ pos: new THREE.Vector3(), vel, get rumbo() { return v.h; }, alto: 1.6, dist: 9 });
+      camaraTP.seguir(objetivoCamara(v));
+      jugador.objeto.visible = !VISTAS[vista].adentro;
       // el perro, si te sigue y está cerca, se sube también
       if (perro.estado === 'sigue' && !perro.montado && perro.pos.distanceTo(jugador.pos) < 30) perro.montar(v.cuerpo, v.asientos.perro.pos);
       HP.sonido && HP.sonido.puerta();
@@ -261,8 +419,9 @@
       let px = v.x + lx * 2, pz = v.z + lz * 2;
       const p = new THREE.Vector3(px, 0, pz);
       if (!M.dentro(px, pz) || M.colisiones.resolver(p, 0.4, null)) { px = v.x - lx * 2; pz = v.z - lz * 2; }
-      v.v = 0; conduciendo = null;
-      jugador.desmontar(px, pz, v.h);
+      v.v = 0; v.vl = 0; conduciendo = null;
+      jugador.desmontar(px, pz, v.h); jugador.objeto.visible = true;
+      HP.sonido && HP.sonido.chirrido && HP.sonido.chirrido(0);
       camaraTP.seguir(null);
       if (perro.montadoEn === v.cuerpo) perro.bajar(v.x - lx * 2 + Math.sin(v.h) * -2.5, v.z - lz * 2 + Math.cos(v.h) * -2.5);
       HP.sonido && HP.sonido.puerta(); HP.sonido && HP.sonido.motor(0, false, 0);
@@ -283,7 +442,8 @@
 
     const velo = document.getElementById('velocimetro');
     function actualizar(dt, E) {
-      for (const v of lista) { if (v.oculto) continue; if (v === conduciendo || v.ai || Math.abs(v.v) > 0.01 || v.enAire) fisica(v, dt, E); colocar(v, dt); }
+      for (const v of lista) { if (v.oculto) continue; if (v === conduciendo || v.ai || Math.abs(v.v) > 0.01 || Math.abs(v.vl) > 0.01 || v.enAire) fisica(v, dt, E); colocar(v, dt); }
+      for (const p of polvo) if (p.t > 0) { p.t -= dt; p.sp.position.y += p.vy * dt; p.sp.scale.setScalar(0.8 + (1.3 - p.t) * 2.2); p.sp.material.opacity = Math.min(0.5, p.t * 0.45); if (p.t <= 0) p.sp.visible = false; }
       // de noche se prenden los faros
       const noche = HP.diaNoche ? 1 - HP.diaNoche.dia : 0;
       mFaros.forEach((m, i) => { if (m) m.emissiveIntensity = 1.2 + noche * 4 * (lista[i] === conduciendo || lista[i].ai ? 1 : 0.15); });
@@ -302,8 +462,10 @@
         jugador.vel.copy(vel);
         jugador.fijarRumbo(v.h);
         camaraTP.objetivo.pos.set(v.x, v.y, v.z);
-        HP.sonido && HP.sonido.motor(Math.min(1, Math.abs(v.v) / v.vmax), true, v.gas);
-        if (velo) { velo.hidden = false; velo.textContent = Math.round(Math.abs(v.v) * 3.6) + ' km/h'; }
+        HP.sonido && HP.sonido.motor(Math.min(1, v.rpm / 7000), true, v.gas);
+        const kmh = Math.round(Math.hypot(v.v, v.vl) * 3.6), marcha = v.marcha === -1 ? 'R' : v.marcha + 'ª';
+        if (velo) { velo.hidden = false; velo.innerHTML = kmh + ' km/h <small>' + marcha + '</small><i style="display:block;height:4px;margin-top:4px;border-radius:2px;background:linear-gradient(90deg,#ffd36b ' + Math.round(v.rpm / 70) + '%,rgba(255,255,255,.18) 0)"></i>'; }
+        if (VISTAS[vista].adentro && (v.tTab = (v.tTab || 0) - dt) <= 0) { v.tTab = 0.1; pintarTablero(v.tablero, kmh, v.rpm, marcha); }
       } else {
         if (velo) velo.hidden = true;
         // el jugador choca con los vehículos estacionados
@@ -342,7 +504,7 @@
       let i = 0, dMin = Infinity; ruta.forEach((q, k) => { const d = Math.hypot(q.x - v.x, q.z - v.z); if (d < dMin) { dMin = d; i = k; } });
       v.ai = { ruta, i, vObj, llego: false };
     }
-    const api = { actualizar, usar, lista, porId, ocultar, poner, manejarPor, get conduciendo() { return conduciendo; }, get cerca() { return cerca; } };
+    const api = { actualizar, usar, lista, porId, ocultar, poner, manejarPor, cambiarVista, tipoSuelo, SUELOS, get vista() { return VISTAS[vista].nombre; }, get conduciendo() { return conduciendo; }, get cerca() { return cerca; } };
     return api;
   };
 })();

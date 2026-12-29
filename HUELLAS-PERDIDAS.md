@@ -298,6 +298,27 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
 - **Créditos:** X Bot y Michelle son de **Mixamo** (Adobe), gratuitos para usar en juegos; vienen de los ejemplos de three.js. El granjero, el perro, el jabalí y la naturaleza son de **Quaternius** (CC0).
 - **Pendiente para más adelante:** abrir la puerta del auto al subir y sentarse en los bancos (falta una animación de sentarse).
 
+### Autos con peso (plan de realismo, fase 4)
+
+- **Cada suelo agarra distinto**: asfalto (calles y rutas del pueblo), tierra (caminos y la carretera), pasto, arena (desierto) y agua (laguna).
+  - Misma maniobra, mismo lugar, solo cambia el suelo. A los 2,5 s de acelerar a fondo la camioneta va a 65 km/h en asfalto, 63 en tierra, 58 en pasto y 55 en arena. Doblando a fondo 1,5 s gira 45° en asfalto y 30° en arena.
+  - **Frenada real** (antes frenaba casi 3 veces más fuerte que un auto de verdad): de 76 km/h a 0 en 28,8 m sobre asfalto, de 72 km/h en 31 m sobre tierra, y en arena tarda 3,7 s.
+- **Derrape**:
+  - El auto guarda su velocidad hacia adelante y hacia el costado. El agarre del suelo frena el deslizamiento: con buen agarre va hacia donde apunta, y si doblás fuerte o en tierra o arena, la cola se va.
+  - Con el **freno de mano** (Espacio o ⤒) la cola derrapa: hasta 11 m/s de costado en asfalto.
+  - Al derrapar quedan **marcas negras** en el asfalto, sale **polvo** en tierra, pasto o arena, y suenan las **gomas** en el asfalto.
+- **Suspensión**: la carrocería se hunde de trompa al frenar, se levanta al acelerar, se inclina hacia afuera en las curvas y rebota al caer de un salto. Son resortes con amortiguación.
+- **Motor con cambios**:
+  - Cinco marchas que suben y bajan solas. Al cambiar se corta un instante la fuerza y el motor hace un respiro.
+  - Al lado de los km/h se ve la marcha (1ª a 5ª, o R) y una barra con las vueltas del motor. El sonido sigue las vueltas.
+- **Daño estético**: donde chocás la carrocería **se abolla** y la pintura se opaca. Un golpe fuerte de frente **raja el parabrisas**.
+- **Tres vistas** (tecla **C** o botón 🎥): cerca, lejos y **desde adentro**. Desde adentro se ve el tablero, la cabeza se inclina con el auto y se puede mirar alrededor con el mouse o el dedo.
+- **Radio** (tecla **R** o botón 📻, solo manejando), con música hecha por código:
+  - **FM Valle 98.5**: folk tranquilo, con guitarra punteada, bajo y percusión suave.
+  - **Radio Ruta 104.3**: rock, con acordes con distorsión y batería.
+  - Suena por un filtro de parlante de auto. Al cambiar de emisora, el **locutor** la anuncia con la voz del navegador (si hay una en español) y cada tanto dice la hora.
+- **Persecución**: el auto negro de la historia agarra y frena un poco más, para que no cambie.
+
 ### Portales: los niveles clásicos desde el mundo
 
 - **Diez portales** repartidos por el mundo: cinco en el valle, dos en la zona de búsqueda, uno en el paso y dos en el desierto. Cada portal es un arco de piedras con un remolino de luz adentro y lleva a uno de los 10 niveles clásicos **completos**: con sus abejas, avispas, jabalíes, cofres, tirolesas, enemigos y todas sus animaciones. Cada portal mira hacia el camino más cercano.
@@ -530,6 +551,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Autos con peso | Fase 4: agarre por suelo, derrape con marcas y polvo, frenada real, suspensión, cinco marchas, abolladuras, vista desde adentro y radio con dos emisoras |
 | Personajes que se mueven bien | Fase 3: el chico camina, trota y corre con mezcla por velocidad, se inclina, apoya los pies en las lomas y mira alrededor; acariciar al perro; Michelle entre los peatones |
 | Tráfico y gente | Fase 2: autos que respetan los semáforos y tocan bocina, estacionados, peatones que cruzan con cuidado y palomas que vuelan |
 | Pueblo de San Huellas | Fase 1 del plan de realismo: pueblo en el centro del valle, con calles de asfalto, plaza, almacén y veterinaria con interior, vecinos, faroles, semáforos y rutas |

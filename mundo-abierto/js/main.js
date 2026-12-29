@@ -108,6 +108,12 @@
   const diaNoche = HP.diaNoche = HP.crearDiaNoche(entorno, escena);
   const clima = HP.clima = HP.crearClima(escena, entorno, renderizador, Q);
   const sonido = HP.sonido = HP.crearSonido();
+  // la radio del auto: tecla R o el botón 📻; la vista: tecla C o el botón 🎥 (solo manejando)
+  const radio = HP.radio = HP.crearRadio();
+  const bVista = document.getElementById('b-vista'), bRadio = document.getElementById('b-radio');
+  bVista.addEventListener('click', () => vehiculos.cambiarVista());
+  bRadio.addEventListener('click', () => radio.siguiente());
+  addEventListener('keydown', (e) => { if (e.code === 'KeyR' && vehiculos.conduciendo) radio.siguiente(); });
   clima.alTrueno = (f) => sonido.trueno(f);
   const encontrarPerro = perro.encontrar;
   perro.encontrar = () => { if (perro.estado === 'perdido') sonido.ladrido(3); encontrarPerro(); };
@@ -206,6 +212,7 @@
     vivo.actualizar(dt, ahora / 1000);
     pueblo.actualizar(dt);
     trafico.actualizar(dt);
+    { const maneja = !!vehiculos.conduciendo; radio.actualizar(dt, maneja); if (bVista.hidden === maneja) { bVista.hidden = bRadio.hidden = !maneja; } }
     agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
     entorno.seguir(jugador.pos, ahora / 1000);

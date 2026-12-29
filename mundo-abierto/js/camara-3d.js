@@ -13,7 +13,7 @@
     const foco = jugador.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
     const deseada = new THREE.Vector3(), tmp = new THREE.Vector3();
     const SENS = 0.0032;
-    let guia = null, obj = jugador, distPie = dist;
+    let guia = null, obj = jugador, distPie = dist, intYaw = 0, intPitch = 0, tInt = 0;
 
     function actualizar(dt, E) {
       // giro guiado (por ejemplo, al mirar por el catalejo)
@@ -23,6 +23,18 @@
         quieto = 0; E.camDx = E.camDy = 0;
         if (guia.t <= 0) guia = null;
       }
+      // vista desde adentro del auto: el ojo en el asiento, mirando hacia adelante (se puede mirar
+      // alrededor con el mouse o el dedo, y vuelve sola hacia adelante)
+      if (obj.adentro) {
+        const a = obj.adentro();
+        if (E.camDx || E.camDy) { intYaw = Math.max(-2.2, Math.min(2.2, intYaw - E.camDx * SENS)); intPitch = Math.max(-0.5, Math.min(0.5, intPitch + E.camDy * SENS)); E.camDx = E.camDy = 0; tInt = 0; }
+        else if ((tInt += dt) > 1.2) { intYaw *= 1 - Math.min(1, dt * 2.5); intPitch *= 1 - Math.min(1, dt * 2.5); }
+        E.zoom = 0;
+        camara.up.copy(a.arriba || camara.up); camara.position.copy(a.ojo); camara.lookAt(a.mira); camara.rotateY(intYaw); camara.rotateX(intPitch); // la cabeza se inclina con el auto
+        foco.copy(a.ojo);
+        return;
+      }
+      camara.up.set(0, 1, 0); // afuera del auto, la cámara va derecha
       // giro manual
       if (E.camDx || E.camDy) {
         yaw -= E.camDx * SENS; pitch += E.camDy * SENS;
