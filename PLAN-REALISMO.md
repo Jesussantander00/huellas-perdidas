@@ -29,7 +29,8 @@ Hecho (`trafico.js`): autos que circulan por la mano derecha, frenan en el semá
 - La cantidad de gente y autos cambia con la hora: más de día, casi nadie a la madrugada.
 - **Listo cuando:** en una prueba automática de 5 minutos no hay choques entre autos, nadie se queda trabado y la fluidez se mantiene.
 
-### Fase 3 · Personajes que se mueven bien
+### Fase 3 · Personajes que se mueven bien — ✅ primera versión hecha
+Hecho: el chico camina / trota / corre mezclando por velocidad (animaciones de Mixamo pasadas a su esqueleto), se inclina, apoya los pies con cinemática inversa, mira lo que tiene cerca, asiente y se agacha a acariciar al perro; el perro olfatea cuando esperás; Michelle entre los peatones y todos te miran al pasar. Pendiente: abrir la puerta del auto y sentarse en los bancos.
 - Modelos realistas para Huellas, Tomás, Don Ramón y los peatones, con ropa variada.
 - **Animaciones mezcladas** (no saltos de una a otra): caminar → trotar → correr según la velocidad, giros con inclinación, arranques y frenadas.
 - **Pies que pisan bien el suelo** en lomas y escalones, y cabeza que mira lo que tiene cerca.

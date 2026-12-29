@@ -65,6 +65,16 @@
   const vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
   const pueblo = HP.crearPueblo(escena, jugador, vivo, misiones);
   const trafico = HP.crearTrafico(escena, jugador, pueblo, HP.vehiculos);
+  HP.queMirar = (p) => {
+    let mejor = null, dm = 7.5;
+    const ver = (x, y, z, alcance = 7.5) => { const d = Math.hypot(x - p.x, z - p.z); if (d > 0.9 && d < Math.min(dm, alcance)) { dm = d; mejor = { x, y, z }; } };
+    if (perro.estado !== 'perdido' && !perro.montado) ver(perro.pos.x, perro.pos.y + 0.45, perro.pos.z, 6);
+    for (const o of trafico.gente) ver(o.x, o.g.position.y + 1.55, o.z);
+    for (const v of pueblo.vecinos) ver(v.x, v.g.position.y + 1.6, v.z);
+    for (const n of [vivo.tomas, vivo.ramon]) if (n && n.g.visible) ver(n.g.position.x, n.g.position.y + 1.6, n.g.position.z);
+    for (const a of trafico.autos) if (a.v > 2) ver(a.x, a.g.position.y + 1, a.z, 11);
+    return mejor;
+  };
   const agua = HP.crearAgua(escena, entorno);
 
   // ---- posprocesado (brillo, color, antialias) y ajustes ⚙️ ----

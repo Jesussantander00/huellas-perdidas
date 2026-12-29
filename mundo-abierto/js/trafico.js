@@ -203,18 +203,52 @@
     }
     const gente = [], MAX_GENTE = tactil ? 6 : 12;
     let cargandoGente = 0;
+    let animMichelle = null;
+    const cargarAnimMichelle = () => animMichelle || (animMichelle = HP.cargarJSON('ANIM_MICHELLE', '../modelos/michelle_animaciones.json'));
+    // Michelle (Mixamo): sus clips vienen convertidos a su esqueleto; la cadera, relativa a su altura
+    async function armarMichelle(o) {
+      const [gltf, AN] = await Promise.all([HP.cargarGLB('MICHELLE_GLB', '../modelos/michelle.glb'), cargarAnimMichelle()]);
+      const m = gltf.scene, huesos = {};
+      m.traverse((n) => {
+        if (n.isBone) huesos[n.name.replace(/^mixamorig[_:]?/, '')] = n;
+        if (!n.isMesh) return; n.castShadow = true; n.frustumCulled = false;
+        for (const mt of [].concat(n.material)) { mt.metalness = 0; mt.roughness = Math.max(0.6, mt.roughness || 0.6); mt.envMapIntensity = 0.6; }
+      });
+      // la altura se mide por el esqueleto (la caja de la malla viene en otra escala que los huesos)
+      m.updateMatrixWorld(true);
+      const yDe = (b) => { const v = new THREE.Vector3(); b.getWorldPosition(v); return v.y; };
+      const pie = Math.min(yDe(huesos.LeftFoot), yDe(huesos.RightFoot)), cab = yDe(huesos.Head);
+      const alto = (cab - pie) * 1.13, esc = (1.6 + Math.random() * 0.12) / alto;
+      m.scale.multiplyScalar(esc); m.updateMatrixWorld(true);
+      m.position.y += -Math.min(yDe(huesos.LeftFoot), yDe(huesos.RightFoot)) + 0.09; // el tobillo, apenas sobre el piso
+      o.g.add(m); o.huesos = huesos;
+      o.mixer = new THREE.AnimationMixer(m);
+      for (const [nombre, d] of Object.entries(AN)) {
+        const pistas = [];
+        for (const pt of d.p) {
+          const hb = huesos[pt.n.split('.')[0].replace(/^mixamorig_/, '')]; if (!hb) continue;
+          if (/\.posRel$/.test(pt.n)) { const r0 = hb.position, v = []; for (let i = 0; i < pt.v.length; i += 3) v.push(r0.x, r0.y * (1 + pt.v[i + 1]), r0.z); pistas.push(new THREE.VectorKeyframeTrack(hb.name + '.position', pt.t, Float32Array.from(v))); }
+          else pistas.push(new THREE.QuaternionKeyframeTrack(hb.name + '.quaternion', pt.t, Float32Array.from(pt.v)));
+        }
+        o.acc[nombre] = o.mixer.clipAction(new THREE.AnimationClip(nombre, d.d, pistas));
+      }
+      o.velPaso = 1.35; o.tipo = 'michelle'; // a esta velocidad sus pies no patinan
+    }
     function nuevaPersona(nodo) {
       cargandoGente++;
       const o = { g: new THREE.Group(), mixer: null, acc: {}, actual: null, desde: nodo, hacia: null, x: nodos[nodo].x, z: nodos[nodo].z, rumbo: 0, v: 1.2 + Math.random() * 0.45, estado: 'pensar', t: 0, cruza: false, listo: false };
       o.g.position.set(o.x, M.alturaEn(o.x, o.z), o.z); escena.add(o.g); gente.push(o);
       const ropa = { Red: azar(ROPA), LightBlue: azar(PANT), Beige: azar(ROPA), Skin: azar(PIEL), Brown: azar([[0.08, 0.05, 0.03], [0.25, 0.15, 0.06], [0.45, 0.4, 0.35], [0.1, 0.1, 0.1]]) };
+      const listo = () => { poner(o, 'Idle'); o.listo = true; cargandoGente--; };
+      if (Math.random() < 0.45) { armarMichelle(o).then(listo).catch(() => { cargandoGente--; }); return o; }
       HP.cargarGLB('GRANJERO_GLB', '../modelos/granjero.glb').then((gltf) => {
-        const m = gltf.scene;
-        m.traverse((n) => { if (!n.isMesh) return; n.castShadow = true; if (n.isSkinnedMesh) n.frustumCulled = false; n.material = (Array.isArray(n.material) ? n.material : [n.material]).map((mt) => { const c = mt.clone(); c.metalness = 0; c.roughness = Math.max(c.roughness, 0.75); if (ropa[mt.name]) c.color.setRGB(...ropa[mt.name]); return c; }); if (n.material.length === 1) n.material = n.material[0]; });
+        const m = gltf.scene; o.huesos = {};
+        m.traverse((n) => { if (n.isBone) o.huesos[n.name] = n; if (!n.isMesh) return; n.castShadow = true; if (n.isSkinnedMesh) n.frustumCulled = false; n.material = (Array.isArray(n.material) ? n.material : [n.material]).map((mt) => { const c = mt.clone(); c.metalness = 0; c.roughness = Math.max(c.roughness, 0.75); if (ropa[mt.name]) c.color.setRGB(...ropa[mt.name]); return c; }); if (n.material.length === 1) n.material = n.material[0]; });
         m.scale.setScalar(0.9 + Math.random() * 0.15); o.g.add(m);
         o.mixer = new THREE.AnimationMixer(m);
         for (const nombre of ['Idle', 'Walk', 'Run']) { const c = gltf.animations.find((a) => a.name === nombre); if (c) o.acc[nombre] = o.mixer.clipAction(c); }
-        poner(o, 'Idle'); o.listo = true; cargandoGente--;
+        o.velPaso = 1.35;
+        listo();
       }).catch(() => { cargandoGente--; });
       return o;
     }
@@ -263,8 +297,16 @@
       }
       if (cerca && o.listo) {
         if (mover > 2.5) poner(o, 'Run'); else if (mover > 0.1) poner(o, 'Walk'); else poner(o, 'Idle');
-        if (o.acc.Walk) o.acc.Walk.timeScale = Math.max(0.7, mover / 1.35);
+        if (o.acc.Walk) o.acc.Walk.timeScale = Math.max(0.7, mover / (o.velPaso || 1.35));
         o.mixer.update(dt);
+        // la cabeza gira hacia vos si estás cerca y adelante
+        const cabeza = o.huesos && (o.huesos.Head || o.huesos.mixamorigHead);
+        if (cabeza) {
+          let quiere = 0;
+          if (dj < 5 && !pv) { const a = Math.atan2(jx - o.x, jz - o.z) - o.rumbo, rel = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(rel) < 1.6) quiere = Math.max(-1, Math.min(1, rel)); }
+          o.mira = (o.mira || 0) + (quiere - (o.mira || 0)) * Math.min(1, dt * 4);
+          if (Math.abs(o.mira) > 0.003) cabeza.rotateY(o.mira * 0.85);
+        }
       }
       o.g.position.set(o.x, M.alturaEn(o.x, o.z), o.z); o.g.rotation.y = o.rumbo;
     }

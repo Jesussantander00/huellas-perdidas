@@ -54,6 +54,7 @@
     const linea2 = document.createElement('div'); linea2.id = 'secundaria'; linea2.hidden = true; document.body.appendChild(linea2);
     let tDialogo = 0;
     function decir(quien, texto, seg) {
+      if (jugador.gesto) jugador.gesto('asentir', 1.9);
       dialogo.querySelector('b').textContent = quien; dialogo.querySelector('span').textContent = texto;
       dialogo.classList.add('visible'); tDialogo = seg || Math.max(4, texto.length / 14);
     }
@@ -313,6 +314,25 @@
     C.circulo(RAMON.x, RAMON.z, 0.45, 1.9);
     const presente = () => misiones.terminada;
     let charla = 0;
+
+    // ---------- acariciar al perro: el chico se agacha y el perro salta de alegría ----------
+    const lzCorazon = document.createElement('canvas'); lzCorazon.width = lzCorazon.height = 64;
+    { const x = lzCorazon.getContext('2d'); x.font = '52px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('❤️', 32, 36); }
+    const texCorazon = new THREE.CanvasTexture(lzCorazon), corazones = [];
+    function soltarCorazones() {
+      for (let k = 0; k < 4; k++) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCorazon, transparent: true, depthWrite: false }));
+        s.scale.set(0.35, 0.35, 1); s.position.set(perro.pos.x + (Math.random() - 0.5) * 0.5, perro.pos.y + 0.7, perro.pos.z + (Math.random() - 0.5) * 0.5);
+        escena.add(s); corazones.push({ s, t: 1.6 + k * 0.15, v: 0.5 + Math.random() * 0.4 });
+      }
+    }
+    HP.puntos.push({ extra: true, get x() { return perro.pos.x; }, get z() { return perro.pos.z; }, r: 1.5,
+      aviso: 'Acariciar al perro 🐕',
+      activo: () => perro.estado === 'sigue' && !perro.montado && !(HP.vehiculos && HP.vehiculos.conduciendo) && Math.hypot(jugador.vel.x, jugador.vel.z) < 0.5,
+      al: () => { if (jugador.gesto) jugador.gesto('agachado', 1.8); perro.festejar && perro.festejar(); soltarCorazones(); HP.sonido && HP.sonido.ladrido && HP.sonido.ladrido(1, 0); } });
+    function actualizarCorazones(dt) {
+      for (let i = corazones.length - 1; i >= 0; i--) { const c = corazones[i]; c.t -= dt; c.s.position.y += c.v * dt; c.s.material.opacity = Math.min(1, c.t); if (c.t <= 0) { escena.remove(c.s); c.s.material.dispose(); corazones.splice(i, 1); } }
+    }
 
     // ---------- Tomás, el vecino de la pradera: está desde el principio y da pistas ----------
     const TOMAS = lugar(9, 55, 1);
@@ -777,6 +797,7 @@
       }
       actualizarCarrera(dt);
       sonidosYPerro(dt, noche);
+      if (corazones.length) actualizarCorazones(dt);
       actualizarPedido(dt, t);
       if (tDialogo > 0 && (tDialogo -= dt) <= 0) dialogo.classList.remove('visible');
     }

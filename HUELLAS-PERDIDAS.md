@@ -271,6 +271,33 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Cuesta 0,22 ms por cuadro.
 - **Comprobado:** 3 minutos de pueblo simulado sin un solo choque entre autos, sin ninguno que pase en rojo, sin peatones cruzando con un auto encima y sin nadie trabado. La espera más larga fue de 17,7 s, lo que dura el rojo.
 
+### Personajes que se mueven bien (plan de realismo, fase 3)
+
+- **El chico camina, trota y corre**, como en los juegos de mundo abierto:
+  - Con la palanca apenas empujada **camina**, normal **trota** y con Shift o » **corre**.
+  - Las tres animaciones se mezclan de a poco según la velocidad. Cada una va a su ritmo para que los pies no patinen, y los pasos quedan sincronizados mientras se mezclan.
+  - Antes caminaba con la animación de correr, más lenta.
+- **Se inclina**: hacia adentro en las curvas y un poco hacia adelante al acelerar o al correr.
+- **Pies que pisan el suelo**:
+  - En lomas, cordones y escalones cada pie baja o sube hasta el piso de verdad, y la cadera acompaña. Es cinemática inversa de dos huesos (muslo y pierna).
+  - Medido parado de costado en una loma: antes un pie quedaba 4,6 cm más arriba que el otro; ahora los dos quedan a la misma altura.
+- **La cabeza mira** lo interesante que tiene cerca: el perro, la gente, los vecinos o un auto que pasa.
+- **Gestos:**
+  - Quieto un rato, cambia el peso de pierna.
+  - Cuando alguien le habla, **asiente**.
+  - Al lado del perro, «E · **Acariciar al perro**»: el chico se agacha, el perro salta de alegría, salen corazones y ladra.
+- **El perro**, quieto un rato con vos, olfatea el piso o busca algo en vez de quedarse duro.
+- **Gente del pueblo más variada:**
+  - Cerca de la mitad de los peatones es **Michelle**, una mujer con ropa y peinado propios, de distintas alturas, que camina y se queda quieta con animaciones de verdad.
+  - Los demás usan el granjero con ropa distinta.
+  - Todos **giran la cabeza para mirarte** cuando pasás cerca.
+- **Cómo se hizo:**
+  - Las animaciones nuevas (caminar, trotar, quieto, asentir y agachado) son de **X Bot** (Mixamo).
+  - Se pasaron al esqueleto del chico y al de Michelle copiando el giro de cada hueso respecto de su pose de reposo. Copiar las rotaciones tal cual dejaba los brazos en posiciones raras.
+  - A Michelle se le sacaron las animaciones originales que no se usan y se le achicaron las texturas: 1,1 MB en lugar de 3,2 MB.
+- **Créditos:** X Bot y Michelle son de **Mixamo** (Adobe), gratuitos para usar en juegos; vienen de los ejemplos de three.js. El granjero, el perro, el jabalí y la naturaleza son de **Quaternius** (CC0).
+- **Pendiente para más adelante:** abrir la puerta del auto al subir y sentarse en los bancos (falta una animación de sentarse).
+
 ### Portales: los niveles clásicos desde el mundo
 
 - **Diez portales** repartidos por el mundo: cinco en el valle, dos en la zona de búsqueda, uno en el paso y dos en el desierto. Cada portal es un arco de piedras con un remolino de luz adentro y lleva a uno de los 10 niveles clásicos **completos**: con sus abejas, avispas, jabalíes, cofres, tirolesas, enemigos y todas sus animaciones. Cada portal mira hacia el camino más cercano.
@@ -503,6 +530,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Personajes que se mueven bien | Fase 3: el chico camina, trota y corre con mezcla por velocidad, se inclina, apoya los pies en las lomas y mira alrededor; acariciar al perro; Michelle entre los peatones |
 | Tráfico y gente | Fase 2: autos que respetan los semáforos y tocan bocina, estacionados, peatones que cruzan con cuidado y palomas que vuelan |
 | Pueblo de San Huellas | Fase 1 del plan de realismo: pueblo en el centro del valle, con calles de asfalto, plaza, almacén y veterinaria con interior, vecinos, faroles, semáforos y rutas |
 | Portales | Las piedras de desafío ahora son portales: entrás caminando, un remolino de luz te lleva al nivel clásico completo y al terminar salís por el mismo portal |

@@ -55,6 +55,9 @@
     }).catch((e) => console.warn('[perro] no se pudo cargar', e));
 
     perro.encontrar = function () { if (perro.estado === 'perdido') { perro.estado = 'feliz'; tEstado = 0; } };
+    // salta de alegría (cuando lo acariciás)
+    perro.festejar = function () { if (perro.estado === 'sigue') { perro.estado = 'feliz'; tEstado = 0; } };
+    let tQuieto = 0;
 
     const tmp = new THREE.Vector3();
     // arriba de un vehículo: va sentado en su lugar (sigue mirando hacia adelante)
@@ -113,7 +116,13 @@
       pos.y = M.alturaEn(pos.x, pos.z);
       if (perro.estado === 'sigue') {
         if (perro.rapidez > 6) poner('Gallop', 0.25); else if (perro.rapidez > 0.6) poner('Walk', 0.25);
-        else { poner('Idle', 0.4); perro.rumboObj = Math.atan2(jugador.pos.x - pos.x, jugador.pos.z - pos.z); }
+        else {
+          // quieto un rato: olfatea el piso o busca algo, y vuelve a mirarte
+          tQuieto += dt; const c = tQuieto % 16;
+          if (tQuieto > 5 && c < 4) poner('Idle_2_HeadLow', 0.5); else if (tQuieto > 5 && c > 10 && c < 13) poner('Eating', 0.5);
+          else { poner('Idle', 0.4); perro.rumboObj = Math.atan2(jugador.pos.x - pos.x, jugador.pos.z - pos.z); }
+        }
+        if (perro.rapidez > 0.6) tQuieto = 0;
         if (acc.Walk) acc.Walk.timeScale = Math.max(0.7, perro.rapidez / 2.6);
       }
       if (perro.rumboObj != null) { let d = perro.rumboObj - perro.rumbo; d = Math.atan2(Math.sin(d), Math.cos(d)); perro.rumbo += d * (1 - Math.exp(-6 * dt)); }
