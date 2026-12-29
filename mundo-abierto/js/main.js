@@ -65,6 +65,7 @@
   const vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
   const pueblo = HP.crearPueblo(escena, jugador, vivo, misiones);
   const trafico = HP.crearTrafico(escena, jugador, pueblo, HP.vehiculos);
+  const luz = HP.crearLuz(escena, renderizador, camara, jugador, pueblo);
   HP.queMirar = (p) => {
     let mejor = null, dm = 7.5;
     const ver = (x, y, z, alcance = 7.5) => { const d = Math.hypot(x - p.x, z - p.z); if (d > 0.9 && d < Math.min(dm, alcance)) { dm = d; mejor = { x, y, z }; } };
@@ -212,6 +213,7 @@
     vivo.actualizar(dt, ahora / 1000);
     pueblo.actualizar(dt);
     trafico.actualizar(dt);
+    luz.actualizar(dt, ahora / 1000);
     { const maneja = !!vehiculos.conduciendo; radio.actualizar(dt, maneja); if (bVista.hidden === maneja) { bVista.hidden = bRadio.hidden = !maneja; } }
     agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
@@ -247,5 +249,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

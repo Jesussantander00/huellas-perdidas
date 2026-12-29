@@ -122,6 +122,15 @@
     const COLORES = { crema: 0xf1e2c0, celeste: 0xa9cbe0, rosa: 0xe8b7a8, verdeAgua: 0xa8d5c2, amarillo: 0xf0d27a, blanco: 0xf4f1ea, salmon: 0xeaa27a, azul: 0x5f86b5, gris: 0xbab7b0 };
     for (const [k, c] of Object.entries(COLORES)) MAT['pared_' + k] = std({ map: TEX.revoque, color: c });
     for (const m of [MAT.asfalto, MAT.vereda, MAT.plaza, MAT.ladrillo, MAT.tejas, MAT.chapa, MAT.madera, MAT.paredInterior, ...Object.keys(COLORES).map((k) => MAT['pared_' + k])]) if (m.map) m.map.repeat.set(1, 1);
+    // relieve real (normal maps CC0): el asfalto granulado, el cemento, el revoque y la madera
+    if (HP.NORMALES && !(HP.calidad && HP.calidad.nombre === 'baja')) {
+      const tl = new THREE.TextureLoader(), rel = (k) => { const t = tl.load(HP.NORMALES[k]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+      const N = { asfalto: rel('asfalto'), cemento: rel('cemento'), revoque: rel('revoque'), madera: rel('madera') };
+      const poner = (m, t, f) => { m.normalMap = t; m.normalScale.set(f, f); m.needsUpdate = true; };
+      poner(MAT.asfalto, N.asfalto, 0.35); poner(MAT.vereda, N.cemento, 0.6); poner(MAT.plaza, N.cemento, 0.5); poner(MAT.madera, N.madera, 0.6);
+      for (const k of Object.keys(COLORES)) poner(MAT['pared_' + k], N.revoque, 0.7);
+      poner(MAT.paredInterior, N.revoque, 0.4);
+    }
 
     const baldes = new Map(); // material → { pos, nor, uv }
     const balde = (k) => { if (!baldes.has(k)) baldes.set(k, { pos: [], nor: [], uv: [] }); return baldes.get(k); };
@@ -579,7 +588,7 @@
     // ¿el punto está adentro de un local? (la cámara no sale por las paredes)
     function interiorEn(x, z, y) { for (const i of interiores) if (x > i.x0 && x < i.x1 && z > i.z0 && z < i.z1 && y < i.y1 + 0.5) return i; return null; }
 
-    const api = { actualizar, interiorEn, tapa, interiores, edificios, semaforos, vecinos, faroles, grupo };
+    const api = { MAT, actualizar, interiorEn, tapa, interiores, edificios, semaforos, vecinos, faroles, grupo };
     HP.pueblo = api;
     return api;
   };

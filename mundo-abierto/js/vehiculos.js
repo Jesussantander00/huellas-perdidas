@@ -36,7 +36,7 @@
   }
   function materiales(color) {
     return {
-      pintura: new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.9 }),
+      pintura: (HP.calidad && HP.calidad.nombre === 'baja') ? new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.9 }) : new THREE.MeshPhysicalMaterial({ color, roughness: 0.45, metalness: 0.3, envMapIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.07 }), // laca
       oxido: new THREE.MeshStandardMaterial({ color: 0x5c4030, roughness: 0.95 }),
       oscuro: new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.7 }),
       cromo: new THREE.MeshStandardMaterial({ color: 0xd6d6d6, roughness: 0.22, metalness: 1, envMapIntensity: 1.2 }),

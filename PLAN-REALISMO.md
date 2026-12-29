@@ -90,4 +90,6 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 - **Abolladuras:** se ven poco desde atrás; quizás marcarlas más.
 - **Estatua del perro en la plaza:** de espaldas parece un muñeco de nieve; darle más forma de perro.
 - **Peatones:** todavía hay solo dos modelos (el granjero y Michelle).
+- **Calle mojada de noche:** los reflejos de los faroles y los faros se notan poco con la cámara alta; hacerlos más marcados.
+- **Luces de cruce:** las sombras siguen iguales que antes (no se tocaron en la fase 5).
 - **Fluidez real:** medir en tu computadora y en tu celular (desde acá no hay tarjeta gráfica).

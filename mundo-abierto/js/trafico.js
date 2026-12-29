@@ -49,7 +49,7 @@
   function crearAuto(tipo, color) {
     const T = TIPOS[tipo], G = geosDe(tipo), C = comunes();
     const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
-    const pintura = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35, envMapIntensity: 1.1 });
+    const pintura = (HP.calidad && HP.calidad.nombre === 'baja') ? new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35, envMapIntensity: 1.1 }) : new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, metalness: 0.35, envMapIntensity: 1.1, clearcoat: 1, clearcoatRoughness: 0.06 }); // laca
     const faro = new THREE.MeshStandardMaterial({ color: 0xfff6e0, emissive: 0xffe6b0, emissiveIntensity: 0.15, roughness: 0.2 });
     const piloto = new THREE.MeshStandardMaterial({ color: 0x6a0c08, emissive: 0xff2010, emissiveIntensity: 0.25, roughness: 0.3 });
     const m = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; cuerpo.add(o); return o; };

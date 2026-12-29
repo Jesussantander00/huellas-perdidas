@@ -319,6 +319,22 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Suena por un filtro de parlante de auto. Al cambiar de emisora, el **locutor** la anuncia con la voz del navegador (si hay una en español) y cada tanto dice la hora.
 - **Persecución**: el auto negro de la historia agarra y frena un poco más, para que no cambie.
 
+### Luz y materiales realistas (plan de realismo, fase 5)
+
+- **Cielo real según la hora**:
+  - Cuatro cielos HDR de 360° (amanecer, día, atardecer y noche) dan la luz ambiente y los **reflejos** en autos, vidrios y calles.
+  - El juego elige el de la hora: amanecer de 5 a 7:36, día hasta las 17:36, atardecer hasta las 20:12 y noche el resto.
+  - En calidad baja queda el cielo de antes, que es más liviano.
+- **Pintura de auto con laca** (calidad media y alta): reflejos brillantes sobre el color, como un auto de verdad.
+- **Relieve real** (mapas de relieve) en el asfalto granulado, las veredas y la plaza de cemento, el revoque de las paredes y los pisos de madera.
+- **Calle mojada**:
+  - Cuando llueve, el asfalto, las veredas y la plaza se oscurecen y brillan.
+  - Aparecen **charcos** que reflejan el cielo.
+  - De noche, cada **farol**, cada **faro** y cada **luz trasera** de los autos deja un reflejo alargado en la calle, estirado hacia la cámara.
+- **Niebla de madrugada**: entre las 5 y las 9, y un rato después de la lluvia, se forman bancos de niebla baja en el valle.
+- **Rendimiento**: 0,14 ms por cuadro. Los reflejos y los charcos solo se dibujan cerca del pueblo, de noche y con la calle mojada.
+- **Créditos**: cielos y relieves del paquete @pmndrs/assets (CC0, dominio público), que los toma de Poly Haven.
+
 ### Portales: los niveles clásicos desde el mundo
 
 - **Diez portales** repartidos por el mundo: cinco en el valle, dos en la zona de búsqueda, uno en el paso y dos en el desierto. Cada portal es un arco de piedras con un remolino de luz adentro y lleva a uno de los 10 niveles clásicos **completos**: con sus abejas, avispas, jabalíes, cofres, tirolesas, enemigos y todas sus animaciones. Cada portal mira hacia el camino más cercano.
@@ -551,6 +567,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Luz y materiales | Fase 5: cielos HDR reales según la hora, pintura con laca, relieve real, calle mojada con charcos y reflejos de luces, niebla de madrugada |
 | Autos con peso | Fase 4: agarre por suelo, derrape con marcas y polvo, frenada real, suspensión, cinco marchas, abolladuras, vista desde adentro y radio con dos emisoras |
 | Personajes que se mueven bien | Fase 3: el chico camina, trota y corre con mezcla por velocidad, se inclina, apoya los pies en las lomas y mira alrededor; acariciar al perro; Michelle entre los peatones |
 | Tráfico y gente | Fase 2: autos que respetan los semáforos y tocan bocina, estacionados, peatones que cruzan con cuidado y palomas que vuelan |
