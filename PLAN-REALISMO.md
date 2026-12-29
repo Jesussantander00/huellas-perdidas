@@ -1,0 +1,80 @@
+# Huellas Perdidas · Plan hacia un mundo abierto realista
+
+Objetivo: que el mundo abierto se sienta como un juego de mundo abierto moderno, **vivo, denso y creíble**: calles con tráfico y gente, autos con peso, personajes que se mueven bien, luz y materiales realistas. El mundo, los personajes y la historia siguen siendo nuestros (Huellas, su perro, Tomás, Don Ramón); tomamos el **tipo de experiencia**, no contenido de otro juego.
+
+## Lo que hay que saber antes
+
+- **Dónde se juega manda.** En computadora se puede llegar mucho más lejos que en un celular. Hoy el juego corre en el navegador (three.js). Propongo: **la computadora como meta de calidad** y el celular con una versión más liviana del mismo mundo, que ya existe gracias al regulador de calidad.
+- **El realismo viene sobre todo de tres cosas:** densidad (que haya cosas pasando en todos lados), movimiento (animaciones y física creíbles) y luz y materiales. Los efectos gráficos solos no alcanzan: un mundo vacío con buena luz sigue pareciendo vacío.
+- **Modelos y animaciones de verdad.** Para personajes y autos realistas conviene usar modelos 3D y animaciones con licencia libre (CC0 o similar), revisando cada licencia y anotándola en los créditos. Lo que se puede hacer con código (terreno, cielo, agua, texturas, sonido) se sigue haciendo con código.
+- **Sin violencia gráfica.** El tono del juego es el rescate de un perro: no hay armas ni persecuciones policiales con disparos.
+- Cada fase se cierra igual que hasta ahora: pruebas automáticas, fotos antes y después, medir los cuadros por segundo con la regla de las 50 imágenes por segundo, y **vos jugándolo** antes de pasar a la siguiente.
+
+## Las fases, en el orden que recomiendo
+
+### Fase 1 · Un pueblo de verdad (la base de todo lo demás)
+El mayor salto de realismo: hoy el mundo es campo, granja, montaña y desierto. Falta un lugar con calles.
+- **Pueblo de San Huellas** entre la granja y el paso: una calle principal, dos o tres transversales, veredas con cordón, plaza, almacén, estación de servicio, veterinaria, casas con patio y la comisaría del pueblo, solo decorativa.
+- Calles con asfalto, líneas pintadas, cordones, alcantarillas, postes de luz con cables, carteles y semáforos.
+- Interiores simples en dos o tres lugares (almacén y veterinaria): se entra por la puerta, sin pantalla de carga.
+- Edificios con **detalle a distancia (LOD)**: completos de cerca y en versión simple de lejos, para que el pueblo no cueste fluidez.
+- **Listo cuando:** se puede recorrer el pueblo a pie y en auto sin bajar de 50 imágenes por segundo en computadora, y la foto de la calle principal se ve como un lugar habitado aunque todavía esté vacío.
+
+### Fase 2 · Tráfico y gente
+- **Autos que circulan solos** por las calles y la ruta: respetan los carriles, frenan en los semáforos y en las esquinas, esquivan y tocan bocina si te cruzás.
+- **Peatones** por las veredas con rutinas: caminan, esperan para cruzar, entran a los negocios, charlan de a dos y reaccionan si pasás corriendo o con el auto muy cerca.
+- **Animales del pueblo:** perros que ladran detrás de las rejas, palomas en la plaza que vuelan cuando llegás.
+- La cantidad de gente y autos cambia con la hora: más de día, casi nadie a la madrugada.
+- **Listo cuando:** en una prueba automática de 5 minutos no hay choques entre autos, nadie se queda trabado y la fluidez se mantiene.
+
+### Fase 3 · Personajes que se mueven bien
+- Modelos realistas para Huellas, Tomás, Don Ramón y los peatones, con ropa variada.
+- **Animaciones mezcladas** (no saltos de una a otra): caminar → trotar → correr según la velocidad, giros con inclinación, arranques y frenadas.
+- **Pies que pisan bien el suelo** en lomas y escalones, y cabeza que mira lo que tiene cerca.
+- Subir y bajar del auto con animación de abrir la puerta; sentarse en un banco; agacharse para acariciar al perro.
+- El perro con más animaciones: olfatear el suelo, seguirte trotando o al galope, sentarse cuando parás.
+- **Listo cuando:** en las fotos en secuencia (6 a 8 cuadros seguidos) no se ven pies resbalando ni cortes entre animaciones.
+
+### Fase 4 · Autos con peso
+- Física de verdad: suspensión que se hunde al frenar y se levanta al acelerar, transferencia de peso en las curvas, derrape controlable en tierra, distinto agarre en asfalto, tierra, pasto y arena.
+- Motor que suena según las revoluciones, con cambios de marcha.
+- Raspones, abolladuras y vidrios rajados al chocar, solo estéticos.
+- Varias vistas: atrás, más lejos y desde adentro con el tablero.
+- Una **radio** con música libre de derechos y un locutor del pueblo.
+- **Listo cuando:** manejar el mismo tramo en asfalto y en tierra se siente distinto, y la prueba del piloto automático mide la diferencia de tiempos.
+
+### Fase 5 · Luz y materiales realistas
+- Materiales con fotos reales de superficies (las texturas de Poly Haven que ya están en el proyecto, con licencia CC0) para asfalto, ladrillo, madera, metal y tierra.
+- Cielo con imagen real de 360° que cambia con la hora, sombras más largas y suaves, sombra de contacto debajo de cada objeto, niebla con volumen al amanecer y haces de luz entre los árboles.
+- **Calles mojadas** cuando llueve, con reflejos de las luces de los autos y los faroles.
+- Reflejos en la carrocería y los vidrios de los autos.
+- Luces de noche que importan: faroles, vidrieras iluminadas y luces de casas que se prenden al atardecer.
+- **Listo cuando:** la foto del pueblo de noche con lluvia, en calidad alta, se ve creíble al lado de la versión de ahora, y el celular sigue jugable en calidad baja.
+
+### Fase 6 · Sonido de mundo real
+- Grabaciones libres de derechos en lugar de solo sonidos sintéticos: pasos según el suelo, puertas, motores, gente hablando a lo lejos, perros y pájaros reales.
+- Ambiente por zona: el pueblo con tráfico y murmullo, el campo con viento e insectos, el desierto con silencio y viento fuerte.
+- Eco bajo los puentes y en los interiores.
+- **Listo cuando:** con los ojos cerrados se puede decir en qué zona estás.
+
+### Fase 7 · Misiones con escenas
+- Escenas cortas con cámara de película al empezar y terminar cada misión (sin perder el control por mucho tiempo).
+- Un **teléfono** dentro del juego: mensajes de Tomás y de Don Ramón, mapa con GPS que marca la ruta por las calles y la lista de misiones.
+- Misiones nuevas en el pueblo, todas alrededor de la historia: buscar carteles de «perro perdido», seguir al auto negro por las calles, la veterinaria que pide ayuda, carreras de reparto en bicicleta.
+- **Listo cuando:** la historia completa se puede jugar de punta a punta en una prueba automática, igual que ahora.
+
+### Fase 8 · Rendimiento y aparato real
+- Medir en tu computadora y en un celular de verdad (desde acá solo se puede simular).
+- Bajar el costo de lo que más pese: agrupar objetos iguales, versiones simples a distancia, cargar el mundo por partes a medida que te movés (ya está para el valle; se amplía al pueblo).
+- **Listo cuando:** computadora a 60 imágenes por segundo en calidad alta y celular a 30 en calidad baja, medidos en el aparato.
+
+## Por dónde empezar
+
+Recomiendo **Fase 1 (el pueblo)** primero: es lo que más cambia la sensación de mundo abierto y es la base que necesitan el tráfico, la gente, las calles mojadas y las misiones nuevas. Después 2 y 3 juntas (gente que se mueve bien), luego 4, 5, 6 y 7. La 8 se hace un poco en cada fase y una revisión grande al final.
+
+Cada fase se hace en pasos chicos: después de cada paso te mando el juego para que lo pruebes, y no se pasa a la siguiente fase sin tu «sí».
+
+## Lo que necesito que decidas
+
+1. ¿Dónde lo vas a jugar principalmente: computadora o celular? Define hasta dónde puede llegar la calidad.
+2. ¿Te parece bien usar modelos y animaciones con licencia libre para los personajes y los autos? Si preferís todo hecho con código, se puede, pero el realismo de los personajes va a tener un techo más bajo.
