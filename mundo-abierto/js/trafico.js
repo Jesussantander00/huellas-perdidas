@@ -162,6 +162,12 @@
         const rx = o.x - a.x, rz = o.z - a.z, adel = rx * a.tx + rz * a.tz, lat = Math.abs(rx * a.tz - rz * a.tx);
         if (adel > 0 && adel < 18 && lat < 2.3) frenarEn = Math.min(frenarEn, adel - a.T.largo / 2 - 2);
       }
+      // lo que ponen las misiones (el auto negro)
+      for (const o of (HP.obstaculosTrafico || [])) {
+        if (o.tx != null && o.tx * a.tx + o.tz * a.tz < -0.3) continue; // viene de frente
+        const rx = o.x - a.x, rz = o.z - a.z, adel = rx * a.tx + rz * a.tz, lat = Math.abs(rx * a.tz - rz * a.tx);
+        if (adel > 0 && adel < 18 && lat < 2.4) frenarEn = Math.min(frenarEn, adel - a.T.largo / 2 - 3);
+      }
       // la persona (a pie o manejando)
       const pv = vehiculos && vehiculos.conduciendo, jx = pv ? pv.x : jugador.pos.x, jz = pv ? pv.z : jugador.pos.z;
       { const rx = jx - a.x, rz = jz - a.z, adel = rx * a.tx + rz * a.tz, lat = Math.abs(rx * a.tz - rz * a.tx);
@@ -417,7 +423,7 @@
       }
       if (dP < 160) actualizarPalomas(dt);
     }
-    const api = { actualizar, autos, gente, RECORRIDOS, nodos, palomas: pal };
+    const api = { actualizar, autos, gente, RECORRIDOS, nodos, palomas: pal, crearAuto };
     HP.trafico = api;
     return api;
   };

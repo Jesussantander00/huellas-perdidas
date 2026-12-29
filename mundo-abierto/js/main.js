@@ -110,6 +110,9 @@
   const clima = HP.clima = HP.crearClima(escena, entorno, renderizador, Q);
   const sonido = HP.sonido = HP.crearSonido();
   const audioMundo = HP.crearAudioMundo(jugador, pueblo, vehiculos, trafico);
+  const cine = HP.crearCine(camara);
+  const telefono = HP.crearTelefono(escena, jugador, misiones);
+  const misPueblo = HP.crearMisionesPueblo(escena, jugador, misiones, pueblo, vivo, telefono, trafico, cine);
   // la radio del auto: tecla R o el botón 📻; la vista: tecla C o el botón 🎥 (solo manejando)
   const radio = HP.radio = HP.crearRadio();
   const bVista = document.getElementById('b-vista'), bRadio = document.getElementById('b-radio');
@@ -205,8 +208,9 @@
   }
   // entrada simulada por el puente de prueba (x, y: -1..1; saltar, correr, usar)
   function leer() {
-    const E = HP.leerEntrada();
-    if (!sim) return E;
+    const E0 = HP.leerEntrada();
+    const E = cine.activa ? Object.assign({}, E0, { mx: 0, mz: 0, correr: false, saltar: false, adelante: 0, atras: 0, izq: 0, der: 0 }) : E0;
+    if (!sim || cine.activa) return E;
     if (sim.usar) { sim.usar = false; misiones.usar && misiones.usar(); }
     return Object.assign({}, E, { mx: sim.x || 0, mz: -(sim.y || 0), correr: !!sim.correr, saltar: !!sim.saltar });
   }
@@ -223,6 +227,9 @@
     { const maneja = !!vehiculos.conduciendo; radio.actualizar(dt, maneja); if (bVista.hidden === maneja) { bVista.hidden = bRadio.hidden = !maneja; } }
     agua.actualizar(dt, ahora / 1000, jugador);
     camaraTP.actualizar(dt, E);
+    cine.actualizar(dt);
+    telefono.actualizar(dt, ahora / 1000);
+    misPueblo.actualizar(dt, ahora / 1000);
     entorno.seguir(jugador.pos, ahora / 1000);
     diaNoche.actualizar(dt);
     clima.actualizar(dt, ahora / 1000, camara.position);
@@ -255,5 +262,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

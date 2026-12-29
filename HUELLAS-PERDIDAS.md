@@ -319,6 +319,30 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Suena por un filtro de parlante de auto. Al cambiar de emisora, el **locutor** la anuncia con la voz del navegador (si hay una en español) y cada tanto dice la hora.
 - **Persecución**: el auto negro de la historia agarra y frena un poco más, para que no cambie.
 
+### Misiones con escenas, teléfono y GPS (plan de realismo, fase 7)
+
+- **Teléfono** (botón 📱 o tecla **T**; en el celular está arriba a la derecha). Tiene tres pantallas:
+  - **💬 Mensajes:** escriben Tomás, Don Ramón, Don Pepe y el Dr. Martín según cómo vas en la historia. Llegan con un aviso arriba y un globito rojo con los que no leíste.
+  - **📋 Misiones:** la historia y las misiones del pueblo; tocás una y el GPS la sigue.
+  - **🗺️ GPS:** el pueblo de cerca con la ruta marcada.
+- **GPS**:
+  - Arma la ruta **por las calles** del pueblo, sin atravesar manzanas, y la dibuja en el piso con flechas celestes.
+  - La ruta también aparece en el mapa (M).
+  - Fuera del pueblo va derecho al objetivo.
+- **Escenas de película**:
+  - Al empezar y al terminar cada misión aparecen barras negras arriba y abajo, la cámara se mueve sola y abajo salen los subtítulos.
+  - Duran pocos segundos y se saltean con E, Espacio o tocando la pantalla.
+  - El rescate del perro también tiene su escena.
+- **Misiones del pueblo**:
+
+  | Misión | Quién la da | Qué hay que hacer | Premio |
+  |---|---|---|---|
+  | 📄 Carteles «Se busca» | Dr. Martín, veterinaria | Pegar 4 carteles en faroles del pueblo. Antes del rescate son de tu perro; después, de Pelusa, la gata de la señora Rosa | 🏷️ chapita con tu teléfono |
+  | 📦 Mandados de Don Pepe | Don Pepe, almacén | 3 repartos (panadería, servicentro, comisaría) en 55 segundos, a pie o en auto. Se repite y guarda tu mejor tiempo | 🪙 propina |
+  | 🚗 Seguí al auto negro | Tomás, por mensaje, al terminar la historia | Esperarlo en la entrada oeste y seguirlo sin que te vea. A menos de 9 m (12 m si está parado) te ve; a más de 55 m durante 6 s lo perdés. Para en el almacén y termina en el Taller Mecánico Ruedas | 🔖 patente del auto negro |
+
+- **En el mundo**: un «!» amarillo arriba de donde empieza cada misión y un aro amarillo en el piso donde hay que ir. Una línea arriba de la pantalla dice qué falta: el tiempo, los carteles pegados o la distancia y la sospecha del auto negro.
+
 ### Sonido de mundo real (plan de realismo, fase 6)
 
 - **Pasos grabados según el suelo**:
@@ -604,6 +628,7 @@ huellas-perdidas/
 | Etapa 3 del mundo unificado | Camioneta y buggy para manejar, con el perro de acompañante |
 | Etapa 4 del mundo unificado | Historia completa: secuestro, camioneta prestada, persecución en el cañón y rescate |
 | Etapa 5 del mundo unificado | Día y noche, Don Ramón, animales, misiones secundarias y los niveles clásicos como desafíos |
+| Misiones con escenas | Fase 7: teléfono (mensajes, misiones y GPS), ruta por las calles con flechas en el piso, escenas de película, misiones de carteles, mandados y seguir al auto negro |
 | Sonido de mundo real | Fase 6: pasos grabados según el suelo, golpes y puertas reales, ambiente por zona (pájaros, grillos, pueblo, viento), autos del tráfico que se oyen y eco en locales, pueblo y cañón |
 | Luz y materiales | Fase 5: cielos HDR reales según la hora, pintura con laca, relieve real, calle mojada con charcos y reflejos de luces, niebla de madrugada |
 | Autos con peso | Fase 4: agarre por suelo, derrape con marcas y polvo, frenada real, suspensión, cinco marchas, abolladuras, vista desde adentro y radio con dos emisoras |

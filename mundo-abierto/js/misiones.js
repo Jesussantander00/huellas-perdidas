@@ -24,6 +24,9 @@
       huevos: { icono: '🥚', nombre: 'Huevos de Don Ramón', texto: 'Una docena, por devolverle las gallinas al gallinero.' },
       perro: { icono: '🐕', nombre: 'Tu perro', texto: 'Rescatado de la jaula del auto negro. Ahora te acompaña a todos lados.' },
       medalla: { icono: '🏅', nombre: 'Medalla del buen vecino', texto: 'Te la dio Tomás por encontrarle tres cosas perdidas.' },
+      chapita: { icono: '🏷️', nombre: 'Chapita con tu teléfono', texto: 'Te la dio el Dr. Martín por pegar los carteles. Va en el collar de tu perro.' },
+      propina: { icono: '🪙', nombre: 'Propina de Don Pepe', texto: 'Por hacer los tres repartos del almacén a tiempo.' },
+      patente: { icono: '🔖', nombre: 'Patente del auto negro', texto: 'HP 482 SH. Lo seguiste hasta el Taller Mecánico Ruedas.' },
       nota: { icono: '📝', nombre: 'Nota de Don Ramón', texto: 'Te presta la camioneta: el auto negro fue hacia el paso.' },
     };
     // la camioneta de la granja (para la nota del parabrisas): un punto junto a la puerta del conductor
@@ -203,7 +206,12 @@
       const x = N.x - Math.sin(N.h) * 3.5, z = N.z - Math.cos(N.h) * 3.5;
       perro.bajar(x, z); perro.encontrar(); estado.perro = true;
       dar('perro'); mensaje('¡Lo rescataste! Tu perro salta de la jaula y te llena de lengüetazos.');
-      setTimeout(() => final(), 2200);
+      if (HP.cine) {
+        const y = M.alturaEn(x, z), dx = jugador.pos.x - x, dz = jugador.pos.z - z, L = Math.hypot(dx, dz) || 1, sx = -dz / L, sz = dx / L;
+        HP.cine.reproducir({ tomas: [
+          { de: [x + sx * 3.2, y + 0.9, z + sz * 3.2], a: [x + sx * 2.4 + dx / L * 0.8, y + 1.2, z + sz * 2.4 + dz / L * 0.8], mira: [x, y + 0.5, z], mira2: [(x + jugador.pos.x) / 2, y + 0.8, (z + jugador.pos.z) / 2], seg: 3.6 },
+        ], lineas: [['Vos', '¡Ahí estás! Ya está, ya pasó… nos vamos a casa.', 3.4]], alTerminar: () => final() });
+      } else setTimeout(() => final(), 2200);
     }
     // lo que los vehículos le preguntan a la historia
     HP.historia = {
@@ -403,6 +411,7 @@
         x.fillStyle = 'rgba(20,24,30,.5)'; x.beginPath(); if (x.roundRect) x.roundRect(u - w / 2, v - 12, w, 17, 8); else x.rect(u - w / 2, v - 12, w, 17); x.fill();
         x.fillStyle = '#fff'; x.fillText(s.nombre, u, v);
       }
+      if (HP.gps && HP.gps.ruta && HP.gps.ruta.length > 1) { x.strokeStyle = 'rgba(76,200,255,.95)'; x.lineWidth = 3; x.lineJoin = 'round'; x.beginPath(); HP.gps.ruta.forEach(([wx, wz], i) => { const [a, b] = aMapa(wx, wz, W); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); }
       const [u, v] = aMapa(jugador.pos.x, jugador.pos.z, W);
       x.save(); x.translate(u, v); x.rotate(-jugador.rumbo + Math.PI); x.fillStyle = '#ff4a3d'; x.strokeStyle = '#fff'; x.lineWidth = 2;
       x.beginPath(); x.moveTo(0, -9); x.lineTo(6, 7); x.lineTo(0, 3); x.lineTo(-6, 7); x.closePath(); x.fill(); x.stroke(); x.restore();

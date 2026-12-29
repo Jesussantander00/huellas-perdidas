@@ -63,7 +63,8 @@ Hecho (`audio-mundo.js`): pasos, golpes y puertas grabados (Kenney, CC0), ambien
 - Eco bajo los puentes y en los interiores.
 - **Listo cuando:** con los ojos cerrados se puede decir en qué zona estás.
 
-### Fase 7 · Misiones con escenas
+### Fase 7 · Misiones con escenas — ✅ primera versión hecha
+Hecho (`cine.js`, `telefono.js`, `misiones-pueblo.js`): teléfono con mensajes, misiones y GPS por las calles; escenas de película al empezar y terminar; misiones de carteles (veterinaria), mandados contra reloj (almacén) y seguir al auto negro. La carrera de reparto es a pie o en auto: no hay bicicleta en el juego.
 - Escenas cortas con cámara de película al empezar y terminar cada misión (sin perder el control por mucho tiempo).
 - Un **teléfono** dentro del juego: mensajes de Tomás y de Don Ramón, mapa con GPS que marca la ruta por las calles y la lista de misiones.
 - Misiones nuevas en el pueblo, todas alrededor de la historia: buscar carteles de «perro perdido», seguir al auto negro por las calles, la veterinaria que pide ayuda, carreras de reparto en bicicleta.
@@ -96,4 +97,7 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 - **Sombras:** siguen como antes; en la fase 5 no se tocaron (se pueden hacer más suaves y largas al atardecer).
 - **Escuchar el sonido de verdad:** desde acá solo se puede medir qué capas suenan, no oírlas; ajustar volúmenes después de que lo escuches con auriculares.
 - **Murmullo de gente:** está hecho con ruido filtrado; puede sonar más a viento que a voces.
+- **Mandados:** el tiempo (55 s) está pensado sin haberlo corrido de verdad; ajustarlo cuando lo juegues.
+- **Bicicleta:** el plan decía carreras de reparto en bici; se hicieron a pie o en auto. Si querés bici, es un vehículo nuevo.
+- **El auto negro estacionado** frente al taller desaparece al recargar el juego.
 - **Fluidez real:** medir en tu computadora y en tu celular (desde acá no hay tarjeta gráfica).
