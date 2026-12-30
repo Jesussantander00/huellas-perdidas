@@ -149,7 +149,7 @@
         else tocar('puerta_cierra', 0.12, 0.95, Math.random() * 1.6 - 0.8, 2500);
       }
       // motores del tráfico: los tres autos más cercanos
-      const lista = (trafico ? trafico.autos : []).map((a) => [a, Math.hypot(a.x - p.x, a.z - p.z)]).filter(([, d]) => d < 55).sort((a, b) => a[1] - b[1]).slice(0, 3);
+      const lista = (trafico ? trafico.autos : []).concat((HP.motosRivales || []).filter((m) => m.v > 0.5)).map((a) => [a, Math.hypot(a.x - p.x, a.z - p.z)]).filter(([, d]) => d < 55).sort((a, b) => a[1] - b[1]).slice(0, 3);
       const yaw = HP.camaraTP ? HP.camaraTP.yaw : 0;
       motores.forEach((m, i) => {
         const e = lista[i];

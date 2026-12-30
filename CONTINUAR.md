@@ -44,10 +44,12 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 - **Fase 1 (pelear)** y **Fase 2 (Brasa, el tigre)** están hechas y probadas. Las guarda el commit `cf3d84d` en la rama `claude/mundo-carrera-y-graficos`.
 - **Fase 3 (monstruos)** está **hecha y probada** en la computadora de Jesús, en la carpeta de la rama `claude/fase3-monstruos-en-curso`: 9 monstruos de Mixamo × 5 esencias, noche, oleadas y jefe. El detalle está en `HUELLAS-PERDIDAS.md` («Monstruos»).
 
+- **Fase 4 (motos y autos)** está **hecha y probada**: la moto, los autos estacionados, Los Cuervos y la carrera de Mica. El detalle está en `HUELLAS-PERDIDAS.md` («Motos, Los Cuervos y la carrera»).
+
 ## Lo próximo
 
-1. Seguir con la **Fase 4 (motos y autos)** de `PLAN-JUEGO.md`.
-2. **Ojo con el peso:** el juego armado pesa unos 31,8 MB y el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos hay que achicar algo o separarlo en otro archivo.
+1. Seguir con la **Fase 5 (zonas por piezas)** de `PLAN-JUEGO.md`.
+2. **Ojo con el peso:** el juego armado pesa 31,9 MB (quedan unos 0,1 MB) y el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos hay que achicar algo o separarlo en otro archivo.
 3. **Fluidez en calidad alta:** en la computadora de Jesús el valle anda a unas 51-55 imágenes por segundo sin monstruos y a unas 48 con 7 juntos (en media, más de 57). Para la fase 9.
 
 ## Herramientas de prueba (`herramientas/`)

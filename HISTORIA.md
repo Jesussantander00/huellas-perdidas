@@ -62,12 +62,12 @@ El mismo mundo abierto que ya existe, con zonas nuevas:
 ### Acto 1 · El valle despierta
 - Don Ramón te cuenta la leyenda de los guardianes y de los cuatro sellos.
 - En el taller Ruedas está la **moto vieja de su abuelo**: la arreglás con piezas que juntás en el valle (tu primera moto).
-- **Los Cuervos** aparecen en el pueblo con sus motos y preguntan por «un tigre». Primera persecución en moto.
+- **Los Cuervos** aparecen en el pueblo con sus motos y preguntan por «un tigre». Primera persecución en moto. *(Ya se juega: «Los Cuervos en San Huellas».)*
 - Cruzás el **Portal 1** al **Cañón de las Trampas**: flechas, pinchos y piedras que caen. Jefe: **el Orco Bruto**.
 - **Premio:** se cierra la primera grieta y el tigre aprende **Rugido** (asusta a los monstruos un momento).
 
 ### Acto 2 · Los Cuervos
-- Los Cuervos le roban cristales al pueblo. Mica te desafía a una **carrera en el cañón**: si ganás, te dice dónde se esconden.
+- Los Cuervos le roban cristales al pueblo. Mica te desafía a una **carrera en el cañón**: si ganás, te dice dónde se esconden. *(La carrera ya se juega: «La carrera de Mica».)*
 - Seguís sus marcas de ruedas hasta la **Mina abandonada** (Portal 2): vagonetas, puentes colgantes, gas y pisos que se rompen. Jefe: **el Rey Hongo**.
 - Descubrís que Los Cuervos sacan de la mina cristales grises para el Coleccionista.
 - **Premio:** el tigre aprende **Rastreo**: huele las **huellas** de monstruos, personas y tesoros y te las muestra brillando en el piso.

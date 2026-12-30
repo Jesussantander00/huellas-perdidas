@@ -180,7 +180,9 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 | Silenciar | Botón 🔊 | Botón 🔊 |
 | Subir o bajar de un vehículo | E (cerca de la puerta) | Botón ✋ |
 | Manejar | W/S acelerar, frenar y marcha atrás · A/D doblar | Palanca |
-| Freno de mano | Espacio | Botón ⤒ |
+| Freno de mano (autos) | Espacio | Botón ⤒ |
+| Moto: saltar | Espacio | Botón ⤒ |
+| Moto: caballito | Shift | Botón » |
 
 ### El valle
 
@@ -415,6 +417,14 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 - **Cómo se convierten**: `mixamo/convertir_blender.py` les pasa las 8 animaciones y los achica; `herramientas/conversion/monstruos.sh` hace todo junto y `armar_monstruos.mjs` los mete en el juego.
 - **Pruebas**: `herramientas/pruebas/monstruos-pelea.js` (gana y pierde contra las 45 combinaciones), `monstruos-galeria.js` y `monstruos-fotos.js` (fotos), y `monstruos-fluidez.json`.
 
+### Motos, Los Cuervos y la carrera (plan del juego, fase 4)
+
+- **«Los Cuervos en San Huellas»**: tres motoqueros en la avenida preguntan por un tigre y escapan. Se los persigue con la moto o con un auto por un circuito de 718 m (pueblo, bosque, granja) y se los voltea tocándolos: 2, 3 y 2 toques. Después de un toque tambalean y van más lento. Se levantan solos: nadie se lastima. Si se alejan demasiado, se escapan y vuelven a la avenida. Premio: un cristal gris.
+- **«La carrera de Mica»**: 869 m desde la salida de la granja, por el paso y el cañón, con cuatro rampas de madera y tres rivales. Premio: los guantes de Mica. Guarda tu mejor tiempo y se puede repetir.
+- **Tránsito:** los autos frenan si dejás un vehículo en la calle y, si llegan al final del camino con vos cerca, pegan la vuelta (antes quedaban tapando el paso). El choque usa el tamaño real de cada auto.
+- **Prueba automática (29 de diciembre de 2026):** un piloto automático ganó la carrera (34 s) y la perdió quedándose quieto (Mica llegó a los 44 s, y la revancha arranca bien). Ganó la persecución en 154 y 177 s con varias caídas; una persona debería tardar menos.
+- **Código:** `moto.js` (la moto, la postura del que maneja y los cascos) y `cuervos.js` (la banda, la persecución y la carrera).
+
 ### Rendimiento y prueba de fluidez (plan de realismo, fase 8)
 
 - **Qué pesaba**:
@@ -555,6 +565,8 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 
 - **La camioneta** está estacionada en la granja, junto al camino. Se puede manejar desde que leés la nota de Don Ramón. Es azul, con cabina cerrada y caja de carga atrás. El perro viaja en la caja. Llega a unos 94 km/h.
 - **El buggy** es el coche de la carrera, abierto y con jaula. Está a la entrada del desierto, al bajar del paso, y llega a unos 119 km/h. El niño se ve al volante y el perro va al lado. Tiene candado hasta que terminás la historia.
+- **La moto del abuelo** está en la vereda del taller Ruedas, abierta desde el principio. Se inclina en las curvas, hace caballito, salta y llega a unos 111 km/h. Si chocás fuerte de frente te caés: la levantás y seguís. El perro viaja en el cajón de atrás.
+- **Los autos estacionados del pueblo** (sedán, compacto, familiar y furgón) se pueden manejar todos. No se guardan: si los dejás lejos, vuelven a su lugar.
 - **El auto negro** es el del secuestrador: camioneta negra con una jaula en la caja. Lo maneja un piloto automático que sigue el camino. No se puede manejar.
 - **Manejo:** acelera, frena, va marcha atrás y tiene freno de mano. Sube y baja lomas, y la pendiente lo ayuda o lo frena. Fuera del camino va más lento (la camioneta más que el buggy) y en las crestas de los médanos puede saltar. Choca con árboles, rocas, casas, cercas y el otro vehículo, y no sube paredes muy empinadas.
 - **El perro se sube solo** si te está siguiendo y está a menos de 30 m. Al bajar, baja con vos.

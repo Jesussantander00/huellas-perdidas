@@ -43,7 +43,8 @@
       #mision-hud{position:fixed;top:112px;left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:14px;background:rgba(10,30,45,.6);color:#fff;font-size:14px;z-index:5;white-space:nowrap;text-align:center}
       #mision-hud[hidden]{display:none} #mision-hud em{font-style:normal;color:#5fd0ff;margin-left:6px}
       #mision-hud .alerta{color:#ff8a65}
-      @media (max-height:450px){#mision-hud{top:92px;font-size:13px} #panel-tel{height:92vh}}`;
+      body:has(#mision-hud:not([hidden])) #mensaje{top:150px}
+      @media (max-height:450px){#mision-hud{top:92px;font-size:13px} body:has(#mision-hud:not([hidden])) #mensaje{top:122px} #panel-tel{height:92vh}}`;
     document.head.appendChild(css);
     const boton = document.createElement('button'); boton.id = 'b-tel'; boton.className = 'b-hud'; boton.title = boton.ariaLabel = 'Teléfono (T)';
     boton.innerHTML = '📱<span class="globo" hidden></span>'; document.body.appendChild(boton);

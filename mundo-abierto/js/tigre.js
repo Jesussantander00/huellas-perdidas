@@ -218,8 +218,10 @@
     // pose del chico arriba del tigre: sentado
     const qW = new THREE.Quaternion(), qP = new THREE.Quaternion(), qR = new THREE.Quaternion(), R = new V3();
     function rotW(b, eje, ang) { if (!b || !b.parent) return; b.getWorldQuaternion(qW); b.parent.getWorldQuaternion(qP); qR.setFromAxisAngle(eje, ang); qW.premultiply(qR); b.quaternion.copy(qP.invert().multiply(qW)); b.updateMatrixWorld(true); }
-    jugador.poseMontado = (N) => {
-      if (!B.montado || !N || !N.huesos) return;
+    const poseMoto = jugador.poseMontado; // (en la moto manda vehiculos.js)
+    jugador.poseMontado = (N, dt) => {
+      if (!B.montado) return poseMoto && poseMoto(N, dt);
+      if (!N || !N.huesos) return;
       const H = N.huesos; R.set(-Math.cos(B.h), 0, Math.sin(B.h));
       rotW(H.LeftUpLeg, R, 1.3); rotW(H.RightUpLeg, R, 1.3); rotW(H.LeftLeg, R, -1.4); rotW(H.RightLeg, R, -1.4);
       const Fz = new V3(Math.sin(B.h), 0, Math.cos(B.h)); rotW(H.LeftUpLeg, Fz, -0.35); rotW(H.RightUpLeg, Fz, 0.35);

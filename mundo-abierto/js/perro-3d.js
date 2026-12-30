@@ -64,13 +64,14 @@
     // arriba de un vehículo: va sentado en su lugar (sigue mirando hacia adelante)
     perro.montado = false;
     perro.montadoEn = null;
-    perro.montar = function (padre, asiento, anim = 'Idle') {
+    perro.montar = function (padre, asiento, anim = 'Idle', escala = 1) {
+      grupo.scale.setScalar(escala);
       perro.montado = true; perro.montadoEn = padre; padre.add(grupo);
       grupo.position.copy(asiento); grupo.rotation.set(0, Math.PI, 0);
       if (mixer) poner(anim, 0.2); else perro.animMontado = anim;
     };
     perro.bajar = function (x, z) {
-      perro.montado = false; perro.montadoEn = null; escena.add(grupo);
+      perro.montado = false; perro.montadoEn = null; grupo.scale.setScalar(1); escena.add(grupo);
       pos.set(x, M.alturaEn(x, z), z); grupo.position.copy(pos); perro.rapidez = 0;
     };
     let perroEnAgua = false, tSacudon = 0;

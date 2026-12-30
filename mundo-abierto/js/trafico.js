@@ -160,6 +160,12 @@
       a.giro += a.v * dt / (a.radio || 0.35); for (const r of a.ruedas) r.rotation.x = -a.giro;
       a.x = p.x; a.z = p.z; a.tx = p.tx; a.tz = p.tz;
     }
+    function darVuelta(a, dt) {
+      const q = a.vuelta; a.v = 3.2; q.t = Math.min(Math.PI, q.t + a.v / CARRIL * dt); const c = Math.cos(q.t), s = Math.sin(q.t);
+      a.x = q.cx + (q.rx * c + q.tx * s) * CARRIL; a.z = q.cz + (q.rz * c + q.tz * s) * CARRIL; a.tx = q.tx * c - q.rx * s; a.tz = q.tz * c - q.rz * s;
+      a.g.position.set(a.x, M.alturaEn(a.x, a.z), a.z); a.g.rotation.y = Math.atan2(-a.tx, -a.tz); a.giro += a.v * dt / (a.radio || 0.35); for (const r of a.ruedas) r.rotation.x = -a.giro;
+      if (q.t >= Math.PI) { a.vuelta = null; a.nombre = a.nombre[1] + a.nombre[0]; a.R = RECORRIDOS[a.nombre]; a.s = 0; }
+    }
     const enCruce = (x, z, m = 6) => CENTROS.some((c) => Math.abs(x - c.x) < m && Math.abs(z - c.z) < m);
     function actualizarAuto(a, dt, lejos) {
       const R = a.R;
@@ -191,12 +197,19 @@
         const rx = o.x - a.x, rz = o.z - a.z, adel = rx * a.tx + rz * a.tz, lat = Math.abs(rx * a.tz - rz * a.tx);
         if (adel > 0 && adel < 18 && lat < 2.4) frenarEn = Math.min(frenarEn, adel - a.T.largo / 2 - 3);
       }
+      // lo que dejaste estacionado en la calle (frena; si no se mueve en un rato, pasa igual)
+      if ((a.tTapado || 0) < 9) for (const o of vehiculos ? vehiculos.lista : []) {
+        if (o.oculto || o === vehiculos.conduciendo) continue;
+        const rx = o.x - a.x, rz = o.z - a.z, adel = rx * a.tx + rz * a.tz, lat = Math.abs(rx * a.tz - rz * a.tx);
+        if (adel > 0 && adel < 14 && lat < 1.7) { frenarEn = Math.min(frenarEn, adel - a.T.largo / 2 - 2.6); a.tTapado = (a.tTapado || 0) + dt; }
+      }
       // la persona (a pie o manejando)
       const pv = vehiculos && vehiculos.conduciendo, jx = pv ? pv.x : jugador.pos.x, jz = pv ? pv.z : jugador.pos.z;
       { const rx = jx - a.x, rz = jz - a.z, adel = rx * a.tx + rz * a.tz, lat = Math.abs(rx * a.tz - rz * a.tx);
         if (adel > 0 && adel < 16 && lat < (pv ? 2.6 : 1.9)) { frenarEn = Math.min(frenarEn, adel - (pv ? 6 : 4)); if (a.v < 0.5) a.tQuieto += dt; } else a.tQuieto = 0; }
       if (a.tQuieto > 1.6 && (a.tBocina -= dt) <= 0) { a.tBocina = 3.5; if (!lejos && HP.sonido && HP.sonido.bocina) HP.sonido.bocina(Math.max(0, 1 - Math.hypot(jx - a.x, jz - a.z) / 40)); }
       if (frenarEn < Infinity) vObj = Math.min(vObj, Math.sqrt(2 * 5 * Math.max(0, frenarEn)));
+      if (a.tTapado > 0 && a.v > 3) a.tTapado = Math.max(0, a.tTapado - dt * 2);
       const antes = a.v;
       a.v += Math.max(-8 * dt, Math.min(2.6 * dt, vObj - a.v)); if (a.v < 0.05 && vObj < 0.05) a.v = 0;
       a.frena = a.v < antes - 0.01 || (a.v < 0.2 && vObj < 0.3);
@@ -207,7 +220,10 @@
     const ESTACIONADOS = [[CA.x - 2.9, -66, 0], [CA.x - 2.9, -75, 0], [CA.x + 2.9, -26, Math.PI], [CA.x + 2.9, -17, Math.PI], [CA.x - 2.9, -20, 0], [21, -32.5, Math.PI / 2], [CB.x + 2.9, -70, Math.PI]];
     for (const [x, z, r] of ESTACIONADOS) {
       const tipo = ['sedan', 'hatch', 'familiar', 'furgon'][Math.floor(Math.random() * 4)];
-      const a = crearAuto(tipo, COLORES_AUTO[colorI++ % COLORES_AUTO.length]);
+      const color = COLORES_AUTO[colorI++ % COLORES_AUTO.length];
+      // son autos de verdad: te podés subir a cualquiera (vehiculos.js)
+      if (HP.vestirAuto && vehiculos && vehiculos.agregar) { vehiculos.agregar({ id: 'pueblo' + ESTACIONADOS.findIndex((e) => e[0] === x && e[1] === z), tipo, color, x, z, h: r - Math.PI }); continue; }
+      const a = crearAuto(tipo, color);
       a.g.position.set(x, M.alturaEn(x, z), z); a.g.rotation.y = r; escena.add(a.g);
       C.caja(x, z, Math.abs(Math.sin(r)) > 0.5 ? a.T.largo : a.T.ancho, Math.abs(Math.sin(r)) > 0.5 ? a.T.ancho : a.T.largo, 0, 1.6);
     }
@@ -421,12 +437,12 @@
       }
       for (let i = autos.length - 1; i >= 0; i--) {
         const a = autos[i], dj = Math.hypot(jugador.pos.x - a.x, jugador.pos.z - a.z);
-        actualizarAuto(a, dt, dj > 120);
+        if (a.vuelta) darVuelta(a, dt); else actualizarAuto(a, dt, dj > 120);
         // luces: faros de noche, pilotos al frenar
         a.faro.emissiveIntensity = 0.15 + noche * 3; a.piloto.emissiveIntensity = (a.frena ? 2.4 : 0.25) + noche * 0.8;
         // se va: al final del recorrido y lejos tuyo (o sobran autos)
         if (a.s >= a.R.L - 1 && (dj > 45 || autos.length > quiereAutos)) { escena.remove(a.g); autos.splice(i, 1); }
-        else if (a.s >= a.R.L - 1) a.s = a.R.L - 1;
+        else if (a.s >= a.R.L - 1 && !a.vuelta) { const rx = -a.tz, rz = a.tx; a.vuelta = { t: 0, cx: a.x - rx * CARRIL, cz: a.z - rz * CARRIL, tx: a.tx, tz: a.tz, rx, rz }; } // estás cerca: pega la vuelta y se va por donde vino (antes quedaba tapando el camino)
         // no te atraviesa: si estás a pie adentro del auto, te empuja
         const pv = vehiculos && vehiculos.conduciendo;
         if (!pv && dj < 3) {
@@ -434,7 +450,17 @@
           const hl = a.T.largo / 2 + 0.3, ha = a.T.ancho / 2 + 0.3;
           if (Math.abs(lon) < hl && Math.abs(lat) < ha) { const salir = ha - Math.abs(lat), salirL = hl - Math.abs(lon); if (salir < salirL) { const sg = Math.sign(lat) || 1; jugador.pos.x += a.tz * salir * sg; jugador.pos.z -= a.tx * salir * sg; } else { const sg = Math.sign(lon) || 1; jugador.pos.x += a.tx * salirL * sg; jugador.pos.z += a.tz * salirL * sg; } }
         }
-        if (pv && Math.hypot(pv.x - a.x, pv.z - a.z) < 3.2) { const ux = (pv.x - a.x), uz = (pv.z - a.z), l = Math.hypot(ux, uz) || 1; pv.x = a.x + ux / l * 3.2; pv.z = a.z + uz / l * 3.2; pv.v *= -0.25; if (HP.sonido && HP.sonido.golpe) HP.sonido.golpe(0.6); }
+        if (pv) { // choque con lo que manejás, con el tamaño de cada uno (la moto pasa entre los autos)
+          const rx = pv.x - a.x, rz = pv.z - a.z, lon = rx * a.tx + rz * a.tz, lat = rx * a.tz - rz * a.tx, hl = a.T.largo / 2 + (pv.moto ? 0.65 : 1.5), ha = a.T.ancho / 2 + (pv.moto ? 0.3 : 0.95);
+          if (Math.abs(lon) < hl && Math.abs(lat) < ha && Math.abs(pv.y - a.g.position.y) < 1.5) {
+            const sL = hl - Math.abs(lon), sA = ha - Math.abs(lat), costado = sA < sL, rel = Math.hypot(Math.sin(pv.h) * pv.v - a.tx * a.v, Math.cos(pv.h) * pv.v - a.tz * a.v), sg = Math.sign(costado ? lat : lon) || 1;
+            if (costado) { pv.x += a.tz * sA * sg; pv.z -= a.tx * sA * sg; } else { pv.x += a.tx * sL * sg; pv.z += a.tz * sL * sg; }
+            const nx = (costado ? a.tz : a.tx) * sg, nz = (costado ? -a.tx : a.tz) * sg, dePunta = Math.abs(Math.sin(pv.h) * nx + Math.cos(pv.h) * nz);
+            if (pv.moto && dePunta > 0.55 && rel > 11) vehiculos.caer(pv, rel); else pv.v *= dePunta > 0.55 ? -0.25 : 0.97;
+            if (rel > 2 && (a.tGolpe || 0) <= 0) { a.tGolpe = 0.6; if (HP.sonido && HP.sonido.golpe) HP.sonido.golpe(Math.min(0.8, rel / 20)); }
+          }
+          a.tGolpe = (a.tGolpe || 0) - dt;
+        }
       }
       // gente: se van cuando sobran (de noche), lejos tuyo
       for (let i = gente.length - 1; i >= 0; i--) {
@@ -446,7 +472,7 @@
       }
       if (dP < 160) actualizarPalomas(dt);
     }
-    const api = { actualizar, autos, gente, RECORRIDOS, nodos, palomas: pal, crearAuto };
+    const api = { actualizar, autos, gente, RECORRIDOS, nodos, palomas: pal, crearAuto, armarMichelle };
     HP.trafico = api;
     return api;
   };

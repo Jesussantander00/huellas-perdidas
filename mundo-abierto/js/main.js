@@ -116,6 +116,7 @@
   const cine = HP.crearCine(camara);
   const telefono = HP.crearTelefono(escena, jugador, misiones);
   const misPueblo = HP.crearMisionesPueblo(escena, jugador, misiones, pueblo, vivo, telefono, trafico, cine);
+  const cuervos = HP.crearCuervos(escena, jugador, misiones, trafico, telefono, cine);
   const rendimiento = HP.crearRendimiento(escena, camara, renderizador, jugador, Q, cine);
   const rajaduras = HP.crearRajaduras(escena, camaraTP);
   const combate = HP.crearCombate(escena, camara, jugador, camaraTP, cine);
@@ -257,6 +258,7 @@
     rendimiento.actualizar(dt);
     telefono.actualizar(dt, ahora / 1000);
     misPueblo.actualizar(dt, ahora / 1000);
+    cuervos.actualizar(dt, ahora / 1000);
     entorno.seguir(jugador.pos, ahora / 1000);
     diaNoche.actualizar(dt);
     clima.actualizar(dt, ahora / 1000, camara.position);

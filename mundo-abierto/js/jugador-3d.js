@@ -219,7 +219,7 @@
     const cuerpo = crearCuerpo();
     escena.add(cuerpo.g);
     cargarNino(cuerpo).catch((e) => console.info('[jugador] sin modelo del niño (se usa el muñeco): ' + e.message));
-    const pos = new THREE.Vector3(inicio.x, M.alturaEn(inicio.x, inicio.z), inicio.z);
+    const pos = new THREE.Vector3(inicio.x, (HP.piso || M.alturaEn)(inicio.x, inicio.z), inicio.z);
     const vel = new THREE.Vector3();
     let vy = 0, enSuelo = true, rumbo = inicio.rumbo || Math.PI, fase = 0, coyote = 0;
 
@@ -233,11 +233,11 @@
     }
     function desmontar(x, z, r) {
       montado = null; escena.add(cuerpo.g); cuerpo.g.visible = true; cuerpo.g.rotation.set(0, r, 0);
-      pos.set(x, M.alturaEn(x, z), z); vel.set(0, 0, 0); vy = 0; enSuelo = true; rumbo = r;
+      pos.set(x, (HP.piso || M.alturaEn)(x, z), z); vel.set(0, 0, 0); vy = 0; enSuelo = true; rumbo = r;
     }
     // llevar al jugador a otro lugar (al salir de un portal): al suelo, con el rumbo dado
     function teletransportar(x, z, r) {
-      pos.set(x, M.alturaEn(x, z), z); vel.set(0, 0, 0); vy = 0; enSuelo = true; if (r != null) rumbo = r;
+      pos.set(x, (HP.piso || M.alturaEn)(x, z), z); vel.set(0, 0, 0); vy = 0; enSuelo = true; if (r != null) rumbo = r;
       cuerpo.g.position.copy(pos); cuerpo.g.rotation.y = rumbo;
     }
     function actualizar(dt, E, yawCamara) {
@@ -255,7 +255,7 @@
 
       // paso horizontal con colisión de pendiente: si es muy empinado y subimos, se frena
       let nx = pos.x + (vel.x + empuje.x) * dt, nz = pos.z + (vel.z + empuje.z) * dt;
-      const hA = M.alturaEn(pos.x, pos.z), hN = M.alturaEn(nx, nz);
+      const hA = (HP.piso || M.alturaEn)(pos.x, pos.z), hN = (HP.piso || M.alturaEn)(nx, nz);
       if (hN > hA + 0.02) {
         const n = M.normalEn(nx, nz);
         if (n.y < PENDIENTE_MAX) {
@@ -283,7 +283,7 @@
 
       // vertical: salto y gravedad
       // el piso es el terreno o, en las torres de saltos, la plataforma que tiene debajo
-      const suelo = Math.max(M.alturaEn(pos.x, pos.z), HP.plataformas ? HP.plataformas.suelo(pos.x, pos.z, pos.y) : -Infinity);
+      const suelo = Math.max((HP.piso || M.alturaEn)(pos.x, pos.z), HP.plataformas ? HP.plataformas.suelo(pos.x, pos.z, pos.y) : -Infinity);
       coyote = enSuelo ? 0.12 : coyote - dt;
       let saltoNuevo = false; const estabaEnSuelo = enSuelo;
       if (E.saltar && coyote > 0) { vy = SALTO; enSuelo = false; coyote = 0; saltoNuevo = true; }
@@ -307,7 +307,7 @@
       if (cuerpo.nino) {
         cuerpo.g.updateMatrixWorld(true);
         animarNino(cuerpo.nino, dt, rapidez, enSuelo, vy, saltoNuevo, enSuelo && !estabaEnSuelo && !saltoNuevo,
-          { vel, rumbo, alturaEn: (x, z) => ((HP.pista && HP.pista.activa) || pos.y - M.alturaEn(pos.x, pos.z) > 0.5 ? pos.y : M.alturaEn(x, z)), raiz: pos.y, mirar: HP.queMirar ? HP.queMirar(pos) : null });
+          { vel, rumbo, alturaEn: (x, z) => ((HP.pista && HP.pista.activa) || pos.y - (HP.piso || M.alturaEn)(pos.x, pos.z) > 0.5 ? pos.y : (HP.piso || M.alturaEn)(x, z)), raiz: pos.y, mirar: HP.queMirar ? HP.queMirar(pos) : null });
         if (api.pose) api.pose(cuerpo.nino, dt, rumbo);
         return;
       }

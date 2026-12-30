@@ -27,6 +27,8 @@
       chapita: { icono: '🏷️', nombre: 'Chapita con tu teléfono', texto: 'Te la dio el Dr. Martín por pegar los carteles. Va en el collar de tu perro.' },
       propina: { icono: '🪙', nombre: 'Propina de Don Pepe', texto: 'Por hacer los tres repartos del almacén a tiempo.' },
       patente: { icono: '🔖', nombre: 'Patente del auto negro', texto: 'HP 482 SH. Lo seguiste hasta el Taller Mecánico Ruedas.' },
+      cristal: { icono: '💎', nombre: 'Cristal gris', texto: 'Lo llevaban Los Cuervos. Está frío y atrae a los monstruos.' },
+      guantes: { icono: '🧤', nombre: 'Guantes de Mica', texto: 'Te los dio por ganarle la carrera del paso.' },
       nota: { icono: '📝', nombre: 'Nota de Don Ramón', texto: 'Te presta la camioneta: el auto negro fue hacia el paso.' },
     };
     // la camioneta de la granja (para la nota del parabrisas): un punto junto a la puerta del conductor
@@ -215,7 +217,7 @@
     }
     // lo que los vehículos le preguntan a la historia
     HP.historia = {
-      disponible(id) { return id === 'camioneta' ? estado.paso >= 6 : id === 'buggy' ? estado.paso >= FIN : false; },
+      disponible(id) { return id === 'camioneta' ? estado.paso >= 6 : id === 'buggy' ? estado.paso >= FIN : id !== 'negro'; },
       motivo(id) {
         if (id === 'camioneta') return 'Es la camioneta de Don Ramón, el granjero. No es tuya… por ahora.';
         if (id === 'buggy') return 'Un buggy de carreras con candado. Quizás cuando encuentres a tu perro…';
@@ -260,7 +262,7 @@
     // E / ✋: manejando, baja del vehículo; si no, primero la misión y después subir a un vehículo
     function accion() {
       const V = HP.vehiculos;
-      if (V && V.conduciendo) return V.usar();
+      if (V && V.conduciendo) return cercaDe && cercaDe.manejando ? usar() : V.usar();
       if (cercaDe) return usar();
       if (V) V.usar();
     }
@@ -406,7 +408,7 @@
       for (const hu of huesos) if (hu.h.visible) { const [u, v] = aMapa(hu.x, hu.z, W); x.fillStyle = '#f4ecd8'; x.beginPath(); x.arc(u, v, 2.5, 0, 7); x.fill(); }
       const p = PASOS[estado.paso];
       if (p.donde) { const [u, v] = aMapa(p.donde.x, p.donde.z, W); x.font = '20px system-ui'; x.fillText('⭐', u, v + 7); }
-      if (HP.vehiculos) for (const ve of HP.vehiculos.lista) if (ve !== HP.vehiculos.conduciendo) { const [u, v] = aMapa(ve.x, ve.z, W); x.font = '16px system-ui'; x.fillText(ve.tipo === 'buggy' ? '🏎️' : '🛻', u, v + 6); }
+      if (HP.vehiculos) for (const ve of HP.vehiculos.lista) if (ve !== HP.vehiculos.conduciendo) { const [u, v] = aMapa(ve.x, ve.z, W); x.font = '16px system-ui'; if (!ve.casa) x.fillText(ve.moto ? '🏍️' : ve.tipo === 'buggy' ? '🏎️' : '🛻', u, v + 6); }
       if (HP.marcasMapa) for (const mk of HP.marcasMapa()) { const [u, v] = aMapa(mk.x, mk.z, W); x.font = '15px system-ui'; x.fillText(mk.icono, u, v + 5); }
       if (estado.perro || perro.estado !== 'perdido') { const [u, v] = aMapa(perro.pos.x, perro.pos.z, W); x.font = '16px system-ui'; x.fillText('🐕', u, v + 6); }
       x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center';
@@ -455,9 +457,11 @@
       } else $('objetivo').querySelector('em').textContent = '';
       $('flecha').hidden = !p.donde;
       // otros puntos para usar (Don Ramón, desafíos, misiones secundarias): el de la historia va primero
-      if (!cercaDe && !(HP.vehiculos && HP.vehiculos.conduciendo)) {
+      const alVolante = HP.vehiculos && HP.vehiculos.conduciendo; // manejando solo sirven los puntos pensados para eso, y despacio
+      if (!cercaDe && !(alVolante && Math.abs(alVolante.v) > 3)) {
         let dMin = Infinity;
         for (const q of HP.puntos) {
+          if (alVolante && !q.manejando) continue;
           if (q.activo && !q.activo()) continue;
           const d = Math.hypot(jugador.pos.x - q.x, jugador.pos.z - q.z);
           if (d < (q.r || 2.6) && d < dMin) { dMin = d; cercaDe = q; }
