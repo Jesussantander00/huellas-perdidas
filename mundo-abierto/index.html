@@ -99,7 +99,7 @@
 <button id="b-inv" class="b-hud" aria-label="Mochila (I)" title="Mochila (I)">🎒</button>
 <button id="b-ajustes" class="b-hud" aria-label="Ajustes" title="Ajustes">⚙️</button>
 <button id="b-accion" class="b-hud" aria-label="Usar (E)" hidden>✋</button>
-<div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🐕 perro · 🛻 vehículos · 🌀 portales · 🧑‍🌾 Tomás · 👨‍🌾 Don Ramón · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
+<div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🔧 piezas · 🛻 vehículos · 🌀 portales · 🧑‍🌾 Tomás · 👨‍🌾 Don Ramón · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
 <div id="panel-inv" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Mochila</h2><ul id="lista-inv"></ul><p>🦴 Huesos: <b id="inv-huesos"></b></p></div>
 <div id="panel-ajustes" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Ajustes</h2>
   <div class="fila-aj"><b>Calidad</b><span data-aj="calidad"><button data-v="auto">Automática</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="baja">Baja</button></span></div>
@@ -108,7 +108,7 @@
   <div class="fila-aj"><b>Mostrar fps</b><span data-aj="fps"><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
   <p id="aj-estado"></p><p><small>La calidad se aplica al recargar el mundo (se guarda la partida antes). Si los fps bajan de 50 (30 en celular), el juego baja solo: primero el brillo y color, después la nitidez, la vegetación y las sombras.</small></p>
   <p><small>Autos: «Kiri 86», «Ukrainer 79», «Fairheaven SW 84», «Shvan 92» y «Conquer 89», de Daniel Zhabotinsky (sketchfab.com/DanielZhabotinsky), licencia CC BY 4.0, achicados y con otra pintura y patente. Plantas y materiales: Poly Haven (CC0).</small></p></div>
-<div id="final" class="panel" hidden><h2>¡Lo rescataste! 🐕</h2><p>Seguiste las pistas por el valle, cruzaste la montaña y alcanzaste al auto negro en el cañón. Tu perro está a salvo y ahora te acompaña a todos lados.</p><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small>Historia completada. Ya podés usar el buggy y recorrer todo el mundo libremente.</small></p><button id="b-seguir">Seguir explorando</button></div>
+<div id="final" class="panel" hidden><h2>Fin del acto 1 🐯</h2><p>Encontraste a Brasa, arreglaste la moto del abuelo y cerraste el primer sello. Quedan tres… y Los Cuervos ya saben quién sos.</p><ul id="final-niveles" style="list-style:none;padding:0;line-height:1.8"></ul><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small>Brasa ya sabe rugir (R o 🐯). También podés usar el buggy y correrle a Mica.</small></p><button id="b-seguir">Seguir explorando</button></div>
 
 <div id="tactil" hidden>
   <div id="palanca"><i></i></div>
@@ -137,7 +137,6 @@
 <script src="js/construcciones.js"></script>
 <script src="js/controles.js"></script>
 <script src="js/jugador-3d.js"></script>
-<script src="js/perro-3d.js"></script>
 <script src="js/autos-reales.js"></script>
 <script src="js/moto.js"></script>
 <script src="js/vehiculos.js"></script>
@@ -161,6 +160,7 @@
 <script src="js/grietas.js"></script>
 <script src="js/trampas.js"></script>
 <script src="js/tigre.js"></script>
+<script src="js/historia.js"></script>
 <script src="js/agua.js"></script>
 <script src="js/posprocesado.js"></script>
 <script src="js/camara-3d.js"></script>

@@ -566,7 +566,7 @@
       const enPueblo = M.PUEBLO && M.pesoPueblo(p.x, p.z) > 0.1;
       // al amanecer, los de la noche se van (si no están peleando)
       for (const e of [...enemigos]) if (e.noche && (e.estado === 'quieto' || e.estado === 'vuelve') && (!noche || Math.hypot(e.x - p.x, e.z - p.z) > 80)) { if (!noche) { particulas(8, 'humo', e.x, e.y + 0.4, e.z, 1.5); } quitarEnemigo(e); }
-      if (!noche || maneja || enPueblo || oleada || J.muerto || (cine && cine.activa)) return;
+      if (!noche || maneja || (HP.historia && !HP.historia.desde('leyenda')) || enPueblo || oleada || J.muerto || (cine && cine.activa)) return;
       if (!C.avisoNoche) { C.avisoNoche = true; HP.guardado.guardar(); if (HP.telefono && HP.telefono.recibir) HP.telefono.recibir('Don Ramón', 'Es de noche: salen monstruos de la grieta. Las fogatas son lugares seguros, ahí no se acercan.', 'ramon-noche'); }
       if ((tSpawn -= dt) > 0) return;
       tSpawn = 4 + Math.random() * 4;
@@ -590,7 +590,7 @@
     // golpear, esquivar, bloquear, honda
     // =====================================================================
     const enSuelo = () => jugador.enSuelo;
-    const puede = () => !J.muerto && !jugador.montado && !(HP.vehiculos && HP.vehiculos.conduciendo) && !(cine && cine.activa);
+    const puede = () => !J.muerto && !HP.sinPalo && !jugador.montado && !(HP.vehiculos && HP.vehiculos.conduciendo) && !(cine && cine.activa);
     function dirEntrada() {
       const E = HP.entrada, l = Math.hypot(E.mx, E.mz); if (l < 0.2) return null;
       const y = camaraTP.yaw, s = Math.sin(y), c = Math.cos(y);
@@ -961,7 +961,7 @@
       }
       tHudVisible = Math.max(enPelea || J.vida < J.vidaMax ? 0.5 : 0, tHudVisible - dt);
       hud.style.opacity = tHudVisible > 0 && !(HP.vehiculos && HP.vehiculos.conduciendo) ? '1' : '0';
-      palo.visible = palo.visible && !jugador.montado && !(HP.vehiculos && HP.vehiculos.conduciendo);
+      palo.visible = palo.visible && !HP.sinPalo && !jugador.montado && !(HP.vehiculos && HP.vehiculos.conduciendo);
       if (tMsj > 0 && (tMsj -= dt) <= 0) msj.classList.remove('visible');
       pintarHud();
     }

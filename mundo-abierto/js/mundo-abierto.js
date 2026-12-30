@@ -42,10 +42,10 @@
   const SECTORES = [
     { id: 'pradera',  nombre: 'Pradera inicial',   x: 0,    z: 45,   r: 60, aviso: 'Aprendé a moverte: caminá, corré y saltá.' },
     { id: 'bosque',   nombre: 'El bosque',         x: 118,  z: -40,  r: 62, aviso: 'Algo pasó por acá…' },
-    { id: 'rural',    nombre: 'Zona rural',        x: 88,   z: -155, r: 55, aviso: 'Una granja. Quizás alguien vio al perro.' },
+    { id: 'rural',    nombre: 'Zona rural',        x: 88,   z: -155, r: 55, aviso: 'La granja de Don Ramón.' },
     { id: 'colina',   nombre: 'La colina',         x: -45,  z: -200, r: 55, aviso: 'Desde arriba se ve todo el valle.' },
-    { id: 'busqueda', nombre: 'Zona de búsqueda',  x: -140, z: -90,  r: 55, aviso: 'Las huellas siguen hacia el oeste.' },
-    { id: 'pueblo',   nombre: 'San Huellas',       x: -20,  z: -42,  r: 48, aviso: 'El pueblo del valle. Alguien tiene que haber visto algo.' },
+    { id: 'busqueda', nombre: 'El campamento',  x: -140, z: -90,  r: 55, aviso: 'Alguien acampó acá… y se fue apurado.' },
+    { id: 'pueblo',   nombre: 'San Huellas',       x: -20,  z: -42,  r: 48, aviso: 'El pueblo del valle.' },
   ];
   // el camino de tierra que une los sectores (curva suave por estos puntos)
   const PUNTOS_CAMINO = [
@@ -59,6 +59,7 @@
     { x: 88, z: -158, r: 30 },  // patio de la granja
     { x: -44, z: -207, r: 9 },  // mirador en la cima
     { x: -145, z: -88, r: 16 }, // claro de la búsqueda
+    { x: -100, z: 8, r: 12 },   // ruinas del cerro
   ];
   // ---------- el pueblo de San Huellas, en el centro del valle ----------
   // Terreno plano a 5 m. Calles de asfalto (8 m) con manzanas a la altura de la vereda (+0,15 m).

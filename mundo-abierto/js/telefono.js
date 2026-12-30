@@ -110,7 +110,7 @@
     const fuentes = [];
     function listaMisiones() {
       const p = misiones.PASOS[misiones.estado.paso], fin = misiones.estado.paso >= misiones.FIN;
-      const l = [{ id: 'historia', icono: '🐕', nombre: 'Huellas en el valle', objetivo: fin ? 'Historia terminada' : p.objetivo, hecha: fin, x: p.donde ? p.donde.x : null, z: p.donde ? p.donde.z : null }];
+      const l = [{ id: 'historia', icono: '🐯', nombre: 'Rugido del valle' + (api.nivel ? ' · ' + api.nivel() : ''), objetivo: p.objetivo, extra: HP.actos ? HP.actos.NIVELES.map((n, i) => HP.actos.estrellas(i)).join(' ') : '', hecha: fin, x: p.donde ? p.donde.x : null, z: p.donde ? p.donde.z : null }];
       for (const f of fuentes) l.push(...f());
       return l;
     }

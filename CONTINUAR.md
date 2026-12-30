@@ -9,7 +9,7 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 
 - **El juego nuevo:** «Rugido del Valle» (nombre provisorio; se puede cambiar). El protagonista es **Nico**, el chico de la gorra.
 - **El compañero:** **Brasa**, un tigre que crece en 3 etapas, pelea con vos, ruge, rastrea y se monta de adulto. **Reemplaza al perro.**
-- **La búsqueda del perro se saca.** La historia nueva es la de `HISTORIA.md`:
+- **La búsqueda del perro ya se sacó** (fase 6). La historia es la de `HISTORIA.md`:
   - una tormenta abre grietas y salen monstruos;
   - hay **4 sellos/portales** que llevan a **zonas del mismo mundo abierto** (no a niveles aparte), con obstáculos, trampas y un jefe; **ya hechas en `grietas.js`: zonas abiertas, focos, monstruos y jefe; trampas y torres de saltos en `trampas.js`**;
   - la banda de motoqueros se llama **Los Cuervos**;
@@ -30,9 +30,10 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
   | 1 | Pelear | ✅ |
   | 2 | Brasa | ✅ |
   | 3 | Monstruos | ✅ |
-  | 4 | Motos y autos | |
-  | 5 | Zonas por piezas | |
-  | 6 y 7 | Historia nueva | |
+  | 4 | Motos y autos | ✅ |
+  | 5 | Zonas por piezas | ✅ |
+  | 6 | Historia: prólogo y acto 1 | ✅ |
+  | 7 | Historia: actos 2, 3 y 4 | |
   | 8 | Bucle sin fin | |
   | 9 | Pulido | |
 
@@ -48,10 +49,12 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 
 - **Fase 5 (zonas por piezas)** está **hecha y probada**: cada zona de los portales se sortea con una semilla. El detalle está en `HUELLAS-PERDIDAS.md` («Zonas por piezas»).
 
+- **Fase 6 (prólogo y acto 1)** está **hecha y probada**: niveles 0 a 3 de punta a punta. El detalle está en `HUELLAS-PERDIDAS.md` («Historia: Rugido del valle»).
+
 ## Lo próximo
 
-1. Seguir con la **Fase 6 (historia: prólogo y acto 1)** de `PLAN-JUEGO.md`.
-2. **Ojo con el peso:** el juego armado pesa 31,9 MB (quedan unos 0,1 MB) y el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos hay que achicar algo o separarlo en otro archivo.
+1. Seguir con la **Fase 7 (actos 2, 3 y 4)** de `PLAN-JUEGO.md`. Los pasos se suman en `misiones.js` (PASOS) y lo que pasa en cada uno, en `historia.js`. El auto negro quedó escondido hasta el acto 3.
+2. **Ojo con el peso:** el juego armado pesa 31,9 MB (quedan menos de 0,1 MB) y el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos hay que achicar algo o separarlo en otro archivo.
 3. **Fluidez en calidad alta:** en la computadora de Jesús el valle anda a unas 51-55 imágenes por segundo sin monstruos y a unas 48 con 7 juntos (en media, más de 57). Para la fase 9.
 
 ## Herramientas de prueba (`herramientas/`)
@@ -62,7 +65,8 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 - **`armar.py`**: arma el JSON de acciones (`eval:@archivo.js`, `espera:ms`, `foto:nombre`, `Tecla:ms`).
 - **`connino.sh`**: arma `mundo-abierto/__con-nino.html` (el mundo con los modelos del chico adentro, como en el juego completo).
 - **`bundle-completo.py`**: arma `capturas/huellas-perdidas.html`, el juego entero en un solo archivo, que es lo que se sube al artifact.
-- **`pruebas/`**: los guiones de cada prueba (pelea, defensa, tigre, misiones, historia, carrera, tráfico, rendimiento).
+- **`?paso=fin`** en la dirección empieza con el acto 1 terminado. Las pruebas de pelea, tigre, zonas y carrera lo necesitan: al principio de la historia no hay arma ni tigre.
+- **`pruebas/`**: los guiones de cada prueba (`historia-*.json` juega los niveles 0 a 3; pelea, defensa, tigre, misiones, historia, carrera, tráfico, rendimiento).
 - **En Windows:** correr `npm install` una vez en `herramientas/` y usar `py` en lugar de `python3`. Las pruebas usan el Edge de la computadora; con `GPU=1` usan la placa de video.
 
 ## Cómo trabaja Jesús

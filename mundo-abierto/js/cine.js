@@ -21,7 +21,7 @@
       #cine-saltar{position:fixed;right:16px;bottom:calc(11vh - 34px);z-index:22;color:rgba(255,255,255,.75);font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none}
       body.en-cine #cine-saltar{opacity:1}
       body.en-cine .hud, body.en-cine .b-hud, body.en-cine #dialogo, body.en-cine #secundaria, body.en-cine #mision-hud,
-      body.en-cine #controles-tactiles, body.en-cine #velocimetro, body.en-cine #tel-aviso{opacity:0!important;pointer-events:none!important}
+      body.en-cine #tactil, body.en-cine #botones-pelea, body.en-cine #velocimetro, body.en-cine #tel-aviso{opacity:0!important;pointer-events:none!important}
       @media (prefers-reduced-motion: reduce){.barra-cine{transition:none}}`;
     document.head.appendChild(css);
     for (const id of ['cine-arriba', 'cine-abajo']) { const d = document.createElement('div'); d.id = id; d.className = 'barra-cine'; document.body.appendChild(d); }

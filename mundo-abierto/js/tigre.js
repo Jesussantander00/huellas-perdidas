@@ -94,7 +94,7 @@
       B.base = m.scale.x; m.scale.setScalar(B.base * B.escalaVista);
       B.g.add(m); B.mixer = new THREE.AnimationMixer(m);
       for (const clip of gltf.animations) { const k = clip.name.split('|').pop(); if (!B.acc[k]) B.acc[k] = B.mixer.clipAction(clip); }
-      for (const k of ['Attack', 'Jump_ToIdle', 'Gallop_Jump', 'Eating']) if (B.acc[k]) { B.acc[k].setLoop(THREE.LoopOnce); B.acc[k].clampWhenFinished = true; }
+      for (const k of ['Attack', 'Jump_ToIdle', 'Gallop_Jump', 'Eating', 'Death']) if (B.acc[k]) { B.acc[k].setLoop(THREE.LoopOnce); B.acc[k].clampWhenFinished = true; }
       jugar('Idle'); B.listo = true;
     }).catch((e) => console.warn('[tigre] sin modelo', e));
     function jugar(nombre, fundido = 0.2, desde0 = false) {
@@ -131,6 +131,7 @@
 
     // ---------- rugido ----------
     function rugir() {
+      if (T.rugido === false) { if (HP.misiones) HP.misiones.mensaje('Brasa todavía no aprendió a rugir.'); return false; }
       if (B.tRugido > 0 || !B.listo || B.oculto) { if (B.tRugido > 0 && HP.misiones) HP.misiones.mensaje('Brasa está tomando aire… (' + Math.ceil(B.tRugido) + ' s)'); return false; }
       B.tRugido = 8; B.estado = 'rugir'; B.t = 0; jugar('Attack', 0.1, true); rugidoSonido(T.etapa / 3);
       const r = E_().rugido; let n = 0;
@@ -142,6 +143,8 @@
     const matOnda = new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
     const ondas = [];
     function onda(r) { const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), matOnda.clone()); m.rotation.x = -Math.PI / 2; m.position.set(B.x, B.y + 0.3, B.z); escena.add(m); ondas.push({ m, t: 0, r }); }
+
+    function moverOndas(dt) { for (let i = ondas.length - 1; i >= 0; i--) { const o = ondas[i]; o.t += dt; const k = o.t / 0.6; o.m.scale.setScalar(0.5 + k * o.r); o.m.material.opacity = 0.6 * (1 - k); if (k >= 1) { escena.remove(o.m); ondas.splice(i, 1); } } }
 
     // ---------- rastreo: huellas que brillan ----------
     const lzH = document.createElement('canvas'); lzH.width = lzH.height = 64;
@@ -232,7 +235,7 @@
     const css = document.createElement('style');
     css.textContent = `#bp-rugir{position:fixed;right:200px;bottom:176px;width:46px;height:46px;font-size:20px!important}
       #b-rastrear{position:fixed;top:156px;right:12px;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,24,20,.45);color:#fff;font-size:20px;z-index:6;display:none}
-      body.tactil.tigre-rastrea #b-rastrear{display:block}`;
+      body.tactil.tigre-rastrea #b-rastrear{display:block} body.sin-rugido #bp-rugir,body.sin-palo #botones-pelea{display:none!important}`;
     document.head.appendChild(css);
     const bp = document.getElementById('botones-pelea');
     if (bp) { const b = document.createElement('button'); b.id = 'bp-rugir'; b.ariaLabel = 'Rugido de Brasa'; b.textContent = '🐯'; bp.appendChild(b); b.addEventListener('touchstart', (e) => { e.preventDefault(); rugir(); }, { passive: false }); }
@@ -252,9 +255,14 @@
     let tElegir = 0;
     function actualizar(dt, E) {
       B.t += dt; B.tAtaque -= dt; B.tRugido = Math.max(0, B.tRugido - dt); B.tRastreo = Math.max(0, B.tRastreo - dt);
-      document.body.classList.toggle('tigre-rastrea', T.etapa >= 2);
+      document.body.classList.toggle('tigre-rastrea', T.etapa >= 2); document.body.classList.toggle('sin-rugido', T.rugido === false);
       // tamaño según la etapa (crece de a poco)
       const esc = E_().escala; if (Math.abs(B.escalaVista - esc) > 0.001) { B.escalaVista += (esc - B.escalaVista) * Math.min(1, dt * 2); if (B.modelo) B.modelo.scale.setScalar(B.base * B.escalaVista); }
+      // la historia lo tiene en una escena: quieto en un lugar, o todavía no apareció
+      if (api.escena) {
+        const s = api.escena; B.oculto = true; B.g.visible = s.ver; if (!s.ver) return;
+        B.x = s.x; B.z = s.z; B.h = s.h; B.y = M.alturaEn(s.x, s.z); B.g.position.set(B.x, B.y, B.z); B.g.rotation.y = B.h; jugar(s.anim); if (B.mixer) { B.mixer.update(dt); retocar(); } moverOndas(dt); return;
+      }
       const maneja = HP.vehiculos && HP.vehiculos.conduciendo;
       // manejando: Brasa va "en la caja" (no se ve) y aparece al bajar
       if (maneja && !B.oculto) { B.oculto = true; B.g.visible = false; }
@@ -318,11 +326,11 @@
         if (B.montado) { B.g.updateMatrixWorld(true); acomodarJinete(); }
       }
       // ondas del rugido y huellas
-      for (let i = ondas.length - 1; i >= 0; i--) { const o = ondas[i]; o.t += dt; const k = o.t / 0.6; o.m.scale.setScalar(0.5 + k * o.r); o.m.material.opacity = 0.6 * (1 - k); if (k >= 1) { escena.remove(o.m); ondas.splice(i, 1); } }
+      moverOndas(dt);
       if (tHuellas > 0) { tHuellas -= dt; matH.opacity = Math.min(1, tHuellas / 2) * (0.75 + 0.25 * Math.sin(B.t * 5)); if (tHuellas <= 0) huellas.count = 0; }
     }
 
-    const api = { actualizar, rugir, rastrear, montar, bajar, zarpazo, ganarExp, get B() { return B; }, get etapa() { return T.etapa; }, get exp() { return T.exp; }, get montado() { return B.montado; }, get huellas() { return huellas.count; }, ETAPAS, set etapa(n) { T.etapa = Math.max(1, Math.min(3, n)); } };
+    const api = { escena: null, datos: T, sonar: rugidoSonido, onda, actualizar, rugir, rastrear, montar, bajar, zarpazo, ganarExp, get B() { return B; }, get etapa() { return T.etapa; }, get exp() { return T.exp; }, get montado() { return B.montado; }, get huellas() { return huellas.count; }, ETAPAS, set etapa(n) { T.etapa = Math.max(1, Math.min(3, n)); } };
     HP.tigre = api;
     return api;
   };

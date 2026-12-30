@@ -1,8 +1,8 @@
 # Huellas Perdidas
 
-Aventura en 3D para el navegador, para computadora y celular. Un chico sale a buscar a su perro, que no volvió anoche. El juego tiene tres partes:
+Aventura en 3D para el navegador, para computadora y celular. Una tormenta abre una grieta en el valle y un chico encuentra a Brasa, el último tigre. El juego tiene tres partes:
 
-1. **Mundo abierto: Valle del Despertar** 🌄 (el juego principal). Explorás libremente un valle en 3D siguiendo las pistas del perro, con misión, clima y sonido.
+1. **Mundo abierto: Valle del Despertar** 🌄 (el juego principal). Explorás libremente un valle en 3D con la historia de Brasa y los cuatro sellos, clima y sonido.
 2. **Niveles clásicos** 🐾. Los 10 niveles de plataformas originales, con jefe final.
 3. **Mundo extra: Cañón del desierto** 🏜️. Una carrera en auto para rescatar al perro de un secuestrador.
 
@@ -145,23 +145,21 @@ Se abre con el botón **"🏜️ Mundo extra: Cañón del desierto"** en la pant
 
 Es el nuevo rumbo del juego: una aventura 3D de mundo abierto, con aspecto cinematográfico, para PC y celular. Se abre con **"Jugar ▶"** y vive en la carpeta `mundo-abierto/`, separado de los niveles clásicos y de la carrera. Con **"← Menú"** se vuelve al inicio.
 
-### Historia y misión: "Huellas en el valle"
+### Historia: "Rugido del valle" (prólogo y acto 1)
 
-Tu perro no volvió anoche. Una flecha dorada y una columna de luz marcan cada objetivo y muestran la distancia.
+Una flecha dorada y una columna de luz marcan cada objetivo y muestran la distancia. Cada nivel anota el tiempo y las caídas: tres estrellas sin caerte, dos con una o dos caídas, una con más. Se ven en el teléfono y al terminar el acto. Las escenas se saltean con E o tocando.
 
-1. **La casita del perro**, al lado de la casa: está vacía y el plato, lleno. Hay huellas hacia el bosque.
-2. **Las huellas** llevan al bosque, donde está su **collar** enganchado en una rama.
-3. Siguen hasta la **granja**: en la puerta del granero está su **pelota mordida**.
-4. Desde el **mirador de la colina**, el **catalejo** muestra un **auto negro** junto a la carpa del oeste (la cámara gira sola hacia allá). Recién ahí aparece el auto.
-5. Al acercarte al **campamento abandonado**, el auto negro arranca y se va con tu perro en una jaula. Llegás tarde: solo quedan **marcas de ruedas** 🛞 que van hacia el este.
-6. En la **granja**, la camioneta tiene una **nota** de Don Ramón, el granjero: te la presta. Antes de leerla está cerrada.
-7. **Subís a la camioneta** y seguís las marcas de ruedas por la carretera.
-8. Cruzás el **Paso de la Montaña**.
-9. Al entrar al **Cañón del desierto** aparece el auto negro: **persecución**. Se escapa por el cañón, pero si quedás lejos, afloja (y si te bajás, te espera). Arriba se ve la distancia y el **alcance**: hay que mantenerse a menos de 16 m durante 4 segundos. Si llega al final del camino, se queda sin salida.
-10. El auto frena, el conductor huye a pie y **abrís la jaula**: tu perro salta y desde ahí te acompaña a todos lados.
-11. **Historia completada:** exploración libre por todo el mundo, y el **buggy** queda desbloqueado.
+| Nivel | Qué pasa |
+|---|---|
+| **0 · La tormenta** | De noche y con lluvia, un rayo cae en las **ruinas del cerro** y se abre una grieta. Corrés hasta ahí, sacás tres piedras y liberás al cachorro. Llega Don Ramón con un farol, te da la **espada de madera** y te enseña a pegar, esquivar y bloquear. Defendés al cachorro de dos grupos de monstruos. La grieta se cierra, el tigre se duerme y le ponés **Brasa** |
+| **1 · La moto del abuelo** | A la mañana, Don Ramón cuenta la leyenda y presta la camioneta. Hay que juntar **cuatro piezas**, marcadas con 🔧: bujía (granero), cadena (bosque), faro (mirador) y rueda (campamento). Dos están cuidadas por monstruos. En el taller Ruedas arreglás la moto y aparecen **Los Cuervos**: los perseguís y sueltan un cristal gris |
+| **2 · Cañón de las Trampas I** | Se despierta el **portal 1**. Adentro, tres focos con monstruos y trampas tranquilas |
+| **3 · Cañón de las Trampas II** | El templo cambia: trampas más bravas y rápidas. Juntás **tres sellos** ✴️ en las puntas de los senderos y se abre el centro: **El Bruto**. Al vencerlo se cierra el primer sello y **Brasa aprende a rugir** |
 
-En la mochila se juntan las pistas: plato, collar, pelota, marcas de ruedas, la nota y, al final, tu perro. Las partidas guardadas de antes, en las que ya habías encontrado al perro, cuentan como historia terminada.
+- Al terminar el acto se abren el **buggy**, la **carrera de Mica**, el portal 2 y la misión del auto negro.
+- **Partidas de antes:** conservan a Brasa como estaba, las gemas, los portales y lo del pueblo, y empiezan la historia nueva desde la tormenta.
+- **Si perdés**, volvés a la fogata y seguís en el mismo paso. Si cerrás el juego, sigue donde estabas (los sellos juntados quedan).
+- **Código:** la lista de pasos está en `misiones.js` y lo que pasa en cada uno, en `historia.js`.
 
 Además hay **12 huesos escondidos** por el valle, con contador arriba a la derecha.
 
@@ -211,7 +209,7 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 ### Personajes
 
 - **El niño:** el mismo modelo del juego, con animaciones de correr (más lento al caminar), quieto, salto, caída y aterrizaje. Camina a 4,2 m/s, corre a 8,5 m/s y salta 1,1 m.
-- **El perro (Shiba Inu):** perdido, olfatea, mira y come. Después de encontrarlo camina o galopa detrás tuyo y se sienta a mirarte cuando parás. Si queda muy lejos, aparece atrás tuyo.
+- **Brasa, el tigre:** ver «Brasa». El perro ya no está en el mundo abierto (sigue en los niveles clásicos y en la carrera).
 - **Cámara** en tercera persona, suave: vuelve sola detrás del jugador al caminar y se acerca si una loma lo tapa.
 
 ### Día y noche
@@ -223,8 +221,8 @@ Además hay **12 huesos escondidos** por el valle, con contador arriba a la dere
 
 ### Mundo vivo: Don Ramón, animales y misiones secundarias
 
-- **Tomás, el vecino**, está en la pradera desde el principio, junto al camino. Da pistas según por dónde vas de la historia (las huellas, el auto negro que vio pasar, que Don Ramón salió al pueblo y deja la camioneta en la granja) y, al final, te cuenta de la laguna y las piedras de desafío. En el mapa: 🧑‍🌾.
-- **Don Ramón**, el granjero, aparece en la granja cuando terminás la historia. Hablás con él con E o ✋, te agradece el rescate, te da misiones y después charla de lo que hiciste (tu récord, los desafíos que llevás, la noche). En el mapa: 👨‍🌾.
+- **Tomás, el vecino**, está en la pradera desde el principio, junto al camino. Da pistas según por dónde vas de la historia (el rayo, Don Ramón, las piezas de la moto, el portal) y, al final, te cuenta de la laguna y las piedras de desafío. En el mapa: 🧑‍🌾.
+- **Don Ramón**, el granjero, aparece en las ruinas la noche de la tormenta y después está siempre en la granja. Hablás con él con E o ✋: te orienta y, al terminar el acto 1, te da misiones y después charla de lo que hiciste (tu récord, los desafíos que llevás, la noche). En el mapa: 👨‍🌾.
 - **Gallinas** que picotean en el patio, junto a su gallinero, y se corren si las pisás. De noche se meten solas en el gallinero.
 - **Jabalíes** en el bosque y en la zona de búsqueda: pasean y salen corriendo si te acercás (de más lejos si vas manejando).
 - **Pájaros** que cruzan el cielo en bandada durante el día.
@@ -243,8 +241,8 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - **Panadería La Espiga**, **Municipalidad de San Huellas** (con columnas y escalinata), **Comisaría** (solo decorativa), **Servicentro El Valle** (techo sobre los surtidores y cartel de precios) y **Taller Mecánico Ruedas**, con su persiana.
   - Casas de colores con techo de tejas, ventanas con cortinas y puertas de madera.
 - **Vecinos con los que se puede hablar:**
-  - **Don Pepe**, el almacenero, da una pista: el auto negro paró a comprar alimento para perro y se fue hacia el oeste.
-  - **El doctor Martín**, el veterinario, da consejos para buscar al perro.
+  - **Don Pepe**, el almacenero, cuenta que unos motoqueros preguntan por un tigre.
+  - **El doctor Martín**, el veterinario, revisa a Brasa y da consejos.
   - Los dos dicen cosas distintas según el momento de la historia.
 - **Calle:** faroles, semáforos que cambian solos (verde, amarillo y rojo, alternando la avenida y las transversales), postes de madera con cables, carteles con el nombre de cada calle, árboles en las veredas y tachos de basura.
 - **De noche:** se prenden los faroles, con su charco de luz en el piso y un halo alrededor del foco. Las ventanas brillan con luz cálida detrás de las cortinas y los carteles se iluminan.
@@ -298,8 +296,7 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
 - **Gestos:**
   - Quieto un rato, cambia el peso de pierna.
   - Cuando alguien le habla, **asiente**.
-  - Al lado del perro, «E · **Acariciar al perro**»: el chico se agacha, el perro salta de alegría, salen corazones y ladra.
-- **El perro**, quieto un rato con vos, olfatea el piso o busca algo en vez de quedarse duro.
+  - Al lado de Brasa, «E · **Acariciar a Brasa**»: el chico se agacha y salen corazones.
 - **Gente del pueblo más variada:**
   - Cerca de la mitad de los peatones es **Michelle**, una mujer con ropa y peinado propios, de distintas alturas, que camina y se queda quieta con animaciones de verdad.
   - Los demás usan el granjero con ropa distinta.
@@ -356,7 +353,7 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
   - Corre (unos 50 km/h al galope), salta y da **zarpazos** con el botón de golpe.
   - Ir sentado en el lomo, siguiendo el galope.
   - Se baja con E o ✋.
-- **El perro de la historia** sigue estando hasta que la historia nueva lo reemplace (fase 6).
+- **El rugido** se aprende al final del acto 1. **Acariciarlo:** al lado de Brasa, quieto, con E o ✋ (cachorro y joven).
 - `?tigre=1|2|3` en la dirección fija la etapa (para probar).
 
 ### Pelear (plan del juego, fase 1)
@@ -467,12 +464,12 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 - **Escenas de película**:
   - Al empezar y al terminar cada misión aparecen barras negras arriba y abajo, la cámara se mueve sola y abajo salen los subtítulos.
   - Duran pocos segundos y se saltean con E, Espacio o tocando la pantalla.
-  - El rescate del perro también tiene su escena.
+  - La historia tiene sus propias escenas (`historia.js`).
 - **Misiones del pueblo**:
 
   | Misión | Quién la da | Qué hay que hacer | Premio |
   |---|---|---|---|
-  | 📄 Carteles «Se busca» | Dr. Martín, veterinaria | Pegar 4 carteles en faroles del pueblo. Antes del rescate son de tu perro; después, de Pelusa, la gata de la señora Rosa | 🏷️ chapita con tu teléfono |
+  | 📄 Carteles «Se busca» | Dr. Martín, veterinaria | Pegar 4 carteles en faroles del pueblo. Son de Pelusa, la gata de la señora Rosa | 🏷️ chapita con tu teléfono |
   | 📦 Mandados de Don Pepe | Don Pepe, almacén | 3 repartos (panadería, servicentro, comisaría) en 55 segundos, a pie o en auto. Se repite y guarda tu mejor tiempo | 🪙 propina |
   | 🚗 Seguí al auto negro | Tomás, por mensaje, al terminar la historia | Esperarlo en la entrada oeste y seguirlo sin que te vea. A menos de 9 m (12 m si está parado) te ve; a más de 55 m durante 6 s lo perdés. Para en el almacén y termina en el Taller Mecánico Ruedas | 🔖 patente del auto negro |
 
@@ -574,19 +571,18 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 
 ### Vehículos
 
-- **La camioneta** está estacionada en la granja, junto al camino. Se puede manejar desde que leés la nota de Don Ramón. Es azul, con cabina cerrada y caja de carga atrás. El perro viaja en la caja. Llega a unos 94 km/h.
-- **El buggy** es el coche de la carrera, abierto y con jaula. Está a la entrada del desierto, al bajar del paso, y llega a unos 119 km/h. El niño se ve al volante y el perro va al lado. Tiene candado hasta que terminás la historia.
-- **La moto del abuelo** está en la vereda del taller Ruedas, abierta desde el principio. Se inclina en las curvas, hace caballito, salta y llega a unos 111 km/h. Si chocás fuerte de frente te caés: la levantás y seguís. El perro viaja en el cajón de atrás.
+- **La camioneta** está estacionada en la granja, junto al camino. Se puede manejar desde que Don Ramón te la presta (nivel 1). Es azul, con cabina cerrada y caja de carga atrás. Llega a unos 94 km/h.
+- **El buggy** es el coche de la carrera, abierto y con jaula. Está a la entrada del desierto, al bajar del paso, y llega a unos 119 km/h. El niño se ve al volante. Tiene candado hasta que terminás el acto 1.
+- **La moto del abuelo** está en la vereda del taller Ruedas, sin una rueda: anda cuando le llevás las cuatro piezas (nivel 1). Se inclina en las curvas, hace caballito, salta y llega a unos 111 km/h. Si chocás fuerte de frente te caés: la levantás y seguís. El perro viaja en el cajón de atrás.
 - **Los autos estacionados del pueblo** (sedán, compacto, familiar y furgón) se pueden manejar todos. No se guardan: si los dejás lejos, vuelven a su lugar.
 - **El auto negro** es el del secuestrador: camioneta negra con una jaula en la caja. Lo maneja un piloto automático que sigue el camino. No se puede manejar.
 - **Manejo:** acelera, frena, va marcha atrás y tiene freno de mano. Sube y baja lomas, y la pendiente lo ayuda o lo frena. Fuera del camino va más lento (la camioneta más que el buggy) y en las crestas de los médanos puede saltar. Choca con árboles, rocas, casas, cercas y el otro vehículo, y no sube paredes muy empinadas.
-- **El perro se sube solo** si te está siguiendo y está a menos de 30 m. Al bajar, baja con vos.
 - Para bajar hay que ir a menos de 15 km/h. Manejando, la cámara va más lejos y más alta y se pone sola detrás del vehículo. Abajo a la derecha se ve la velocidad y suena el motor.
 - En el mapa aparecen los vehículos 🛻 y se guarda dónde los dejaste.
 
 ### Mapa, mochila y guardado
 
-- **Mapa** dibujado del terreno real, con sectores, camino, objetivo ⭐, huesos que faltan, el perro y tu posición. Tiene dos vistas: **el valle** y **el mundo** (valle, paso y desierto, con niebla sobre lo que todavía no descubriste). Muestra la vista de donde estás; tocando el mapa se cambia. Abajo tiene el botón **"Empezar de nuevo"**.
+- **Mapa** dibujado del terreno real, con sectores, camino, objetivo ⭐, huesos que faltan, piezas 🔧, sellos ✴️ y tu posición. Tiene dos vistas: **el valle** y **el mundo** (valle, paso y desierto, con niebla sobre lo que todavía no descubriste). Muestra la vista de donde estás; tocando el mapa se cambia. Abajo tiene el botón **"Empezar de nuevo"**.
 - **Mochila** con lo que encontraste (plato, collar, pelota) y los huesos.
 - **Guardado automático** cada 5 segundos y en cada logro: al volver seguís donde estabas.
 
@@ -607,11 +603,11 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 | `?clima=despejado`, `nublado`, `lluvia` o `tormenta` | Fija el tiempo |
 | `?nuevo` | Empieza la misión de cero, sin el guardado |
 | `?x=…&z=…&rumbo=…` | Empieza en otra posición (por ejemplo `x=330&z=-176` es el paso y `x=640&z=-243` el cañón) |
-| `?perro=sigue` | El perro ya te sigue desde el principio |
+| `?paso=piezas` | Empieza en ese paso de la historia: `rayo`, `golpe`, `leyenda`, `piezas`, `taller`, `cuervos`, `portal`, `canon1`, `canon2` o `fin` |
 | `?hora=21` | Fija la hora del día (de 0 a 24) |
 | `?post=0`, `1` o `2` | Brillo y color: apagado, FXAA + brillo, o antialias ×4 + brillo |
 
-Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si el mundo se abre así, suelto, carga el niño y el perro desde la carpeta `modelos/`.
+Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si el mundo se abre así, suelto, carga el niño y el tigre desde la carpeta `modelos/`.
 
 ### Módulos (`mundo-abierto/js/`)
 
@@ -643,15 +639,15 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `trafico.js` | Autos que circulan y estacionados, peatones que cruzan con el semáforo y palomas en la plaza |
 | `agua.js` | Superficie de la laguna, anillos y chapoteo |
 | `posprocesado.js` | Brillo, corrección de color, viñeta y antialias |
-| `perro-3d.js` | El perro: perdido, feliz y compañero |
 | `camara-3d.js` | Cámara en tercera persona |
-| `misiones.js` | Misión, huellas, huesos, mochila, mapa y guardado |
+| `misiones.js` | Pasos de la historia, objetivo, huesos, mochila y mapa |
+| `historia.js` | Prólogo y acto 1: escenas, monstruos, piezas de la moto, sellos y estrellas |
 | `sonido.js` | Ambiente y efectos de sonido |
 | `main.js` | Arranque, pantalla de carga, interfaz y bucle principal |
 
 ## 7c. Plan: un solo mundo abierto conectado
 
-La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un mapa grande y continuo, exploración a pie y en vehículo, misiones principales y secundarias, y la historia de encontrar y rescatar al perro. La idea de libertad viene de los juegos de mundo abierto como GTA, pero con personajes, lugares e historia propios de Huellas Perdidas.
+La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un mapa grande y continuo, exploración a pie y en vehículo, misiones principales y secundarias, y una historia (al principio, rescatar al perro; desde la fase 6 del plan, la de Brasa). La idea de libertad viene de los juegos de mundo abierto como GTA, pero con personajes, lugares e historia propios de Huellas Perdidas.
 
 **Cómo se integra lo que ya existe:**
 - **Valle del Despertar:** es la base y la región principal.

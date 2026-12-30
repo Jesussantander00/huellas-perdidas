@@ -293,10 +293,10 @@
     luciernagas.frustumCulled = false; escena.add(luciernagas);
 
     // =====================================================================
-    // 4) Don Ramón (aparece en la granja cuando termina la historia)
+    // 4) Don Ramón (en la granja desde la mañana siguiente a la tormenta; la historia lo lleva a las ruinas)
     // =====================================================================
     const RAMON = lugar(84, -146, 1);
-    const ramon = { g: new THREE.Group(), mixer: null, h: 2.4, listo: false };
+    const ramon = { g: new THREE.Group(), mixer: null, h: 2.4, listo: false, lugar: null };
     ramon.g.position.set(RAMON.x, M.alturaEn(RAMON.x, RAMON.z), RAMON.z); escena.add(ramon.g);
     HP.cargarGLB('GRANJERO_GLB', '../modelos/granjero.glb').then((gltf) => {
       const m = gltf.scene;
@@ -312,24 +312,25 @@
       ramon.listo = true;
     }).catch(() => console.warn('[mundo vivo] sin Don Ramón'));
     C.circulo(RAMON.x, RAMON.z, 0.45, 1.9);
-    const presente = () => misiones.terminada;
+    const presente = () => HP.historia.desde('leyenda');
     let charla = 0;
 
-    // ---------- acariciar al perro: el chico se agacha y el perro salta de alegría ----------
+    // ---------- acariciar a Brasa: el chico se agacha y salen corazones ----------
     const lzCorazon = document.createElement('canvas'); lzCorazon.width = lzCorazon.height = 64;
     { const x = lzCorazon.getContext('2d'); x.font = '52px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('❤️', 32, 36); }
     const texCorazon = new THREE.CanvasTexture(lzCorazon), corazones = [];
     function soltarCorazones() {
+      const B = HP.tigre.B;
       for (let k = 0; k < 4; k++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCorazon, transparent: true, depthWrite: false }));
-        s.scale.set(0.35, 0.35, 1); s.position.set(perro.pos.x + (Math.random() - 0.5) * 0.5, perro.pos.y + 0.7, perro.pos.z + (Math.random() - 0.5) * 0.5);
+        s.scale.set(0.35, 0.35, 1); s.position.set(B.x + (Math.random() - 0.5) * 0.5, B.y + 0.7, B.z + (Math.random() - 0.5) * 0.5);
         escena.add(s); corazones.push({ s, t: 1.6 + k * 0.15, v: 0.5 + Math.random() * 0.4 });
       }
     }
-    HP.puntos.push({ extra: true, get x() { return perro.pos.x; }, get z() { return perro.pos.z; }, r: 1.5,
-      aviso: 'Acariciar al perro 🐕',
-      activo: () => perro.estado === 'sigue' && !perro.montado && !(HP.vehiculos && HP.vehiculos.conduciendo) && Math.hypot(jugador.vel.x, jugador.vel.z) < 0.5,
-      al: () => { if (jugador.gesto) jugador.gesto('agachado', 1.8); perro.festejar && perro.festejar(); soltarCorazones(); HP.sonido && HP.sonido.ladrido && HP.sonido.ladrido(1, 0); } });
+    HP.puntos.push({ extra: true, get x() { return HP.tigre ? HP.tigre.B.x : 1e9; }, get z() { return HP.tigre ? HP.tigre.B.z : 1e9; }, r: 1.5,
+      aviso: 'Acariciar a Brasa 🐯',
+      activo: () => HP.tigre.etapa < 3 && !HP.tigre.B.oculto && !HP.combate.enPelea && !(HP.vehiculos && HP.vehiculos.conduciendo) && Math.hypot(jugador.vel.x, jugador.vel.z) < 0.5 && Math.abs(HP.tigre.B.vel) < 0.5,
+      al: () => { if (jugador.gesto) jugador.gesto('agachado', 1.8); soltarCorazones(); HP.tigre.sonar(0.1); } });
     function actualizarCorazones(dt) {
       for (let i = corazones.length - 1; i >= 0; i--) { const c = corazones[i]; c.t -= dt; c.s.position.y += c.v * dt; c.s.material.opacity = Math.min(1, c.t); if (c.t <= 0) { escena.remove(c.s); c.s.material.dispose(); corazones.splice(i, 1); } }
     }
@@ -362,15 +363,15 @@
     function hablarTomas() {
       const p = misiones.estado.paso, F = misiones.FIN;
       let t;
-      if (p === 0) t = '¡Buen día! ¿Buscás a tu perro? Anoche lo escuché ladrar un rato y después nada. Fijate en su casita, ahí al lado de tu casa.';
-      else if (p <= 2) t = 'Las huellas se metían en el bosque, para el lado de la granja. Seguí el camino de tierra, no tiene pérdida.';
-      else if (p <= 4) t = '¿Un auto negro? Sí… pasó despacito ayer a la tarde, mirando los patios. No me gustó nada. Iba para el oeste, por la zona de la búsqueda.';
-      else if (p < 10) t = 'Don Ramón salió temprano para el pueblo, pero siempre deja la camioneta en la granja. Si es por tu perro, seguro que te la presta.';
-      else if (p < F) t = '¡Corré, abrí esa jaula!';
+      if (!HP.historia.desde('leyenda')) t = '¡Qué tormenta! ¿Viste el rayo? Cayó en las ruinas del cerro, para el oeste. Tené cuidado.';
+      else if (!HP.historia.desde('piezas')) t = '¿Eso es… un tigre? ¡Es hermoso! Don Ramón te espera en la granja, al norte. Seguí el camino de tierra.';
+      else if (!HP.historia.desde('taller')) t = '¿Piezas de moto? Vi una rueda en el campamento abandonado, al oeste. Y algo brillaba al pie del mirador.';
+      else if (!HP.historia.desde('portal')) t = 'El taller Ruedas está en el pueblo, al norte de la plaza. Ojo con unos motoqueros de campera negra que andan por ahí.';
+      else if (p < F) t = 'El portal de piedra empezó a brillar. Está acá nomás, al norte de tu casa. ¡Vos podés!';
       else if (atenderPedido()) return;
       else {
         const frases = [
-          '¡Lo encontraste! Ya volvió Don Ramón a la granja: pasá a saludarlo, que te anda buscando.',
+          '¿Un tigre de verdad? ¡Y chiquito! Don Ramón te anda buscando, pasá por la granja.',
           '¿Viste la laguna, acá nomás al este? Con este calor da gusto mojarse los pies.',
           'Dicen que hay piedras con huellas por todo el valle. Hay una acá cerquita, junto al camino.',
           'De noche salen las luciérnagas por la pradera. Linda cosa.',
@@ -456,10 +457,11 @@
     }
     marcas.push(() => [{ x: TOMAS.x, z: TOMAS.z, icono: '🧑‍🌾' }]);
     function hablarRamon() {
+      if (!misiones.terminada) { decir('Don Ramón', !HP.historia.desde('taller') ? 'Bujía, cadena, faro y rueda. Te las marqué en el mapa con 🔧. Llevate la camioneta, no seas tímido.' : !HP.historia.desde('portal') ? 'La moto está en el taller Ruedas, en el pueblo. Mi abuelo la quería más que a mí.' : 'El primer sello está en el portal de piedra, cerca de tu casa. Mirá bien las trampas antes de pasar.'); return; }
       const noche = HP.diaNoche && HP.diaNoche.esNoche;
       if (!SEC.saludo) {
         SEC.saludo = true;
-        decir('Don Ramón', '¡Lo encontraste! Sabía que la camioneta te iba a servir. Ese auto negro andaba robando animales por toda la zona… Gracias a vos se terminó.', 8);
+        decir('Don Ramón', '¡Cerraste el primer sello! Mi abuelo estaría orgulloso. Quedan tres, y cada vez va a ser más difícil.', 8);
         return;
       }
       if (!SEC.gallinas) {
@@ -477,7 +479,7 @@
         noche ? 'Ya es de noche… las gallinas se meten solas al gallinero. Andá con cuidado por el bosque, que salen los jabalíes.' : 'Linda tarde para recorrer el valle.',
         SEC.carrera ? 'Tu mejor tiempo en el cañón es ' + fmt(SEC.carrera) + '. ' + (SEC.carrera <= RECORD_SOBRINO ? '¡Le ganaste a mi sobrino!' : 'Mi sobrino lo hizo en ' + fmt(RECORD_SOBRINO).replace(/\.0$/, '') + '…') : 'La bandera de la carrera está en la bajada al desierto, junto al buggy.',
         'Dicen que los portales de piedra llevan a otro mundo, lleno de monstruos. Llevás ' + D.grietas.selladas.length + ' de 4 grietas selladas.',
-        'Ese perro tuyo no se te despega más, ¿eh?',
+        'Ese tigre no se te despega más, ¿eh? Igual que el de mi abuelo.',
       ];
       decir('Don Ramón', frases[charla++ % frases.length]);
     }
@@ -575,7 +577,7 @@
     const LUGARES_PORTAL = [[14, 26], [134, -28], [-128, -66], [-28, -186]].map(([x, z]) => lugar(x, z, 1.4));
     const GR = (D.grietas = D.grietas || { selladas: [], rango: [0, 0, 0, 0] });
     const hecho = (i) => GR.selladas.includes(i);
-    const abierto = (i) => i === 0 || hecho(i - 1) || hecho(i);
+    const abierto = (i) => hecho(i) || (i === 0 ? HP.historia.desde('portal') : hecho(i - 1));
     function cartelDesafio(i) {
       const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
       const ok = hecho(i), ab = abierto(i);
@@ -650,7 +652,7 @@
     refrescarPortales();
     let ladoEntrada = 1, bloqueoPortal = -1; // por dónde entraste, y el portal recién usado (no vuelve a tragarte al salir)
     function entrarPortal(i) {
-      if (!abierto(i)) { mensaje('🔒 Portal ' + (i + 1) + ' cerrado: primero sellá la grieta del portal ' + i + '.'); return false; }
+      if (!abierto(i)) { mensaje(i ? '🔒 Portal ' + (i + 1) + ' cerrado: primero sellá la grieta del portal ' + i + '.' : '🔒 El portal está dormido. Todavía no es el momento.'); return false; }
       const d = portales[i]; ladoEntrada = Math.sign((jugador.pos.x - d.x) * d.nx + (jugador.pos.z - d.z) * d.nz) || 1;
       bloqueoPortal = i; GR.lado = ladoEntrada;
       return HP.grietas.entrar(i);
@@ -662,7 +664,7 @@
     }
     portales.forEach((d) => HP.puntos.push({
       extra: true, x: d.x, z: d.z, r: 2.6,
-      aviso: () => 'Portal ' + (d.i + 1) + (abierto(d.i) ? ' · ' + M.ZONAS[d.i].nombre + (hecho(d.i) ? ' · sellada ✔ (volver a entrar)' : '') : ' · 🔒 primero el ' + d.i),
+      aviso: () => 'Portal ' + (d.i + 1) + (abierto(d.i) ? ' · ' + M.ZONAS[d.i].nombre + (hecho(d.i) ? ' · sellada ✔ (volver a entrar)' : '') : d.i ? ' · 🔒 primero el ' + d.i : ' · 🔒 dormido'),
       al: () => entrarPortal(d.i),
     }));
     marcas.push(() => portales.map((d) => ({ x: d.x, z: d.z, icono: hecho(d.i) ? '🏆' : abierto(d.i) ? '🌀' : '🔒' })));
@@ -671,7 +673,7 @@
     // cada cuadro
     // =====================================================================
     const cerca = (x, z, r) => Math.abs(jugador.pos.x - x) < r && Math.abs(jugador.pos.z - z) < r;
-    // ---------- sonidos de animales y agua, y el perro que reacciona ----------
+    // ---------- sonidos de animales y agua ----------
     const S = () => HP.sonido;
     function sonar(nombre, x, z, alcance) {
       const s = S(); if (!s || !s[nombre]) return;
@@ -679,8 +681,8 @@
       const a = Math.atan2(dx, dz) - (jugador.rumbo || 0);
       s[nombre](Math.pow(1 - d / alcance, 1.5), Math.max(-0.8, Math.min(0.8, -Math.sin(a))));
     }
-    let tGallina = 2, tJabali = 4, tRana = 3, tOrilla = 1, tLadra = 0, tPerroGallinas = 20;
-    function sonidosYPerro(dt, noche) {
+    let tGallina = 2, tJabali = 4, tRana = 3, tOrilla = 1;
+    function sonidosAnimales(dt, noche) {
       // gallinas: cacarean de día cuando estás cerca de la granja
       if ((tGallina -= dt) <= 0) {
         tGallina = 1.5 + Math.random() * 4;
@@ -696,19 +698,6 @@
         const d = Math.hypot(jugador.pos.x - L.x, jugador.pos.z - L.z); if (d > L.r + 30) continue;
         if ((tOrilla -= dt) <= 0) { tOrilla = 1.2 + Math.random() * 2; const a = Math.atan2(jugador.pos.z - L.z, jugador.pos.x - L.x) + (Math.random() - 0.5); sonar('orilla', L.x + Math.cos(a) * L.r, L.z + Math.sin(a) * L.r, 26); }
         if (noche && (tRana -= dt) <= 0) { tRana = 0.6 + Math.random() * 2.5; const a = Math.random() * Math.PI * 2; sonar('rana', L.x + Math.cos(a) * L.r * 0.9, L.z + Math.sin(a) * L.r * 0.9, 45); }
-      }
-      // el perro, cuando ya está con vos y no va en un auto
-      if (!perro || perro.estado !== 'sigue' || perro.montado) return;
-      tLadra -= dt; tPerroGallinas -= dt;
-      if (!perro.foco) {
-        // un jabalí cerca: corre, se planta delante y le ladra
-        const j = jabalies.find((j) => j.g.visible && Math.hypot(j.x - perro.pos.x, j.z - perro.pos.z) < 14);
-        if (j) { perro.foco = { obj: j, hasta: 4, distancia: 4 }; if (tLadra <= 0 && S()) { S().ladrido(3, 8); tLadra = 6; } }
-        // las gallinas del patio le dan curiosidad (las sueltas no: no te arruina la misión)
-        else if (tPerroGallinas <= 0) {
-          const ga = gallinas.find((ga) => !(ga.suelta >= 0) && Math.hypot(ga.x - perro.pos.x, ga.z - perro.pos.z) < 12);
-          if (ga) { perro.foco = { obj: ga, hasta: 3, distancia: 2.5 }; tPerroGallinas = 25; if (S()) S().ladrido(1, 10); }
-        }
       }
     }
 
@@ -726,11 +715,12 @@
         const meta = Math.hypot(dx, dz) < 10 ? Math.atan2(dx, dz) : Math.PI;
         tomas.h += angulo(meta - tomas.h) * Math.min(1, dt * 3); tomas.g.rotation.y = tomas.h;
       }
-      ramon.g.visible = presente();
-      if (ramon.g.visible && ramon.mixer && cerca(RAMON.x, RAMON.z, 60)) {
+      const Rm = ramon.lugar || RAMON; ramon.g.visible = !!ramon.lugar || presente();
+      if (ramon.g.position.x !== Rm.x || ramon.g.position.z !== Rm.z) { ramon.g.position.set(Rm.x, M.alturaEn(Rm.x, Rm.z), Rm.z); if (Rm.h != null) ramon.h = Rm.h; }
+      if (ramon.g.visible && ramon.mixer && cerca(Rm.x, Rm.z, 60)) {
         ramon.mixer.update(dt);
-        const dx = jugador.pos.x - RAMON.x, dz = jugador.pos.z - RAMON.z;
-        const meta = Math.hypot(dx, dz) < 9 ? Math.atan2(dx, dz) : 2.4;
+        const dx = jugador.pos.x - Rm.x, dz = jugador.pos.z - Rm.z;
+        const meta = Math.hypot(dx, dz) < 9 ? Math.atan2(dx, dz) : Rm.h != null ? Rm.h : 2.4;
         ramon.h += angulo(meta - ramon.h) * Math.min(1, dt * 3); ramon.g.rotation.y = ramon.h;
       }
       if (BANDERA.g) { BANDERA.g.visible = carreraLista(); BANDERA.g.userData.tela.rotation.y = Math.sin(t * 3) * 0.25; }
@@ -744,7 +734,7 @@
         if (!HP.pausado && Math.abs(dn) < 0.45 && Math.abs(dl) < R_PORTAL - 0.25 && !(HP.vehiculos && HP.vehiculos.conduciendo)) { bloqueoPortal = d.i; entrarPortal(d.i); }
       }
       actualizarCarrera(dt);
-      sonidosYPerro(dt, noche);
+      sonidosAnimales(dt, noche);
       if (corazones.length) actualizarCorazones(dt);
       actualizarPedido(dt, t);
       if (tDialogo > 0 && (tDialogo -= dt) <= 0) dialogo.classList.remove('visible');

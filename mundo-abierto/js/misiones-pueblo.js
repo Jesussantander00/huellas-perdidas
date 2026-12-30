@@ -4,10 +4,10 @@
 // Tres misiones en San Huellas, todas alrededor de la historia, con escenas de película
 // al empezar y al terminar y mensajes al teléfono:
 //  1) Carteles «Se busca» (Dr. Martín, veterinaria): pegá 4 carteles en faroles del pueblo.
-//     Antes del rescate son de tu perro; después, de Pelusa, la gata de la señora Rosa.
+//     Son de Pelusa, la gata de la señora Rosa.
 //  2) Mandados de Don Pepe (almacén): 3 repartos contra reloj (a pie o en auto). Se repite
 //     y guarda tu mejor tiempo.
-//  3) Seguí al auto negro (después del rescate): entra al pueblo por la ruta del oeste.
+//  3) Seguí al auto negro (después del acto 1): entra al pueblo por la ruta del oeste.
 //     Seguilo de lejos: si te acercás mucho te ve, si te alejás mucho lo perdés. Termina
 //     frente al Taller Mecánico Ruedas… y ahí ves la patente.
 (function () {
@@ -53,7 +53,7 @@
     // =====================================================================
     // 1) Carteles «Se busca»
     // =====================================================================
-    const deQuien = () => historiaTerminada() ? 'gata' : 'perro';
+    const deQuien = () => 'gata';
     function texturaCartel(tipo) {
       const c = document.createElement('canvas'); c.width = 128; c.height = 176; const x = c.getContext('2d');
       x.fillStyle = '#f7f2e4'; x.fillRect(0, 0, 128, 176);
@@ -92,17 +92,13 @@
       const C = E.carteles;
       if (C.fase === 0) {
         C.tipo = deQuien();
-        const lineas = C.tipo === 'perro'
-          ? [['Dr. Martín', 'Imprimí estos carteles con la cara de tu perro.'], ['Dr. Martín', 'Pegalos en cuatro faroles del pueblo: alguien lo tiene que haber visto.'], ['Vos', '¡Gracias, doctor! Voy ya.', 1.8]]
-          : [['Dr. Martín', 'La señora Rosa perdió a Pelusa, su gata. Está desconsolada.'], ['Dr. Martín', '¿Me ayudás a pegar estos carteles en cuatro faroles del pueblo?'], ['Vos', 'Dele, doctor. Ya vuelvo.', 1.8]];
+        const lineas = [['Dr. Martín', 'La señora Rosa perdió a Pelusa, su gata. Está desconsolada.'], ['Dr. Martín', '¿Me ayudás a pegar estos carteles en cuatro faroles del pueblo?'], ['Vos', 'Dele, doctor. Ya vuelvo.', 1.8]];
         charla(martin, lineas, () => { C.fase = 1; guardar(); telefono.recibir('Dr. Martín', 'Te marqué los 4 faroles en el GPS 📍. Pegá un cartel en cada uno.', 'martin-gps'); });
         return true;
       }
       if (C.fase === 1) { decir('Dr. Martín, el veterinario', 'Te faltan ' + (4 - C.pegados.length) + ' carteles. Los faroles están marcados en tu teléfono.'); return true; }
       if (C.fase === 2) {
-        const lineas = C.tipo === 'perro'
-          ? [['Dr. Martín', '¡Excelente! Ya me llamaron: alguien vio un auto negro con un perro en la caja.'], ['Dr. Martín', 'Tomá esta chapita con tu teléfono. Cuando lo encuentres, ponésela en el collar.']]
-          : [['Dr. Martín', '¡Gracias! La señora Rosa ya recibió un llamado: Pelusa estaba en la panadería.'], ['Dr. Martín', 'Tomá, una chapita con tu teléfono para el collar de tu perro. Por las dudas.']];
+        const lineas = [['Dr. Martín', '¡Gracias! La señora Rosa ya recibió un llamado: Pelusa estaba en la panadería.'], ['Dr. Martín', 'Tomá, una chapita con tu teléfono para el collar de Brasa. Por las dudas.']];
         charla(martin, lineas, () => { C.fase = 3; misiones.dar('chapita'); guardar(); HP.sonido && HP.sonido.exito && HP.sonido.exito(); misiones.mensaje('✔ Misión terminada: Carteles «Se busca»'); });
         return true;
       }
@@ -313,18 +309,16 @@
     // ---------- mensajes que llegan solos al teléfono ----------
     let tRevisar = 0, tiempo = 0, enPuebloDesde = -1;
     function revisarMensajes() {
-      const paso = misiones.estado.paso, dP = P ? Math.hypot(jugador.pos.x - P.x, jugador.pos.z - P.z) : 1e9;
-      if (tiempo > 35 && paso <= 2) telefono.recibir('Tomás', '¿Tu perro no volvió? Anoche lo escuché ladrar para el lado del bosque. Si necesitás algo, estoy en la pradera.', 'tomas-intro');
-      if (paso >= 6) telefono.recibir('Don Ramón', 'Las llaves están puestas en la camioneta. Cuidámela, ¿eh? Y traelo de vuelta a ese perro.', 'ramon-camioneta');
-      if (paso >= 8 && paso < misiones.FIN) telefono.recibir('Tomás', 'Cuidado en el cañón: las curvas son traicioneras. ¡Vos podés!', 'tomas-canon');
+      if (!HP.historia.desde('piezas')) return; // la noche de la tormenta y la leyenda van primero
+      const dP = P ? Math.hypot(jugador.pos.x - P.x, jugador.pos.z - P.z) : 1e9;
       if (dP < 95) {
         if (enPuebloDesde < 0) enPuebloDesde = tiempo;
-        if (E.carteles.fase === 0) telefono.recibir('Dr. Martín', historiaTerminada() ? 'Hola, soy el Dr. Martín de la veterinaria Patitas. Necesito una mano con unos carteles, ¿pasás?' : 'Hola, soy el Dr. Martín de la veterinaria Patitas. Me contaron lo de tu perro: imprimí carteles. Pasá a buscarlos.', 'martin-carteles');
+        if (E.carteles.fase === 0) telefono.recibir('Dr. Martín', 'Hola, soy el Dr. Martín de la veterinaria Patitas. Necesito una mano con unos carteles, ¿pasás?', 'martin-carteles');
         if (tiempo - enPuebloDesde > 25) telefono.recibir('Don Pepe', 'Necesito alguien rápido para unos repartos. Pasá por el almacén, te pago bien.', 'pepe-mandados');
       }
       if (historiaTerminada() && E.negro.fase === 0) {
         E.negro.fase = 1; guardar();
-        telefono.recibir('Tomás', '¡Vi el auto negro otra vez! Entra al pueblo por la ruta del oeste. Esperalo en la entrada y seguilo de lejos, sin que te vea.', 'tomas-negro');
+        telefono.recibir('Tomás', 'Hay un auto negro raro: siempre anda cerca de Los Cuervos. Entra al pueblo por la ruta del oeste. Esperalo en la entrada y seguilo de lejos, sin que te vea.', 'tomas-negro');
       }
     }
 

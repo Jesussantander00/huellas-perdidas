@@ -1,12 +1,10 @@
 // ============================================================
 // Mundo abierto · misiones, pistas, coleccionables, inventario, mapa y guardado
 // ============================================================
-// La historia: "Huellas en el valle". Tu perro no está en su casita: seguís
-// sus huellas por el bosque y la granja y con el catalejo ves un auto negro en
-// el campamento. Llegás tarde: se lo llevó. Con la camioneta de la granja
-// cruzás el Paso de la Montaña, lo alcanzás en el Cañón del desierto y lo
-// rescatás de la jaula. Después, exploración libre (y el buggy). Además hay 12
-// huesos escondidos por el valle. El progreso se guarda en guardado.js.
+// La historia (prólogo y acto 1): la tormenta abre una grieta, encontrás a Brasa, arreglás la
+// moto del abuelo y cerrás el primer sello en el Cañón de las Trampas. Acá están la lista de
+// pasos y la pantalla; lo que pasa en cada paso está en historia.js. Además hay 12 huesos
+// escondidos por el valle. El progreso se guarda en guardado.js.
 (function () {
   const HP = window.HP = window.HP || {};
 
@@ -15,68 +13,64 @@
     const $ = (id) => document.getElementById(id);
 
     // ---------- objetos y pasos de la misión ----------
-    const COLLAR = { x: 133, z: -33 }, PELOTA = L.granero.puerta;
     const ITEMS = {
-      plato: { icono: '🥣', nombre: 'Plato del perro', texto: 'Lleno. No comió desde anoche.' },
-      collar: { icono: '🔵', nombre: 'Collar del perro', texto: 'Se le enganchó en una rama del bosque.' },
-      pelota: { icono: '🎾', nombre: 'Pelota mordida', texto: 'Estaba en la puerta del granero. Es la suya.' },
-      marcas: { icono: '🛞', nombre: 'Marcas de ruedas', texto: 'De un auto negro que salió del campamento hacia el este.' },
+      palo: { icono: '🗡️', nombre: 'La espada de madera', texto: 'Era del abuelo de Don Ramón, el último guardián.' },
+      bujia: { icono: '🔌', nombre: 'Bujía', texto: 'Para la moto del abuelo.' },
+      cadena: { icono: '⛓️', nombre: 'Cadena', texto: 'Para la moto del abuelo.' },
+      faro: { icono: '🔦', nombre: 'Faro', texto: 'Para la moto del abuelo.' },
+      rueda: { icono: '🛞', nombre: 'Rueda', texto: 'Para la moto del abuelo.' },
       huevos: { icono: '🥚', nombre: 'Huevos de Don Ramón', texto: 'Una docena, por devolverle las gallinas al gallinero.' },
-      perro: { icono: '🐕', nombre: 'Tu perro', texto: 'Rescatado de la jaula del auto negro. Ahora te acompaña a todos lados.' },
       medalla: { icono: '🏅', nombre: 'Medalla del buen vecino', texto: 'Te la dio Tomás por encontrarle tres cosas perdidas.' },
-      chapita: { icono: '🏷️', nombre: 'Chapita con tu teléfono', texto: 'Te la dio el Dr. Martín por pegar los carteles. Va en el collar de tu perro.' },
+      chapita: { icono: '🏷️', nombre: 'Chapita con tu teléfono', texto: 'Te la dio el Dr. Martín por pegar los carteles. Va en el collar de Brasa.' },
       propina: { icono: '🪙', nombre: 'Propina de Don Pepe', texto: 'Por hacer los tres repartos del almacén a tiempo.' },
       patente: { icono: '🔖', nombre: 'Patente del auto negro', texto: 'HP 482 SH. Lo seguiste hasta el Taller Mecánico Ruedas.' },
       cristal: { icono: '💎', nombre: 'Cristal gris', texto: 'Lo llevaban Los Cuervos. Está frío y atrae a los monstruos.' },
       guantes: { icono: '🧤', nombre: 'Guantes de Mica', texto: 'Te los dio por ganarle la carrera del paso.' },
-      nota: { icono: '📝', nombre: 'Nota de Don Ramón', texto: 'Te presta la camioneta: el auto negro fue hacia el paso.' },
     };
-    // la camioneta de la granja (para la nota del parabrisas): un punto junto a la puerta del conductor
-    const V = () => HP.vehiculos, cam = () => V() && V().porId('camioneta'), negro = () => V() && V().porId('negro');
-    const junto = (fv, lado = 2) => ({ get x() { const v = fv(); return v ? v.x + Math.cos(v.h) * lado : 0; }, get z() { const v = fv(); return v ? v.z - Math.sin(v.h) * lado : 0; } });
-    const PASO_MONTANA = { x: 330, z: -176 }, ENTRADA_CANON = { x: 575, z: -221 };
+    const V = () => HP.vehiculos, portal1 = { x: 14, z: 26 };
+    const enCanon = () => !!(HP.zonaActual && HP.zonaActual.i === 0);
+    // tipo: usar (E) · llegar (acercarse) · evento (lo decide historia.js). nivel: a cuál pertenece
     const PASOS = [
-      { objetivo: 'Revisá la casita del perro, junto a la casa', donde: L.casitaPerro, tipo: 'usar', aviso: 'Revisar la casita',
-        al: () => { dar('plato'); mensaje('La casita está vacía y el plato, lleno. Hay huellas que van hacia el bosque.'); } },
-      { objetivo: 'Seguí las huellas hasta el bosque', donde: COLLAR, tipo: 'usar', aviso: 'Recoger el collar', huellas: 0,
-        al: () => { dar('collar'); mensaje('¡Es su collar! Las huellas siguen hacia la granja.'); } },
-      { objetivo: 'Buscá en la granja', donde: PELOTA, tipo: 'usar', aviso: 'Recoger la pelota', huellas: 1,
-        al: () => { dar('pelota'); mensaje('Su pelota… Desde el mirador de la colina se ve todo el valle.'); } },
-      { objetivo: 'Subí al mirador de la colina y mirá por el catalejo', donde: L.catalejo, tipo: 'usar', aviso: 'Mirar por el catalejo',
-        al: () => { mirarCatalejo(); mensaje('Junto a la carpa del oeste hay un auto negro… y se oye ladrar. ¡Es él!'); } },
-      { objetivo: 'Corré al campamento abandonado, al oeste', donde: L.campamento, tipo: 'llegar', radio: 9,
-        al: () => { dar('marcas'); mensaje('Llegaste tarde: el auto negro se lo llevó. Las marcas de las ruedas van hacia el este, por la granja.'); } },
-      { objetivo: 'Volvé a la granja: hay una nota en la camioneta', donde: junto(cam), tipo: 'usar', aviso: 'Leer la nota del parabrisas', neumaticos: true,
-        al: () => { dar('nota'); mensaje('«Vi pasar un auto negro hacia el paso de la montaña. Llevate la camioneta, las llaves están puestas. — Don Ramón»'); } },
-      { objetivo: 'Subí a la camioneta', donde: junto(cam, 1.4), tipo: 'evento', neumaticos: true },
-      { objetivo: 'Seguí las marcas por la carretera hasta el Paso de la Montaña', donde: PASO_MONTANA, tipo: 'llegar', radio: 22, neumaticos: true,
-        al: () => mensaje('Desde el paso se ve el desierto. Las marcas bajan hacia el cañón.') },
-      { objetivo: 'Bajá al Cañón del desierto', donde: ENTRADA_CANON, tipo: 'llegar', radio: 30, neumaticos: true,
-        al: () => empezarPersecucion() },
-      { objetivo: '¡Alcanzá al auto negro!', donde: junto(negro, 0), tipo: 'evento', persecucion: true },
-      { objetivo: 'Rescatá a tu perro de la jaula', donde: { get x() { const v = negro(); return v ? v.x - Math.sin(v.h) * 3 : 0; }, get z() { const v = negro(); return v ? v.z - Math.cos(v.h) * 3 : 0; } }, tipo: 'usar', aviso: 'Abrir la jaula',
-        al: () => rescatar() },
-      { objetivo: 'Explorá el mundo con tu perro', donde: null },
+      { id: 'rayo', nivel: 0, objetivo: 'Corré a las ruinas del cerro, donde cayó el rayo', donde: L.ruinas, tipo: 'llegar', radio: 8 },
+      { id: 'piedras', nivel: 0, objetivo: 'Sacá las piedras para liberar al cachorro', donde: L.ruinas, tipo: 'usar', aviso: 'Levantar una piedra' },
+      { id: 'golpe', nivel: 0, objetivo: 'Aprendé a pegar con Don Ramón', donde: L.ruinas, tipo: 'evento' },
+      { id: 'esquive', nivel: 0, objetivo: 'Aprendé a esquivar y a bloquear', donde: L.ruinas, tipo: 'evento' },
+      { id: 'oleada', nivel: 0, objetivo: 'Defendé al cachorro', donde: L.ruinas, tipo: 'evento' },
+      { id: 'leyenda', nivel: 1, objetivo: 'Hablá con Don Ramón en la granja', get donde() { return HP.vivo ? HP.vivo.RAMON : { x: 84, z: -146 }; }, tipo: 'usar', aviso: 'Hablar con Don Ramón' },
+      { id: 'piezas', nivel: 1, get objetivo() { return HP.historia.textoPiezas ? HP.historia.textoPiezas() : 'Buscá las piezas de la moto'; }, get donde() { return HP.historia.pieza ? HP.historia.pieza() : null; }, tipo: 'evento' },
+      { id: 'taller', nivel: 1, objetivo: 'Llevá las piezas al taller Ruedas, en el pueblo', donde: { get x() { const m = V() && V().porId('moto'); return m ? m.x + 0.2 : 26.7; }, get z() { const m = V() && V().porId('moto'); return m ? m.z + 1.3 : -49.3; } }, tipo: 'usar', aviso: 'Arreglar la moto 🔧' },
+      { id: 'cuervos', nivel: 1, objetivo: 'Averiguá qué quieren los motoqueros de la avenida', donde: { get x() { const c = HP.cuervos && HP.cuervos.caza && HP.cuervos.banda && HP.cuervos.banda.find((n) => n.estado !== 'caido'); return c ? c.x : -25; }, get z() { const c = HP.cuervos && HP.cuervos.caza && HP.cuervos.banda && HP.cuervos.banda.find((n) => n.estado !== 'caido'); return c ? c.z : -39.4; } }, tipo: 'evento' },
+      { id: 'portal', nivel: 2, objetivo: 'Cruzá el portal 1, cerca de tu casa', donde: portal1, tipo: 'evento' },
+      { id: 'canon1', nivel: 2, objetivo: 'Volvé al portal 1 y cerrá los tres focos', get donde() { return enCanon() ? null : portal1; }, tipo: 'evento' },
+      { id: 'canon2', nivel: 3, objetivo: 'Volvé al portal 1 y vencé a El Bruto', get donde() { return enCanon() ? null : portal1; }, tipo: 'evento' },
+      { id: 'fin', nivel: null, objetivo: 'Acto 1 terminado · explorá el valle con Brasa', donde: null },
     ];
-    const FIN = PASOS.length - 1;
+    const FIN = PASOS.length - 1, idx = (id) => PASOS.findIndex((p) => p.id === id);
 
     // ---------- estado guardado ----------
-    // (vista sobre el guardado general: la misión del valle, la mochila, los huesos del valle y el perro)
-    const D = HP.guardado.datos, MI = D.misiones['huellas-valle'];
+    const D = HP.guardado.datos, R = D.misiones.rugido;
+    R.piezas = R.piezas || []; R.sellos = R.sellos || []; R.niveles = R.niveles || {};
+    { const q = new URLSearchParams(location.search).get('paso'); if (q && idx(q) >= 0) R.paso = idx(q); } // ?paso=piezas empieza ahí (para probar)
+    for (let i = D.inventario.length - 1; i >= 0; i--) if (!ITEMS[D.inventario[i]]) D.inventario.splice(i, 1); // cosas de la búsqueda del perro
     const estado = {
-      get paso() { return MI.paso; }, set paso(v) { MI.paso = v; },
+      get paso() { return R.paso; }, set paso(v) { R.paso = v; },
       items: D.inventario, huesos: D.huesos.valle,
-      get perro() { return D.perro.sigue; }, set perro(v) { D.perro.sigue = v; },
       get pos() { return D.jugador; },
     };
     const guardar = () => HP.guardado.guardar();
-    // partidas de antes de la historia larga: si el perro ya te seguía, la historia está terminada
-    if (estado.perro && estado.paso < FIN) estado.paso = FIN;
-    if (estado.perro) perro.estado = 'sigue';
-    if (estado.pos && !new URLSearchParams(location.search).has('x')) {
-      jugador.pos.set(estado.pos.x, M.alturaEn(estado.pos.x, estado.pos.z), estado.pos.z);
-      if (estado.perro) perro.pos.set(estado.pos.x + 2, M.alturaEn(estado.pos.x + 2, estado.pos.z), estado.pos.z);
-    }
+    if (estado.pos && R.paso > 0 && !new URLSearchParams(location.search).has('x')) jugador.pos.set(estado.pos.x, M.alturaEn(estado.pos.x, estado.pos.z), estado.pos.z);
+    // lo que el resto del juego le pregunta a la historia (historia.js le suma lo que pasa en cada paso)
+    HP.historia = {
+      desde: (id) => R.paso >= idx(id),
+      disponible(id) { const h = HP.historia; return id === 'negro' ? false : id === 'camioneta' ? h.desde('piezas') : id === 'buggy' ? h.desde('fin') : id === 'moto' ? h.desde('cuervos') : h.desde('leyenda'); },
+      motivo(id) {
+        if (id === 'camioneta') return 'Es la camioneta de Don Ramón. Primero hablá con él.';
+        if (id === 'buggy') return 'Un buggy de carreras con candado. Quizás cuando cierres el primer sello…';
+        if (id === 'moto') return 'La moto del abuelo de Don Ramón. Le faltan piezas: ' + R.piezas.length + ' de 4.';
+        return 'Ahora no: hay algo más urgente.';
+      },
+      get paso() { return R.paso; }, get id() { return PASOS[R.paso].id; },
+    };
 
     // ---------- mensajes en pantalla ----------
     let tMensaje = 0;
@@ -88,144 +82,6 @@
       pendiente = null; $('mensaje').textContent = t; $('mensaje').classList.add('visible'); tMensaje = 5;
     }
     function dar(id) { if (!estado.items.includes(id)) estado.items.push(id); pintarInventario(); HP.sonido && HP.sonido.objeto(); }
-
-    // ---------- huellas del perro (calcomanías en el suelo) ----------
-    function texturaHuella() {
-      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-      x.fillStyle = 'rgba(60,40,25,0.85)';
-      x.beginPath(); x.ellipse(32, 40, 13, 11, 0, 0, Math.PI * 2); x.fill();
-      for (const [a, b] of [[16, 22], [27, 14], [38, 14], [49, 22]]) { x.beginPath(); x.ellipse(a, b, 5.5, 7, 0, 0, Math.PI * 2); x.fill(); }
-      const t = new THREE.CanvasTexture(c); return t;
-    }
-    const geoHuella = new THREE.PlaneGeometry(0.16, 0.16); geoHuella.rotateX(-Math.PI / 2);
-    const matHuella = new THREE.MeshStandardMaterial({ map: texturaHuella(), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
-    // tramo del camino más cercano a un punto (para que las huellas lo sigan)
-    const idxCamino = (p) => { let m = 0, d = Infinity; M.CAMINO.forEach(([x, z], i) => { const e = Math.hypot(x - p.x, z - p.z); if (e < d) { d = e; m = i; } }); return m; };
-    function rastro(desde, hasta) {
-      const a = idxCamino(desde), b = idxCamino(hasta), pts = [[desde.x, desde.z]];
-      for (let i = a; a < b ? i <= b : i >= b; i += a < b ? 1 : -1) pts.push(M.CAMINO[i]);
-      pts.push([hasta.x, hasta.z]);
-      const lista = [];
-      for (let i = 0; i < pts.length - 1; i++) {
-        const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L2 = Math.hypot(x1 - x0, z1 - z0), giro = Math.atan2(x1 - x0, z1 - z0);
-        for (let s = 0; s < L2; s += 0.85) {
-          const t = s / L2, n = lista.length, lado = (n % 2 ? 1 : -1) * 0.11, off = Math.sin(n * 0.37) * 0.5; // zigzag de patas y algo de ruido
-          const x = x0 + (x1 - x0) * t + Math.cos(giro) * (lado + off), z = z0 + (z1 - z0) * t - Math.sin(giro) * (lado + off);
-          lista.push([x, z, giro]);
-        }
-      }
-      const im = new THREE.InstancedMesh(geoHuella, matHuella, lista.length);
-      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-      lista.forEach(([x, z, g], i) => { e.set(0, g, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, M.alturaEn(x, z) + 0.04, z), q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); });
-      im.frustumCulled = false; im.visible = false; im.renderOrder = 1; escena.add(im);
-      return im;
-    }
-    const RASTROS = [rastro(L.casitaPerro, COLLAR), rastro(COLLAR, PELOTA)];
-
-    // ---------- marcas de ruedas del auto negro: por la carretera, de la granja al cañón ----------
-    const MARCAS = (() => {
-      const c = document.createElement('canvas'); c.width = 16; c.height = 64; const x = c.getContext('2d');
-      x.fillStyle = 'rgba(45,35,28,0.55)'; for (let k = 0; k < 64; k += 8) x.fillRect(2, k, 12, 5); // dibujo de los tacos
-      const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping;
-      const geo = new THREE.PlaneGeometry(0.32, 1.6); geo.rotateX(-Math.PI / 2);
-      const mat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 });
-      const C = M.CARRETERA, pts = [];
-      for (let i = 0; i < C.length - 1; i++) {
-        const a = C[i], b = C[i + 1], L2 = Math.hypot(b.x - a.x, b.z - a.z), g = Math.atan2(b.x - a.x, b.z - a.z);
-        for (let s = 0; s < L2; s += 1.6) for (const lado of [-0.8, 0.8]) {
-          const t2 = s / L2, x = a.x + (b.x - a.x) * t2 + Math.cos(g) * (lado + 1.2), z = a.z + (b.z - a.z) * t2 - Math.sin(g) * (lado + 1.2);
-          pts.push([x, z, g]);
-        }
-      }
-      const im = new THREE.InstancedMesh(geo, mat, pts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-      pts.forEach(([x, z, g], i) => { e.set(0, g, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, M.alturaEn(x, z) + 0.05, z), q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(i, m4); });
-      im.frustumCulled = false; im.visible = false; im.renderOrder = 1; escena.add(im);
-      return im;
-    })();
-
-    // ---------- la historia con el auto negro ----------
-    // pasos 0-2: escondido. Pasos 3-4: estacionado en el campamento, con el perro en la jaula; al acercarte se va.
-    // pasos 5-8: escondido. Paso 9: persecución en el cañón. Paso 10: parado, se abre la jaula.
-    const CAMINO_P = M.CAMINO.map(([x, z]) => ({ x, z }));
-    let historiaLista = false, huida = null, huidaHecha = false, alcance = 0;
-    function prepararHistoria() {
-      const N = negro(); if (!N) return;
-      historiaLista = true;
-      const p = estado.paso;
-      if (p <= 2 || (p >= 5 && p <= 8)) V().ocultar(N, true);
-      else if (p <= 4) V().poner(N, -136, -103, 2.68);
-      else if (p === 9) empezarPersecucion(true);
-      // historia terminada: el auto negro queda donde lo alcanzaste (en partidas viejas, ni aparece)
-      else if (p >= 10 && (!D.vehiculos || !D.vehiculos.negro || D.vehiculos.negro.oculto)) V().ocultar(N, p >= FIN);
-      // el perro: en la jaula del auto negro hasta que lo rescatás
-      if (!estado.perro) perro.montar(N.cuerpo, N.asientos.perro.pos, 'Idle_2_HeadLow');
-    }
-    function actualizarHistoria(dt) {
-      if (!historiaLista) prepararHistoria();
-      const N = negro(); if (!N) return;
-      const p = estado.paso;
-      // el auto negro aparece en el campamento recién cuando toca mirar por el catalejo
-      if ((p === 3 || p === 4) && N.oculto && !huidaHecha) { V().ocultar(N, false); V().poner(N, -136, -103, 2.68); }
-      // huida del campamento: arranca cuando te acercás y desaparece cuando se alejó
-      if ((p === 3 || p === 4) && !huida && !N.oculto && Math.hypot(jugador.pos.x - N.x, jugador.pos.z - N.z) < (p === 4 ? 60 : 35)) {
-        huidaHecha = true;
-        huida = { t: 0 };
-        const desde = CAMINO_P.length - 1, ruta = CAMINO_P.slice(0, desde + 1).reverse();
-        V().manejarPor(N, ruta, 17);
-        mensaje(p === 4 ? '¡El auto negro arranca! ¡Se lleva a tu perro!' : 'Un auto negro arranca a toda velocidad…');
-        HP.sonido && HP.sonido.ladrido(3, 30);
-      }
-      if (huida) {
-        huida.t += dt;
-        if (huida.t > 14 || Math.hypot(jugador.pos.x - N.x, jugador.pos.z - N.z) > 140) { V().ocultar(N, true); huida = null; }
-      }
-      // persecución: se escapa por el cañón, pero no tanto como para perderlo
-      if (p === 9 && N.ai) {
-        const qN = M.carretera(N.x, N.z), qJ = M.carretera(jugador.pos.x, jugador.pos.z);
-        const gap = qN && qJ ? qN.s - qJ.s : 50, d = Math.hypot(jugador.pos.x - N.x, jugador.pos.z - N.z);
-        const enAuto = !!V().conduciendo;
-        N.ai.vObj = !enAuto ? (gap > 50 ? 0 : 14) : gap > 110 ? 6 : gap > 70 ? 14 : gap > 35 ? 20 : 24;
-        if (d < 16) alcance += dt / 4; else alcance = Math.max(0, alcance - dt / 10);
-        if (alcance >= 1 || N.ai.llego) {
-          const atrapado = alcance >= 1;
-          N.ai = null; alcance = 1;
-          mensaje(atrapado ? '¡Lo alcanzaste! El auto negro frena y el conductor sale corriendo por el cañón.' : 'El auto negro se quedó sin camino. ¡Ahora!');
-          avanzar();
-        }
-      }
-    }
-    function empezarPersecucion(alCargar) {
-      const N = negro(), C = M.CARRETERA;
-      const q = M.carretera(jugador.pos.x, jugador.pos.z), s0 = (q ? q.s : C.find((c) => c.x > 575).s) + 70;
-      let k = C.findIndex((c) => c.s >= s0); if (k < 0) k = C.length - 20;
-      const a = C[k], b = C[Math.min(C.length - 1, k + 1)];
-      V().ocultar(N, false); V().poner(N, a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z));
-      V().manejarPor(N, C, 18); N.v = 15; alcance = 0;
-      if (!alCargar) { mensaje('¡Ahí está el auto negro! Tu perro va en la jaula. ¡Alcanzalo!'); HP.sonido && HP.sonido.ladrido(3, 40); }
-    }
-    function rescatar() {
-      const N = negro();
-      const x = N.x - Math.sin(N.h) * 3.5, z = N.z - Math.cos(N.h) * 3.5;
-      perro.bajar(x, z); perro.encontrar(); estado.perro = true;
-      dar('perro'); mensaje('¡Lo rescataste! Tu perro salta de la jaula y te llena de lengüetazos.');
-      if (HP.cine) {
-        const y = M.alturaEn(x, z), dx = jugador.pos.x - x, dz = jugador.pos.z - z, L = Math.hypot(dx, dz) || 1, sx = -dz / L, sz = dx / L;
-        HP.cine.reproducir({ tomas: [
-          { de: [x + sx * 3.2, y + 0.9, z + sz * 3.2], a: [x + sx * 2.4 + dx / L * 0.8, y + 1.2, z + sz * 2.4 + dz / L * 0.8], mira: [x, y + 0.5, z], mira2: [(x + jugador.pos.x) / 2, y + 0.8, (z + jugador.pos.z) / 2], seg: 3.6 },
-        ], lineas: [['Vos', '¡Ahí estás! Ya está, ya pasó… nos vamos a casa.', 3.4]], alTerminar: () => final() });
-      } else setTimeout(() => final(), 2200);
-    }
-    // lo que los vehículos le preguntan a la historia
-    HP.historia = {
-      disponible(id) { return id === 'camioneta' ? estado.paso >= 6 : id === 'buggy' ? estado.paso >= FIN : id !== 'negro'; },
-      motivo(id) {
-        if (id === 'camioneta') return 'Es la camioneta de Don Ramón, el granjero. No es tuya… por ahora.';
-        if (id === 'buggy') return 'Un buggy de carreras con candado. Quizás cuando encuentres a tu perro…';
-        return 'Es el auto del que se llevó a tu perro.';
-      },
-      alSubir(v) { if (v.id === 'camioneta' && estado.paso === 6) avanzar(); },
-      get paso() { return estado.paso; },
-    };
 
     // ---------- marca del objetivo: columna de luz ----------
     const columna = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 60, 16, 1, true),
@@ -257,7 +113,7 @@
       if (!cercaDe) return;
       if (cercaDe.extra) return cercaDe.al();     // personajes, desafíos, misiones secundarias
       const p = PASOS[estado.paso];
-      if (p && p.tipo === 'usar') { p.al(); avanzar(); }
+      if (p && p.tipo === 'usar' && !(HP.cine && HP.cine.activa) && HP.historia.al(p.id) !== false) avanzar();
     }
     // E / ✋: manejando, baja del vehículo; si no, primero la misión y después subir a un vehículo
     function accion() {
@@ -286,24 +142,19 @@
     }
     function avanzar() {
       estado.paso = Math.min(PASOS.length - 1, estado.paso + 1);
+      if (HP.historia.alEntrar) HP.historia.alEntrar();
       pintarObjetivo(); guardar();
     }
+    function irA(id) { estado.paso = idx(id) - 1; avanzar(); } // para las pruebas
     function pintarObjetivo() {
       const p = PASOS[estado.paso];
       $('texto-objetivo').textContent = p.objetivo;
-      RASTROS.forEach((r, i) => { r.visible = p.huellas === i; });
-      MARCAS.visible = !!p.neumaticos;
       columna.visible = !!p.donde;
     }
 
-    // ---------- catalejo: la cámara mira hacia el campamento ----------
-    function mirarCatalejo() {
-      const c = L.campamento;
-      camaraTP.mirarHacia(Math.atan2(-(c.x - jugador.pos.x), -(c.z - jugador.pos.z)), 2.5);
-    }
-
     // ---------- final de la misión ----------
-    function final() {
+    function final(niveles = []) {
+      $('final-niveles').innerHTML = niveles.map((t) => '<li>' + t + '</li>').join('');
       $('final').hidden = false; HP.sonido && HP.sonido.final();
       $('final-huesos').textContent = estado.huesos.length + ' / ' + HUESOS.length;
       if (document.pointerLockElement) document.exitPointerLock();
@@ -410,7 +261,6 @@
       if (p.donde) { const [u, v] = aMapa(p.donde.x, p.donde.z, W); x.font = '20px system-ui'; x.fillText('⭐', u, v + 7); }
       if (HP.vehiculos) for (const ve of HP.vehiculos.lista) if (ve !== HP.vehiculos.conduciendo) { const [u, v] = aMapa(ve.x, ve.z, W); x.font = '16px system-ui'; if (!ve.casa) x.fillText(ve.moto ? '🏍️' : ve.tipo === 'buggy' ? '🏎️' : '🛻', u, v + 6); }
       if (HP.marcasMapa) for (const mk of HP.marcasMapa()) { const [u, v] = aMapa(mk.x, mk.z, W); x.font = '15px system-ui'; x.fillText(mk.icono, u, v + 5); }
-      if (estado.perro || perro.estado !== 'perdido') { const [u, v] = aMapa(perro.pos.x, perro.pos.z, W); x.font = '16px system-ui'; x.fillText('🐕', u, v + 6); }
       x.font = '600 13px system-ui, sans-serif'; x.textAlign = 'center';
       // nombres de zona: arriba del punto y con fondo, así no tapan la estrella, la flecha ni los íconos
       for (const s of etiquetas) {
@@ -425,13 +275,13 @@
     }
 
     pintarObjetivo(); pintarInventario();
-    let tInicio = estado.paso === 0 ? 1.5 : -1; // segundos de juego antes del primer aviso
+    let textoAntes = '';
 
     // ---------- cada cuadro ----------
     let tGuardar = 5;
     function actualizar(dt, t) {
-      const p = PASOS[estado.paso];
-      if (tInicio > 0 && (tInicio -= dt) <= 0) mensaje('Tu perro no volvió anoche. Empezá por su casita, al lado de la casa. Tomás, el vecino, quizás vio algo.');
+      const p = PASOS[estado.paso], donde = p.donde, txt = p.objetivo;
+      if (txt !== textoAntes) { textoAntes = txt; $('texto-objetivo').textContent = txt; } columna.visible = !!donde && !(HP.cine && HP.cine.activa);
       // huesos: giran y se juntan al pasar cerca
       for (const hu of huesos) {
         if (!hu.h.visible) continue;
@@ -441,21 +291,20 @@
           mensaje(estado.huesos.length === HUESOS.length ? '¡Encontraste los 12 huesos del valle!' : 'Hueso ' + estado.huesos.length + ' de ' + HUESOS.length);
         }
       }
-      actualizarHistoria(dt);
       // objetivo: columna de luz, flecha y distancia
       cercaDe = null;
-      if (p.donde) {
-        columna.position.set(p.donde.x, M.alturaEn(p.donde.x, p.donde.z) + 30, p.donde.z);
-        columna.material.opacity = 0.16 + Math.sin(t * 3) * 0.06;
-        const dx = p.donde.x - jugador.pos.x, dz = p.donde.z - jugador.pos.z, d = Math.hypot(dx, dz);
+      if (donde) {
+        columna.position.set(donde.x, M.alturaEn(donde.x, donde.z) + 30, donde.z);
+        columna.material.opacity = (0.16 + Math.sin(t * 3) * 0.06) * Math.max(0, Math.min(1, (Math.hypot(donde.x - jugador.pos.x, donde.z - jugador.pos.z) - 9) / 14)); // de cerca se apaga: encandilaba
+        const dx = donde.x - jugador.pos.x, dz = donde.z - jugador.pos.z, d = Math.hypot(dx, dz);
         // dirección del objetivo vista desde la cámara (0 = adelante, positivo = a la derecha)
         const cy = Math.cos(camaraTP.yaw), sy = Math.sin(camaraTP.yaw);
         $('flecha').style.transform = `rotate(${Math.atan2(dx * cy - dz * sy, -dx * sy - dz * cy)}rad)`;
-        $('objetivo').querySelector('em').textContent = Math.round(d) + ' m' + (p.persecucion ? ' · alcance ' + Math.round(alcance * 100) + ' %' : '');
+        $('objetivo').querySelector('em').textContent = Math.round(d) + ' m';
         if (p.tipo === 'usar' && d < 2.6) cercaDe = p;
-        if (p.tipo === 'llegar' && d < (p.radio || 5)) { p.al(); avanzar(); }
+        if (p.tipo === 'llegar' && d < (p.radio || 5) && HP.historia.al(p.id) !== false) avanzar();
       } else $('objetivo').querySelector('em').textContent = '';
-      $('flecha').hidden = !p.donde;
+      $('flecha').hidden = !donde;
       // otros puntos para usar (Don Ramón, desafíos, misiones secundarias): el de la historia va primero
       const alVolante = HP.vehiculos && HP.vehiculos.conduciendo; // manejando solo sirven los puntos pensados para eso, y despacio
       if (!cercaDe && !(alVolante && Math.abs(alVolante.v) > 3)) {
@@ -475,6 +324,6 @@
       if (!$('panel-mapa').hidden && (Math.floor(t * 4) % 2 === 0)) pintarMapa();
       if ((tGuardar -= dt) <= 0) { tGuardar = 5; guardar(); }
     }
-    return { actualizar, estado, PASOS, FIN, usar, guardar, mensaje, dar, get terminada() { return estado.paso >= FIN; } };
+    return { actualizar, estado, PASOS, FIN, usar, guardar, mensaje, dar, avanzar, irA, final, get terminada() { return estado.paso >= FIN; } };
   };
 })();

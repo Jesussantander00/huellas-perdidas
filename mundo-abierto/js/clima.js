@@ -96,12 +96,14 @@
       exposicion: renderizador.toneMappingExposure,
     };
     const gris = new THREE.Color(0x7a848b), gris2 = new THREE.Color(), tmp = new THREE.Color();
-    let relampago = 0, tRelampago = 8;
-    const clima = { actual, get nombre() { return nombre; }, get icono() { return ESTADOS[nombre].icono; }, alTrueno: null };
+    let relampago = 0, tRelampago = 8, forzado = null;
+    const clima = { actual, get nombre() { return nombre; }, get icono() { return ESTADOS[nombre].icono; }, alTrueno: null,
+      forzar(n) { if (forzado === n) return; forzado = n; nombre = n || 'despejado'; paso = tPaso = 0; Object.assign(actual, { nubes: ESTADOS[nombre].nubes, lluvia: ESTADOS[nombre].lluvia, viento: ESTADOS[nombre].viento }); }, // la historia manda (null: sigue el ciclo)
+      rayo() { relampago = 1; setTimeout(() => clima.alTrueno && clima.alTrueno(1), 350); } };
 
     clima.actualizar = function (dt, t, centro) {
       // avanza el ciclo
-      if (!ESTADOS[fijo]) {
+      if (!ESTADOS[fijo] && !forzado) {
         tPaso += dt;
         if (tPaso > CICLO[paso][1]) { tPaso = 0; paso = (paso + 1) % CICLO.length; }
         nombre = CICLO[paso][0];

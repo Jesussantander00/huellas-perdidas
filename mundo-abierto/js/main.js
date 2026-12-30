@@ -29,7 +29,7 @@
   if (params.get('rumbo')) inicio.rumbo = +params.get('rumbo');
   // si hay una partida guardada, se sigue donde quedaste
   const guardadoJ = HP.guardado.datos.jugador;
-  if (guardadoJ && !params.get('x')) Object.assign(inicio, { x: guardadoJ.x, z: guardadoJ.z, rumbo: guardadoJ.rumbo || inicio.rumbo });
+  if (guardadoJ && HP.guardado.datos.misiones.rugido.paso > 0 && !params.get('x')) Object.assign(inicio, { x: guardadoJ.x, z: guardadoJ.z, rumbo: guardadoJ.rumbo || inicio.rumbo });
   terreno.actualizar(new THREE.Vector3(inicio.x, 0, inicio.z), 999); // las baldosas de alrededor, ya
   const antesConstr = new Set(escena.children);
   HP.crearConstrucciones(escena, renderizador);
@@ -59,20 +59,17 @@
     .catch((e) => console.warn('[vegetacion] no se pudo cargar', e))
     .finally(terminarCarga);
   const camaraTP = HP.crearCamara(camara, jugador);
-  // el perro empieza perdido en el campamento de la zona de búsqueda
-  const perro = HP.crearPerro(escena, { x: -149, z: -86, rumbo: 2.2 });
-  if (params.get('perro') === 'sigue') perro.estado = 'sigue';
+  const perro = HP.sinPerro(); // el perro ya no está: tu compañero es Brasa (tigre.js)
   const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
   const vehiculos = HP.vehiculos = HP.crearVehiculos(escena, jugador, perro, camaraTP);
   HP.camaraTP = camaraTP;
-  const vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
+  const vivo = HP.vivo = HP.crearMundoVivo(escena, jugador, perro, misiones);
   const pueblo = HP.crearPueblo(escena, jugador, vivo, misiones);
   const trafico = HP.crearTrafico(escena, jugador, pueblo, HP.vehiculos);
   const luz = HP.crearLuz(escena, renderizador, camara, jugador, pueblo);
   HP.queMirar = (p) => {
     let mejor = null, dm = 7.5;
     const ver = (x, y, z, alcance = 7.5) => { const d = Math.hypot(x - p.x, z - p.z); if (d > 0.9 && d < Math.min(dm, alcance)) { dm = d; mejor = { x, y, z }; } };
-    if (perro.estado !== 'perdido' && !perro.montado) ver(perro.pos.x, perro.pos.y + 0.45, perro.pos.z, 6);
     for (const o of trafico.gente) ver(o.x, o.g.position.y + 1.55, o.z);
     for (const v of pueblo.vecinos) ver(v.x, v.g.position.y + 1.6, v.z);
     for (const n of [vivo.tomas, vivo.ramon]) if (n && n.g.visible) ver(n.g.position.x, n.g.position.y + 1.6, n.g.position.z);
@@ -123,6 +120,7 @@
   const tigre = HP.crearTigre(escena, jugador, camaraTP, combate);
   const grietas = HP.crearGrietas(escena, jugador, camaraTP, { combate, vivo, misiones, terreno, streaming, tigre });
   const trampas = HP.crearTrampas(escena, jugador, { combate, grietas, misiones });
+  const historia = HP.crearHistoria(escena, jugador, { misiones, combate, tigre, grietas, vivo, telefono, cine, clima, cuervos, camaraTP, vehiculos });
   // en calidad baja, lo chico (menos de 35 cm) no proyecta sombra: casi no se nota y cada sombra es un dibujo más
   if (Q.nombre === 'baja') {
     const esc = new THREE.Vector3(); let sinSombra = 0;
@@ -142,9 +140,7 @@
   bRadio.addEventListener('click', () => radio.siguiente());
   addEventListener('keydown', (e) => { if (e.code === 'KeyR' && vehiculos.conduciendo) radio.siguiente(); });
   clima.alTrueno = (f) => sonido.trueno(f);
-  const encontrarPerro = perro.encontrar;
-  perro.encontrar = () => { if (perro.estado === 'perdido') sonido.ladrido(3); encontrarPerro(); };
-  let tLadrido = 4, distPaso = 0, enSueloAntes = true, vyAntes = 0;
+  let distPaso = 0, enSueloAntes = true, vyAntes = 0;
   const BOSQUE = HP.mundo.SECTORES[1];
   function superficie() {
     const p = jugador.pos;
@@ -166,12 +162,6 @@
     }
     if (jugador.enSuelo && !enSueloAntes && vyAntes < -4) sonido.aterrizar(Math.min(1, -vyAntes / 14));
     enSueloAntes = jugador.enSuelo; vyAntes = jugador.vel.y;
-    // el perro perdido ladra de vez en cuando: si estás cerca lo escuchás
-    if (perro.estado === 'perdido' && (tLadrido -= dt) <= 0) {
-      tLadrido = 7 + Math.random() * 6;
-      const d = jugador.pos.distanceTo(perro.pos);
-      if (d < 90) sonido.ladrido(2, d);
-    }
     const enBosque = Math.hypot(jugador.pos.x - BOSQUE.x, jugador.pos.z - BOSQUE.z) < BOSQUE.r;
     sonido.ambiente(dt, clima, enBosque, jugador.pos.y);
     audioMundo.actualizar(dt);
@@ -242,7 +232,6 @@
     tigre.actualizar(dt, E);
     grietas.actualizar(dt, ahora / 1000);
     trampas.actualizar(dt, ahora / 1000);
-    perro.actualizar(dt, jugador);
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
     vivo.actualizar(dt, ahora / 1000);
@@ -259,6 +248,7 @@
     telefono.actualizar(dt, ahora / 1000);
     misPueblo.actualizar(dt, ahora / 1000);
     cuervos.actualizar(dt, ahora / 1000);
+    historia.actualizar(dt, ahora / 1000);
     entorno.seguir(jugador.pos, ahora / 1000);
     diaNoche.actualizar(dt);
     clima.actualizar(dt, ahora / 1000, camara.position);
@@ -287,11 +277,11 @@
     detener() { detenido = true; }, seguir() { detenido = false; anterior = performance.now(); },
     avanzar(segundos, dibujar = true) { const h = 1 / 30, n = Math.max(1, Math.round(segundos / h)); for (let i = 0; i < n; i++) { tSim += h; paso(h, tSim * 1000, true); } if (dibujar) post.render(); return this.estado(); },
     dibujar: () => post.render(),
-    estado: () => ({ x: +jugador.pos.x.toFixed(2), y: +jugador.pos.y.toFixed(2), z: +jugador.pos.z.toFixed(2), paso: misiones.estado.paso, perro: perro.estado, hora: +diaNoche.hora.toFixed(2), maneja: vehiculos.conduciendo ? vehiculos.conduciendo.id : null, cargando, pausado: !!HP.pausado }),
+    estado: () => ({ x: +jugador.pos.x.toFixed(2), y: +jugador.pos.y.toFixed(2), z: +jugador.pos.z.toFixed(2), paso: misiones.estado.paso, id: HP.historia.id, hora: +diaNoche.hora.toFixed(2), maneja: vehiculos.conduciendo ? vehiculos.conduciendo.id : null, cargando, pausado: !!HP.pausado }),
     entrada: (a) => { sim = a ? Object.assign({}, a) : null; },
     reiniciar(s = 1) { this.semilla = s; sim = null; return this.estado(); },
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { pasto, trampas, grietas, tigre, combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { historia, cuervos, pasto, trampas, grietas, tigre, combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

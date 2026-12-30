@@ -11,7 +11,7 @@
 // · Torre de saltos: un caracol de plataformas hasta un cofre con gemas y la vida llena. Unas se caen,
 //   otras se mueven, otras se hunden. El cofre se vuelve a llenar cada vez que sellás la grieta.
 // · Dos cofres chicos, en las puntas donde no hay foco.
-// HP.trampas.armar(Z, semilla, receta) también sirve para los niveles: la receta es la lista de piezas.
+// HP.trampas.armar(Z, semilla, receta) también sirve para los niveles: la receta es { tipos: lista de piezas, vel } (Z.receta).
 // Las plataformas son de un solo lado: se atraviesan saltando desde abajo (HP.plataformas, lo usa el jugador).
 (function () {
   const HP = (window.HP = window.HP || {});
@@ -217,7 +217,7 @@
     function desarmar(z) { for (const q of z.lista) { q.cols.forEach((c) => M.colisiones.quitar(c)); q.geos.forEach((o) => o.dispose()); } z.raiz.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.material && !o.material.userData.comun) o.material.dispose(); }); z.raiz.parent.remove(z.raiz); }
     function armar(Z, semilla, receta) {
       if (zonas[Z.i]) desarmar(zonas[Z.i]);
-      const azar = HP.dados(semilla + 17), rango = GR.rango[Z.i] || 0, raiz = new THREE.Group(), tipos = receta || sortearPiezas(Z, azar, rango), vel = Math.min(1.35, 1 + rango * 0.06); grietas.grupos[Z.i].g.add(raiz);
+      const azar = HP.dados(semilla + 17), rango = GR.rango[Z.i] || 0, raiz = new THREE.Group(), tipos = (receta && receta.tipos) || sortearPiezas(Z, azar, rango), vel = Math.min(1.35, (receta ? receta.vel : 1) + rango * 0.06); grietas.grupos[Z.i].g.add(raiz);
       const lista = Z.casillas.map((l, n) => {
         if (!tipos[n]) return null;
         const q = { tipo: tipos[n], x: l.x, z: l.z, dx: l.dx, dz: l.dz, y: M.alturaEn(l.x, l.z), fase: azar() * 9, vel, azar, raiz: new THREE.Group(), pl: [], cols: [], geos: [] }, gr = new THREE.Group(); raiz.add(q.raiz); q.raiz.add(gr);
@@ -226,7 +226,7 @@
       }).filter(Boolean);
       const torre = armarTorre(Z, raiz, azar); for (const o of torre.pl) o.m.position.set(o.x, o.top, o.z);
       const chicos = Z.cofres.map((c) => { const y = M.alturaEn(c.x, c.z), k = crearCofre(raiz, c.x, y, c.z); k.cofre.rotation.y = Math.atan2(Z.x - c.x, Z.z - c.z); const luz = marca(raiz, Z, 2.4); luz.position.set(c.x, y + 0.12, c.z); luz.material.color.set(0xffc83a); return Object.assign(k, { x: c.x, z: c.z, y, luz }); });
-      zonas[Z.i] = { semilla, raiz, lista, torre, chicos, pl: torre.pl.concat(...lista.map((q) => q.pl)) };
+      zonas[Z.i] = { semilla, receta: receta || null, raiz, lista, torre, chicos, pl: torre.pl.concat(...lista.map((q) => q.pl)) };
     }
     const chicoLleno = (i, k) => { const c = GR.chicos[i]; return c.r !== (GR.rango[i] || 0) || !(c.b & (1 << k)); };
     function abrirChico(i, k, c) {
@@ -258,7 +258,7 @@
       }
     }
     function actualizar(dt, t) {
-      const Z = HP.zonaActual; if (Z && (!zonas[Z.i] || zonas[Z.i].semilla !== Z.semilla)) armar(Z, Z.semilla); act = Z ? zonas[Z.i] : null; api.t = t; if (!act) { avisada = null; return; }
+      const Z = HP.zonaActual; if (Z && (!zonas[Z.i] || zonas[Z.i].semilla !== Z.semilla || zonas[Z.i].receta !== (Z.receta || null))) armar(Z, Z.semilla, Z.receta); act = Z ? zonas[Z.i] : null; api.t = t; if (!act) { avisada = null; return; }
       if (avisada !== Z) { avisada = Z; tAviso = 5; } // al llegar, después del cartel de la zona
       if (tAviso > 0 && (tAviso -= dt) <= 0 && lleno(Z.i)) misiones.mensaje('Cuidado con las trampas: esperá el momento, saltalas o rodealas. 🎁 Hay tres cofres y 🔥 un refugio: miralos en el mapa.');
       texLiquido.offset.set(Math.sin(t * 0.13) * 0.3, t * 0.02);

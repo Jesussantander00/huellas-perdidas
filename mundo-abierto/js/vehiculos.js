@@ -214,6 +214,8 @@
     for (const r of HP.rampas) { const ex = x - r.x, ez = z - r.z; if (Math.abs(ex) > 9 || Math.abs(ez) > 9) continue; const a = ex * r.dx + ez * r.dz, l = Math.abs(ex * r.dz - ez * r.dx); if (l < r.ancho / 2 && a > -r.largo && a < r.baja) y += r.alto * (a < 0 ? 1 + a / r.largo : 1 - a / r.baja); }
     return y;
   };
+  // antes acá viajaba el perro; los vehículos siguen preguntando por un pasajero y nunca hay
+  HP.sinPerro = () => ({ estado: 'ausente', montado: false, montadoEn: null, pos: new THREE.Vector3(0, -999, 0), montar() {}, bajar() {} });
   HP.crearVehiculos = function (escena, jugador, perro, camaraTP) {
     const M = HP.mundo, D = HP.guardado.datos;
     D.vehiculos = D.vehiculos || {};

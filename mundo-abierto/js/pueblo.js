@@ -559,17 +559,13 @@
     let charlaPepe = 0, charlaVet = 0;
     vecino(almacen, 0.6, 2.2, { Red: [0.55, 0.08, 0.06], LightBlue: [0.05, 0.05, 0.08], Beige: [0.9, 0.9, 0.88] }, 'Don Pepe', () => {
       if (HP.misionesPueblo && HP.misionesPueblo.hablar('pepe')) return;
-      const p = paso();
-      if (p < 3) decir('Don Pepe, el almacenero', '¡Buenas! ¿Buscás a tu perro? Ayer a la tarde paró acá un auto negro. El que manejaba compró tres bolsas de alimento para perro… y se fue apurado para el oeste.');
-      else if (p < 10) decir('Don Pepe, el almacenero', 'Ese auto negro no es de por acá. Si lo seguís, cuidado con la ruta del paso: tiene curvas bravas.');
-      else decir('Don Pepe, el almacenero', ['¡Así que lo encontraste! Tomá, una galletita para el campeón.', 'Las facturas de la panadería de enfrente son las mejores del valle.', 'De noche la plaza se pone linda con los faroles prendidos.'][charlaPepe++ % 3]);
+      if (paso() < FIN()) decir('Don Pepe, el almacenero', 'Desde la tormenta andan unos motoqueros por la avenida. Compraron tres bolsas de carne y preguntaron por un tigre. ¡Un tigre, acá!');
+      else decir('Don Pepe, el almacenero', ['¡Miren quién vino! Tomá, un pedacito de carne para Brasa.', 'Las facturas de la panadería de enfrente son las mejores del valle.', 'De noche la plaza se pone linda con los faroles prendidos.'][charlaPepe++ % 3]);
     });
     vecino(veterinaria, 0.6, 2.2, { Red: [0.85, 0.88, 0.9], LightBlue: [0.12, 0.32, 0.3], Beige: [0.85, 0.88, 0.9] }, 'el doctor Martín', () => {
       if (HP.misionesPueblo && HP.misionesPueblo.hablar('martin')) return;
-      const p = paso();
-      if (p < 10) decir('Dr. Martín, el veterinario', 'Un perro perdido suele seguir los olores conocidos. Buscá cosas suyas en el camino: el collar, la pelota… y fijate en las huellas.');
-      else if (p < FIN()) decir('Dr. Martín, el veterinario', '¡Andá, rápido, que no se escape ese auto!');
-      else decir('Dr. Martín, el veterinario', ['¡Qué bueno verlo sano! Traelo cuando quieras para un control.', 'Agua fresca, paseos y mucho cariño: la receta para un perro feliz.', 'Ponele una chapita con tu teléfono al collar, por las dudas.'][charlaVet++ % 3]);
+      if (paso() < FIN()) decir('Dr. Martín, el veterinario', '¡Un cachorro de tigre! Está sano y fuerte. Va a crecer rápido si pelea y juega a tu lado.');
+      else decir('Dr. Martín, el veterinario', ['¡Qué bueno verlo sano! Traelo cuando quieras para un control.', 'Agua fresca, paseos y mucho cariño: la receta para un tigre feliz.', 'Ponele una chapita con tu teléfono al collar, por las dudas.'][charlaVet++ % 3]);
     });
 
 

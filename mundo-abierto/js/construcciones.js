@@ -233,6 +233,22 @@
       HP.lugares.campamento = { x: -146, z: -90 };
     }
 
+    // ---------- las ruinas del cerro: donde cayó el rayo (historia.js) ----------
+    {
+      const X = -100, Z = 8, g = new THREE.Group(), piedra = HP.vestirPiedra(new THREE.MeshStandardMaterial({ flatShading: true }), { tono: 0x958c7c, musgo: 0.8, grano: 0.6, relieve: 1.2 });
+      const pieza = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, piedra); m.position.set(x, M.alturaEn(x, z) + y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+      const ALTOS = [4.4, 4.4, 1.3, 3.1, 0.8, 4.4, 4.4, 2.0, 3.6];
+      const pie = ALTOS.map((h, i) => {
+        const a = -2.75 + i * 0.62, x = X + Math.cos(a) * 8.5, z = Z + Math.sin(a) * 8.5; // abiertas hacia el lado de tu casa
+        pieza(new THREE.CylinderGeometry(0.5, 0.58, h, 10), x, h / 2 - 0.2, z, 0, i, h < 4 ? 0.04 : 0); pieza(new THREE.BoxGeometry(1.6, 0.4, 1.6), x, 0.05, z, 0, i * 0.4); if (h > 4) pieza(new THREE.BoxGeometry(1.45, 0.35, 1.45), x, h - 0.1, z, 0, i * 0.4);
+        C.circulo(x, z, 0.75, h); return [x, z];
+      });
+      for (const [a, b] of [[0, 1], [5, 6]]) { const [ax, az] = pie[a], [bx, bz] = pie[b], l = Math.hypot(bx - ax, bz - az); pieza(new THREE.BoxGeometry(l + 1.4, 0.55, 0.95), (ax + bx) / 2, 4.6, (az + bz) / 2, 0, -Math.atan2(bz - az, bx - ax)); }
+      for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 1.2 + i * 0.32, x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r; pieza(new THREE.BoxGeometry(1.3 + (i % 3) * 0.4, 0.14, 1.2), x, 0.0, z, 0, i * 0.9); } // piso roto
+      pieza(new THREE.CylinderGeometry(0.5, 0.5, 2.8, 10), X + 7.5, 0.35, Z - 4.5, Math.PI / 2, 0, 0.7); C.circulo(X + 7.5, Z - 4.5, 0.9, 1);
+      grupoTodo.add(g); HP.lugares.ruinas = { x: X, z: Z };
+    }
+
     // ---------- 6) carteles en el camino ----------
     function cartel(x, z, giro, lineas) {
       const lz = document.createElement('canvas'); lz.width = 256; lz.height = 128;

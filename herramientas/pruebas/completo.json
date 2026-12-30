@@ -1,6 +1,6 @@
 [["eval","document.getElementById('boton-jugar-mundo').click(); 1"],
  ["espera",45000],["foto","completo-mundo"],
- ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; w.HP.diaNoche.hora=23; const p=w.__mundo.vivo.portales[0]; w.__mundo.jugador.teletransportar(p.x+p.nx*2.5,p.z+p.nz*2.5,0); return JSON.stringify({mundo:!!w.__mundo, err:w.__err||[], entra:w.__mundo.vivo.entrarPortal(0)}); })()"],
+ ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow; w.__mundo.cine.terminar(); w.__mundo.misiones.irA('portal'); w.HP.diaNoche.hora=23; const p=w.__mundo.vivo.portales[0]; w.__mundo.jugador.teletransportar(p.x+p.nx*2.5,p.z+p.nz*2.5,0); return JSON.stringify({mundo:!!w.__mundo, err:w.__err||[], entra:w.__mundo.vivo.entrarPortal(0)}); })()"],
  ["espera",7000],["foto","completo-grieta"],
  ["eval","(()=>{const w=document.getElementById('marco-mundo').contentWindow, e=w.__mundo.grietas.estado; const r={zona:e&&e.Z.nombre, dia:w.HP.diaNoche.dia, pausado:w.HP.pausado}; w.__mundo.grietas.volver(); return JSON.stringify(r);})()"],
  ["espera",4000],

@@ -15,7 +15,7 @@
     perro: { sigue: false },             // true cuando ya te acompaña
     inventario: [],                      // ids de objetos (plato, collar, pelota…)
     huesos: { valle: [] },               // por región: índices de los huesos juntados
-    misiones: { 'huellas-valle': { paso: 0 } },
+    misiones: { 'huellas-valle': { paso: 0 }, rugido: { paso: 0 } }, // rugido: la historia (historia.js); huellas-valle: la vieja búsqueda del perro
     regiones: { descubiertas: [] },
     clasicos: { completados: [] },       // niveles clásicos jugados como desafío
     secundarias: {},                     // misiones secundarias (gallinas, carrera del cañón)

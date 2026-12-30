@@ -137,7 +137,7 @@
     function actualizarCaza(dt) {
       const dP = Math.hypot(jugador.pos.x - PUNTO.x, jugador.pos.z - PUNTO.z);
       if (tVuelve > 0) tVuelve -= dt;
-      if (!banda && E.cuervos === 0 && dP < 130 && tVuelve <= 0 && !carrera) traerBanda();
+      if (!banda && E.cuervos === 0 && HP.historia.desde('cuervos') && dP < 130 && tVuelve <= 0 && !carrera) traerBanda();
       if (!banda) return;
       if (!caza) { for (const n of banda) { n.moto.direccion.rotation.y = 0.3; animar(n, dt); } if (dP > 220) { banda.forEach(quitar); banda = null; } return; }
       const c = caza, mio = V.conduciendo, y = yo(); c.t += dt; let dMin = 1e9;
@@ -197,7 +197,7 @@
       tela.castShadow = true; g.add(tela, dorso); g.position.set(p.x, y, p.z); g.rotation.y = Math.atan2(p.tx, p.tz); escena.add(g); return g;
     }
     const arcos = [arco(SALIDA + 3, 'CARRERA DEL PASO'), arco(META, 'LLEGADA')];
-    const libre = () => { const p = misiones.estado.paso; return !caza && (p < 7 || p >= misiones.FIN); }; // en la persecución del auto negro, la ruta es de la historia
+    const libre = () => !caza && HP.historia.desde('portal'); // después de Los Cuervos
     function empezarCarrera() {
       if (carrera || !mica) return;
       const K0 = E.carrera, mo = V.conduciendo && V.conduciendo.moto ? V.conduciendo : null;
@@ -220,7 +220,7 @@
     }
     function limpiarCarrera(volver) {
       const c = carrera; carrera = null; c.rivales.slice(1).forEach(quitar);
-      mica.estado = 'quieto'; plantar(mica, sEspera.x, sEspera.z, sEspera.h + 0.35); mica.ladeo = 0.15; colocar(mica, 0); if (misiones.estado.paso < misiones.FIN) ponerRampas(false);
+      mica.estado = 'quieto'; plantar(mica, sEspera.x, sEspera.z, sEspera.h + 0.35); mica.ladeo = 0.15; colocar(mica, 0);
       if (volver) { const p = lugar(SALIDA - 6, 1.6); V.poner(c.v, p.x, p.z, p.h); if (!V.conduciendo) jugador.teletransportar(p.x - 1.4 * p.tz, p.z + 1.4 * p.tx, p.h); }
     }
     HP.puntos.push({ extra: true, manejando: true, x: sEspera.x, z: sEspera.z, r: 6, aviso: () => (E.carrera.ganadas ? 'Correrle otra a Mica 🏁' : 'Hablar con Mica 🏁'), activo: () => !!mica && !carrera && libre(), al: empezarCarrera });
@@ -263,7 +263,7 @@
       { id: 'carrera', icono: '🏁', nombre: 'La carrera de Mica', hecha: false, activa: !!carrera, objetivo: carrera ? 'Llegá primero al fondo del cañón' : E.carrera.mejor ? 'Récord: ' + E.carrera.mejor.toFixed(1) + ' s · hablá con Mica para repetir' : 'Hablá con Mica en la salida de la granja', x: carrera ? PISTA.en(META).x : sEspera.x, z: carrera ? PISTA.en(META).z : sEspera.z },
     ]);
     const marcasAntes = HP.marcasMapa || (() => []);
-    HP.marcasMapa = () => { const l = marcasAntes(); if (E.cuervos === 0) l.push({ x: PUNTO.x, z: PUNTO.z, icono: '🏍️' }); if (caza && banda) for (const n of banda) if (n.estado !== 'caido') l.push({ x: n.x, z: n.z, icono: '🏍️' }); l.push({ x: sEspera.x, z: sEspera.z, icono: '🏁' }); return l; };
+    HP.marcasMapa = () => { const l = marcasAntes(); if (E.cuervos === 0 && HP.historia.desde('cuervos')) l.push({ x: PUNTO.x, z: PUNTO.z, icono: '🏍️' }); if (caza && banda) for (const n of banda) if (n.estado !== 'caido') l.push({ x: n.x, z: n.z, icono: '🏍️' }); l.push({ x: sEspera.x, z: sEspera.z, icono: '🏁' }); return l; };
     const lz = document.createElement('canvas'); lz.width = lz.height = 64; { const x = lz.getContext('2d'); x.fillStyle = '#ffd34d'; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.fillStyle = '#3a2a00'; x.font = '900 44px system-ui'; x.textAlign = 'center'; x.fillText('!', 32, 48); }
     const senal = (x, z) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lz), transparent: true })); s.scale.set(0.8, 0.8, 1); s.position.set(x, M.alturaEn(x, z) + 2.9, z); s.renderOrder = 6; s.visible = false; escena.add(s); return s; };
     const sC = senal(PUNTO.x + 2.2, PUNTO.z), sM = senal(sEspera.x, sEspera.z);
@@ -273,7 +273,7 @@
       if (cine.activa) { for (const n of motos) if (n.estado === 'quieto') animar(n, dt); if (caza && caza.fin) for (const n of banda) animar(n, dt); }
       else { actualizarCaza(dt); actualizarCarrera(dt); }
       sC.visible = !!banda && !caza && E.cuervos === 0 && !cine.activa; sM.visible = !!mica && !carrera && libre() && !E.carrera.ganadas && !cine.activa; sC.position.y += Math.sin(t * 2.5) * 0.002; sM.position.y += Math.sin(t * 2.5) * 0.002;
-      if ((tMsj -= dt) <= 0) { tMsj = 5; if (E.cuervos === 0 && Math.hypot(jugador.pos.x - P.x, jugador.pos.z - P.z) < 95) telefono.recibir('Tomás', 'Hay tres motoqueros de campera negra en la avenida, preguntando por un tigre. La moto de tu abuelo ya anda: está en la vereda del taller Ruedas.', 'tomas-cuervos'); if (misiones.estado.paso >= misiones.FIN && !carrera && RAMPAS[0] && !RAMPAS[0].g.visible) ponerRampas(true); }
+      if ((tMsj -= dt) <= 0) { tMsj = 5; if (HP.historia.desde('portal') && !carrera && RAMPAS[0] && !RAMPAS[0].g.visible) ponerRampas(true); }
     }
     const api = { actualizar, empezarCaza, empezarCarrera, estado: E, VUELTA, PISTA, RAMPAS, SALIDA, META, PUNTO, sEspera, traerBanda, get caza() { return caza; }, get carrera() { return carrera; }, get banda() { return banda; }, get mica() { return mica; } };
     HP.cuervos = api; return api;
