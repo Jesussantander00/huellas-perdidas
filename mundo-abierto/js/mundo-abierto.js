@@ -112,27 +112,27 @@
 
   // ---------- la Hondonada: las cuatro zonas del otro lado de los portales (HISTORIA.md) ----------
   // Están muy al sur, tapadas por las montañas: solo se llega por los portales. Cada una es un valle
-  // redondo cerrado por paredes de roca, con la entrada al sur, tres focos de grieta y el claro del jefe
-  // en el centro. Los colores de acá los usa el suelo; el cielo y los monstruos están en grietas.js.
-  const zona = (id, nombre, x, focos, colores) => Object.assign({ id, nombre, x, z: 1000, r: 132, entrada: { x, z: 1096 }, focos: focos.map(([a, b]) => ({ x: x + a, z: 1000 + b })) }, colores);
+  // redondo cerrado por paredes de roca, con la entrada al sur, seis senderos y el claro del jefe en el
+  // centro. En qué puntas están los tres focos se sortea cada vez (grietas.js). Los colores de acá los usa el suelo; el cielo y los monstruos están en grietas.js.
+  const zona = (id, nombre, x, focos, colores) => Object.assign({ id, nombre, x, z: 1000, r: 132, entrada: { x, z: 1096 }, puntas: focos.map(([a, b]) => ({ x: x + a, z: 1000 + b })) }, colores);
   const ZONAS = [
-    zona('trampas', 'Cañón de las Trampas', -700, [[-74, 18], [6, -84], [76, 10]], { suelo: 0xc58a55, roca: 0x9c5232, brillo: 0xff7a2a }),
-    zona('mina', 'La mina abandonada', -80, [[-70, -22], [18, -86], [78, 22]], { suelo: 0x77708a, roca: 0x57506e, brillo: 0xb06cff }),
-    zona('ruinas', 'Ruinas de la isla', 540, [[-78, 6], [-10, -84], [72, -20]], { suelo: 0x6f9a62, roca: 0x7d8f88, brillo: 0x3fe0d0 }),
-    zona('crater', 'Cráter de la grieta', 1160, [[-72, 26], [-14, -82], [78, -8]], { suelo: 0x6a5650, roca: 0x4c3f3f, brillo: 0xff4a1c }),
+    zona('trampas', 'Cañón de las Trampas', -700, [[-74, 18], [6, -84], [76, 10], [-54, -58], [58, -56], [58, 64]], { suelo: 0xc58a55, roca: 0x9c5232, brillo: 0xff7a2a }),
+    zona('mina', 'La mina abandonada', -80, [[-70, -22], [18, -86], [78, 22], [-38, -74], [66, -46], [56, 70]], { suelo: 0x77708a, roca: 0x57506e, brillo: 0xb06cff }),
+    zona('ruinas', 'Ruinas de la isla', 540, [[-78, 6], [-10, -84], [72, -20], [-60, -54], [44, -70], [64, 52]], { suelo: 0x6f9a62, roca: 0x7d8f88, brillo: 0x3fe0d0 }),
+    zona('crater', 'Cráter de la grieta', 1160, [[-72, 26], [-14, -82], [78, -8], [-62, -44], [48, -66], [62, 56]], { suelo: 0x6a5650, roca: 0x4c3f3f, brillo: 0xff4a1c }),
   ];
-  // lugares de las trampas (sobre los senderos, con su dirección) y de la torre de saltos (trampas.js)
+  // casillas para las piezas (sobre los senderos, con su dirección) y lugar de la torre de saltos (trampas.js)
   for (const Z of ZONAS) {
-    Z.saltos = { x: Z.x - 58, z: Z.z + 66 }; Z.trampas = [];
-    for (const [p, ts] of [...Z.focos.map((f) => [f, [0.42, 0.68]]), [Z.entrada, [0.55]]]) {
-      const ex = p.x - Z.x, ez = p.z - Z.z, l = Math.hypot(ex, ez); for (const t of ts) Z.trampas.push({ x: Z.x + ex * t, z: Z.z + ez * t, dx: ex / l, dz: ez / l });
+    Z.saltos = { x: Z.x - 58, z: Z.z + 66 }; Z.casillas = []; Z.focos = Z.puntas.slice(0, 3);
+    for (const [p, ms] of [[Z.entrada, [28, 48, 68]], ...Z.puntas.map((f) => [f, [31, 52]])]) {
+      const ex = p.x - Z.x, ez = p.z - Z.z, l = Math.hypot(ex, ez); for (const m of ms) Z.casillas.push({ punta: Z.puntas.indexOf(p), x: Z.x + ex / l * m, z: Z.z + ez / l * m, dx: ex / l, dz: ez / l });
     }
   }
   function zonaEn(x, z, margen = 0) { if (z < 600) return null; for (const Z of ZONAS) if (Math.hypot(x - Z.x, z - Z.z) < Z.r + margen) return Z; return null; }
-  // distancia a los senderos de la zona (del centro a la entrada y a cada foco): ahí el piso es llano
+  // distancia a los senderos de la zona (del centro a la entrada y a cada punta): ahí el piso es llano
   function sendero(Z, x, z) {
     let m = Infinity;
-    for (const p of [Z.entrada, ...Z.focos]) {
+    for (const p of [Z.entrada, ...Z.puntas]) {
       const ex = p.x - Z.x, ez = p.z - Z.z, t = Math.max(0, Math.min(1, ((x - Z.x) * ex + (z - Z.z) * ez) / (ex * ex + ez * ez)));
       m = Math.min(m, Math.hypot(x - Z.x - ex * t, z - Z.z - ez * t));
     }
@@ -603,24 +603,28 @@
   const CELDA = 16, celdas = new Map();
   const clave = (i, j) => i * 100003 + j;
   function anotar(o, x0, z0, x1, z1) {
+    o.celdas = [];
     for (let i = Math.floor(x0 / CELDA); i <= Math.floor(x1 / CELDA); i++)
       for (let j = Math.floor(z0 / CELDA); j <= Math.floor(z1 / CELDA); j++) {
-        const k = clave(i, j); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(o);
+        const k = clave(i, j); if (!celdas.has(k)) celdas.set(k, []); celdas.get(k).push(o); o.celdas.push(k);
       }
+    return o;
   }
   const colisiones = {
-    circulo(x, z, r, alto = 99) { anotar({ c: true, x, z, r, alto }, x - r, z - r, x + r, z + r); },
+    circulo(x, z, r, alto = 99) { return anotar({ c: true, x, z, r, alto }, x - r, z - r, x + r, z + r); },
     // caja girada: ancho en X local, fondo en Z local, giro en Y; alto = hasta dónde tapa
     caja(x, z, ancho, fondo, giro = 0, alto = 99) {
       const hw = ancho / 2, hd = fondo / 2, ext = Math.hypot(hw, hd);
-      anotar({ c: false, x, z, hw, hd, cs: Math.cos(giro), sn: Math.sin(giro), alto }, x - ext, z - ext, x + ext, z + ext);
+      return anotar({ c: false, x, z, hw, hd, cs: Math.cos(giro), sn: Math.sin(giro), alto }, x - ext, z - ext, x + ext, z + ext);
     },
+    quitar(o) { for (const k of o.celdas) { const l = celdas.get(k), i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } },
     // empuja p (Vector3) fuera de los obstáculos; devuelve true si chocó
     resolver(p, radio, pies) {
       const i0 = Math.floor(p.x / CELDA), j0 = Math.floor(p.z / CELDA); let choco = false;
       for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
         const lista = celdas.get(clave(i, j)); if (!lista) continue;
         for (const o of lista) {
+          if (o.off) continue; // (las prensas solo tapan cuando están abajo)
           if (pies != null && pies > alturaEn(o.x, o.z) + o.alto) continue; // por encima (saltando una cerca)
           if (o.c) {
             const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + radio;

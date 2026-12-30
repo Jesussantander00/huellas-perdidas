@@ -2,6 +2,9 @@
 // Mundo abierto · la Hondonada: el otro lado de los portales
 // ============================================================
 // Cada portal lleva a una zona abierta de este mismo mundo (el terreno está en mundo-abierto.js):
+// · Seis senderos. Con la semilla se sortea en qué puntas están los 3 focos, el refugio (una fogata) y los
+//   2 cofres, qué guardianes hay y qué piezas se ponen en el camino (trampas.js). La semilla sale del rango:
+//   mientras no la selles, la zona es la misma y se la puede aprender; al sellarla, la próxima es otra.
 // · 3 focos de grieta con guardianes: al derrotarlos el foco se cierra.
 // · Con los 3 cerrados aparece el jefe en el claro del centro. Al ganarle, la grieta queda sellada
 //   (premio en gemas) y se abre el portal siguiente.
@@ -61,7 +64,7 @@
       lista.forEach(([x, y, z, rx, ry, rz, sx, sy, sz], i) => { e4.set(rx, ry, rz); q4.setFromEuler(e4); im.setMatrixAt(i, m4.compose(p4.set(x, y, z), q4, s4.set(sx, sy, sz))); });
       im.frustumCulled = false; im.castShadow = sombra; im.receiveShadow = sombra; return im;
     }
-    const lejosDe = (Z, x, z, r) => ![Z, Z.entrada, ...Z.focos].some((p) => Math.hypot(p.x - x, p.z - z) < r) && !Z.trampas.some((p) => Math.hypot(p.x - x, p.z - z) < 11) && Math.hypot(Z.saltos.x - x, Z.saltos.z - z) > 17 && M.sendero(Z, x, z) > 4;
+    const lejosDe = (Z, x, z, r) => ![Z, Z.entrada, ...Z.puntas].some((p) => Math.hypot(p.x - x, p.z - z) < r) && !Z.casillas.some((p) => Math.hypot(p.x - x, p.z - z) < 11) && Math.hypot(Z.saltos.x - x, Z.saltos.z - z) > 17 && M.sendero(Z, x, z) > 4;
     function lugares(Z, n, r = 12) {
       const out = [];
       for (let k = 0; k < 900 && out.length < n; k++) { const a = azar() * 6.283, d = 18 + azar() * (Z.r - 24), x = Z.x + Math.cos(a) * d, z = Z.z + Math.sin(a) * d; if (lejosDe(Z, x, z, r) && M.normalEn(x, z).y > 0.85) out.push([x, z]); }
@@ -116,9 +119,25 @@
       const portal = vivo.crearPortal({ x: Z.entrada.x, z: Z.entrada.z + 11 }, Math.PI, new THREE.CanvasTexture(c));
       portal.remolino.material.uniforms.uA.value.set(0x2f9a4a); portal.remolino.material.uniforms.uB.value.set(0xbfffc8); portal.luz.material.color.set(0x9fffb0);
       HP.puntos.push({ extra: true, x: portal.x, z: portal.z, r: 2.6, aviso: 'Volver al valle', al: () => volver() });
-      grupos[Z.i] = { g, focos, centro, portal, flotan };
+      const refugio = combate.crearFogata('refugio-' + Z.id, 'el refugio · ' + Z.nombre, Z.puntas[3].x, Z.puntas[3].z);
+      grupos[Z.i] = { g, focos, centro, portal, flotan, refugio };
     }
     M.ZONAS.forEach(armarZona);
+
+    // =====================================================================
+    // el sorteo: la misma semilla arma siempre la misma zona
+    // =====================================================================
+    if (!GR.base) GR.base = 1 + Math.floor(Math.random() * 1e6);
+    HP.dados = (s) => { let a = (s * 2654435761) >>> 0; const r = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; r.mezclar = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; return r; };
+    function sortear(Z, semilla = GR.base + Z.i * 1013 + (GR.rango[Z.i] || 0) * 7919) {
+      if (Z.semilla === semilla) return; Z.semilla = semilla;
+      const r = HP.dados(semilla), G = grupos[Z.i], P = r.mezclar(Z.puntas), d = DATOS[Z.i], rango = GR.rango[Z.i] || 0;
+      Z.focos = P.slice(0, 3); Z.refugio = P[3]; Z.cofres = P.slice(4);
+      G.focos.forEach((f, k) => { const p = Z.focos[k]; f.x = p.x; f.z = p.z; f.y = M.alturaEn(p.x, p.z); f.g.position.set(f.x, f.y, f.z); });
+      combate.mudarFogata(G.refugio, Z.refugio.x, Z.refugio.z);
+      // los guardianes: los de siempre en otro orden y, desde el rango 2, con cambios
+      Z.guardias = r.mezclar(d.guardias).map((l) => l.map((t) => (rango && r() < 0.35 ? d.sueltos[Math.floor(r() * d.sueltos.length)] : t)));
+    }
 
     // =====================================================================
     // viajar: el remolino tapa la pantalla mientras se arma el terreno del otro lado
@@ -162,10 +181,11 @@
       grupos.forEach((g, i) => { g.g.visible = !!Z && Z.i === i; });
       HP.zonaActual = Z; M.pintarZona(Z); document.body.classList.toggle('en-grieta', !!Z);
       if (!Z) { est = null; return; }
+      sortear(Z); combate.J.refugio = null;
       const G = grupos[Z.i];
       est = { i: Z.i, Z, datos: DATOS[Z.i], rango: GR.rango[Z.i] || 0, G, focos: G.focos.map((f) => ({ f, lista: [], activo: false, cerrado: false })), fase: 'focos', jefe: null, tSuelto: 7 };
       for (const f of G.focos) { f.k = 1; f.g.visible = true; f.cierra = false; } G.centro.g.visible = false; G.centro.k = 1; G.centro.cierra = false;
-      if (HP.mostrarCartel) HP.mostrarCartel({ nombre: Z.nombre, aviso: est.rango ? 'Rango ' + (est.rango + 1) + ' · los monstruos son más fuertes' : Z.aviso });
+      if (HP.mostrarCartel) HP.mostrarCartel({ nombre: Z.nombre, aviso: est.rango ? 'Rango ' + (est.rango + 1) + ' · la grieta cambió de forma' : Z.aviso });
     }
     // esencias: las propias de la zona, cada vez más seguido con el rango
     function esencia() {
@@ -179,7 +199,7 @@
     }
     function despertarFoco(q) {
       q.activo = true; const n = est.focos.indexOf(q);
-      est.datos.guardias[n].forEach((tipo, k, l) => { const a = k / l.length * 6.283 + 0.6; const e = crear(tipo, q.f.x + Math.cos(a) * 4.5, q.f.z + Math.sin(a) * 4.5); HP.rajaduras.salir(e, q.f.x, q.f.z, 0.3 + k * 0.8); q.lista.push(e); });
+      est.Z.guardias[n].forEach((tipo, k, l) => { const a = k / l.length * 6.283 + 0.6; const e = crear(tipo, q.f.x + Math.cos(a) * 4.5, q.f.z + Math.sin(a) * 4.5); HP.rajaduras.salir(e, q.f.x, q.f.z, 0.3 + k * 0.8); q.lista.push(e); });
     }
     const vencidos = (l) => l.every((e) => e.quitado && e.vida <= 0);
     function cerrarFoco(q) {
@@ -269,9 +289,9 @@
       }
     }
     const antes = HP.marcasMapa || (() => []);
-    HP.marcasMapa = () => (est ? [{ x: est.G.portal.x, z: est.G.portal.z, icono: '🚪' }, ...est.focos.filter((q) => !q.cerrado).map((q) => ({ x: q.f.x, z: q.f.z, icono: '🌀' })), ...(est.fase === 'jefe' ? [{ x: est.Z.x, z: est.Z.z, icono: '👹' }] : [])] : antes());
+    HP.marcasMapa = () => (est ? [{ x: est.G.portal.x, z: est.G.portal.z, icono: '🚪' }, { x: est.Z.refugio.x, z: est.Z.refugio.z, icono: '🔥' }, ...est.focos.filter((q) => !q.cerrado).map((q) => ({ x: q.f.x, z: q.f.z, icono: '🌀' })), ...(est.fase === 'jefe' ? [{ x: est.Z.x, z: est.Z.z, icono: '👹' }] : [])] : antes());
 
-    const api = { entrar, volver, actualizar, soltarUno, DATOS, grupos, get estado() { return est; }, get viajando() { return viajando; } };
+    const api = { sortear, entrar, volver, actualizar, soltarUno, DATOS, grupos, get estado() { return est; }, get viajando() { return viajando; } };
     HP.grietas = api;
     return api;
   };

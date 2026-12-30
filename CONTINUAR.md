@@ -46,9 +46,11 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 
 - **Fase 4 (motos y autos)** está **hecha y probada**: la moto, los autos estacionados, Los Cuervos y la carrera de Mica. El detalle está en `HUELLAS-PERDIDAS.md` («Motos, Los Cuervos y la carrera»).
 
+- **Fase 5 (zonas por piezas)** está **hecha y probada**: cada zona de los portales se sortea con una semilla. El detalle está en `HUELLAS-PERDIDAS.md` («Zonas por piezas»).
+
 ## Lo próximo
 
-1. Seguir con la **Fase 5 (zonas por piezas)** de `PLAN-JUEGO.md`.
+1. Seguir con la **Fase 6 (historia: prólogo y acto 1)** de `PLAN-JUEGO.md`.
 2. **Ojo con el peso:** el juego armado pesa 31,9 MB (quedan unos 0,1 MB) y el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos hay que achicar algo o separarlo en otro archivo.
 3. **Fluidez en calidad alta:** en la computadora de Jesús el valle anda a unas 51-55 imágenes por segundo sin monstruos y a unas 48 con 7 juntos (en media, más de 57). Para la fase 9.
 

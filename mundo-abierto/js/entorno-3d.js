@@ -143,7 +143,7 @@
     for (const Z of M.ZONAS) for (let x = Z.x - 160; x < Z.x + 160; x += 7) for (let z = Z.z - 160; z < Z.z + 160; z += 7) {
       const px = x + r() * 7, pz = z + r() * 7, d = Math.hypot(px - Z.x, pz - Z.z), u = r();
       if (d > Z.r + 22 || d < 17 || M.sendero(Z, px, pz) < 4.5) continue;
-      if ([Z.entrada, ...Z.focos].some((p) => Math.hypot(p.x - px, p.z - pz) < 13) || Z.trampas.some((p) => Math.hypot(p.x - px, p.z - pz) < 11) || Math.hypot(Z.saltos.x - px, Z.saltos.z - pz) < 25) continue;
+      if ([Z.entrada, ...Z.puntas].some((p) => Math.hypot(p.x - px, p.z - pz) < 13) || Z.casillas.some((p) => Math.hypot(p.x - px, p.z - pz) < 11) || Math.hypot(Z.saltos.x - px, Z.saltos.z - pz) < 25) continue;
       if (M.normalEn(px, pz).y < 0.82) continue;
       const roca = Z.id === 'trampas' ? 'RocaCanon_' : Z.id === 'crater' ? 'RocaCrater_' : Z.id === 'mina' ? 'RocaMina_' : 'Rock_Medium_';
       if (u < 0.09) { const g = r() < 0.22; poner(roca + (1 + Math.floor(r() * 3)), px, pz, g ? 2.4 + r() * 2 : 0.6 + r() * 0.9, 'roca', 0.9); continue; }

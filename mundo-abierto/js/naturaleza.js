@@ -15,19 +15,19 @@
 
   // ---------- piedra ----------
   // tono: color de la piedra; musgo: 0..1 en las caras que miran arriba; grano: cuántas veces se repite por metro
-  HP.vestirPiedra = function (m, { tono = 0x8b8579, musgo = 0, grano = 0.34, relieve = 1 } = {}) {
+  HP.vestirPiedra = function (m, { tono = 0x8b8579, musgo = 0, grano = 0.34, relieve = 1, movil = 0 } = {}) {
     if (!texPiedra) { texPiedra = new THREE.TextureLoader().load('../texturas-polyhaven/juego/' + 'concrete_floor_02_diff.jpg'); texPiedra.wrapS = texPiedra.wrapT = THREE.RepeatWrapping; texPiedra.anisotropy = 4; }
-    const U = { tPiedra: { value: texPiedra }, tRuido: { value: HP.texRuido() }, uTono: { value: new THREE.Color(tono).convertSRGBToLinear() }, uMusgo: { value: musgo }, uGrano: { value: grano }, uRelieve: { value: relieve } };
+    const U = { tPiedra: { value: texPiedra }, tRuido: { value: HP.texRuido() }, uTono: { value: new THREE.Color(tono).convertSRGBToLinear() }, uMusgo: { value: musgo }, uGrano: { value: grano }, uRelieve: { value: relieve }, uMovil: { value: movil } }; // movil: el dibujo viaja con la piedra (bloques que se mueven)
     m.map = null; m.color.set(0xffffff); m.roughness = 0.93; m.metalness = 0; m.envMapIntensity = 1.9; m.vertexColors = false; m.normalMap = null;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm, vNm;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm, vNm; uniform float uMovil;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           { vec4 q = vec4(transformed, 1.0); vec3 nq = objectNormal;
             #ifdef USE_INSTANCING
               q = instanceMatrix * q; nq = mat3(instanceMatrix) * nq;
             #endif
-            vPm = (modelMatrix * q).xyz; vNm = mat3(modelMatrix) * nq; }`);
+            vPm = (modelMatrix * vec4(q.xyz, 1.0 - uMovil)).xyz; vNm = mat3(modelMatrix) * nq; }`);
       sh.fragmentShader = HP.sinReflejo(sh.fragmentShader).replace('#include <common>', `#include <common>
           varying vec3 vPm, vNm; uniform sampler2D tPiedra; uniform vec3 uTono; uniform float uMusgo, uGrano, uRelieve; float altoP; ${HP.GLSL_RUIDO.replace('ruidoS', 'nN')}
           float granoP(vec2 u){ return dot(texture2D(tPiedra, u).rgb, vec3(0.333)); }`)
@@ -200,7 +200,7 @@
         if (Math.abs(h10 - h00) + Math.abs(h01 - h00) > ESP * 0.9) continue;
         const macro = HP.fbm(x * 0.03, z * 0.03, 2); // manchones altos y ralos
         let dens = 0.72 + macro * 1.1, seco = Math.max(0, macro * 0.9);
-        if (Z) { if (M.sendero(Z, x, z) < 3.2) continue; dens *= 0.75; }
+        if (Z) { if (M.sendero(Z, x, z) < 3.2) continue; dens *= 0.5; }
         else {
           const mp = M.leerMapa(x, z); if (mp[0] > 0.12 || mp[1] > 0.1) continue; if (mp[2] > 0.3) continue;
           if (M.PUEBLO && M.pesoPueblo(x, z) > 0.02) continue; if (M.agua && M.agua(x, z) > 0) continue; if (x > 400) continue;

@@ -704,9 +704,9 @@
       if (document.pointerLockElement) document.exitPointerLock();
     }
     function reaparecer() {
-      // del otro lado de un portal se reaparece en la fogata de la entrada de esa zona
+      // del otro lado de un portal: en el refugio, si descansaste ahí; si no, en la fogata de la entrada
       const Z = M.zonaEn(jugador.pos.x, jugador.pos.z, 30);
-      const f = fogatas.find((q) => q.id === (Z ? 'zona-' + Z.id : C.fogata)) || fogatas.reduce((a, b) => (Math.hypot(b.x - jugador.pos.x, b.z - jugador.pos.z) < Math.hypot(a.x - jugador.pos.x, a.z - jugador.pos.z) ? b : a));
+      const f = fogatas.find((q) => q.id === (Z ? J.refugio || 'zona-' + Z.id : C.fogata)) || fogatas.reduce((a, b) => (Math.hypot(b.x - jugador.pos.x, b.z - jugador.pos.z) < Math.hypot(a.x - jugador.pos.x, a.z - jugador.pos.z) ? b : a));
       // los monstruos de cerca vuelven a su lugar; la oleada se termina
       terminarOleada(false);
       for (const e of [...enemigos]) if (Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < 40) { e.estado = 'vuelve'; e.t = 0; }
@@ -736,14 +736,15 @@
       const llama = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.7, 7), matLlama); llama.position.y = 0.45; g.add(llama);
       const llama2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 6), matLlama2); llama2.position.y = 0.38; g.add(llama2);
       const brillo = new THREE.Sprite(matBrillo); brillo.scale.set(2.4, 2.4, 1); brillo.position.y = 0.6; g.add(brillo);
-      escena.add(g); M.colisiones.circulo && M.colisiones.circulo(x, z, 0.55, 1);
-      const f = { id, nombre, x, z, y, g, llama, llama2, brillo };
+      escena.add(g);
+      const f = { id, nombre, x, z, y, g, llama, llama2, brillo, col: M.colisiones.circulo(x, z, 0.55, 1) };
       fogatas.push(f);
-      HP.puntos.push({ extra: true, x, z, r: 2.4, aviso: 'Descansar en la fogata 🔥', al: () => descansar(f) });
+      f.punto = { extra: true, x, z, r: 2.4, aviso: 'Descansar en la fogata 🔥', al: () => descansar(f) }; HP.puntos.push(f.punto);
       return f;
     }
+    function mudarFogata(f, x, z) { M.colisiones.quitar(f.col); f.col = M.colisiones.circulo(x, z, 0.55, 1); f.x = f.punto.x = x; f.z = f.punto.z = z; f.y = M.alturaEn(x, z); f.g.position.set(x, f.y, z); }
     function descansar(f) {
-      J.vida = J.vidaMax; J.aguante = 100; if (!M.zonaEn(f.x, f.z)) C.fogata = f.id; HP.guardado.guardar(); tHudVisible = 4;
+      J.vida = J.vidaMax; J.aguante = 100; if (M.zonaEn(f.x, f.z)) J.refugio = f.id; else C.fogata = f.id; HP.guardado.guardar(); tHudVisible = 4;
       SON.fogata(); mensaje('Descansaste · ' + f.nombre, 1.6, '#ffd36b');
       if (jugador.gesto) jugador.gesto('agachado', 1.2);
     }
@@ -970,7 +971,7 @@
     }
 
     const api = {
-      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, particulas, zonas, EF, spawnNoche, alcanzable, modelo, elegirEsencia, quitar: quitarEnemigo, soltarGemas, zona, sonidoGema: SON.gema, mensaje, texBrillo: texAura,
+      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, crearFogata, mudarFogata, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, particulas, zonas, EF, spawnNoche, alcanzable, modelo, elegirEsencia, quitar: quitarEnemigo, soltarGemas, zona, sonidoGema: SON.gema, mensaje, texBrillo: texAura,
       golpe: pedirGolpe, fuerte: golpeFuerte, esquivar, bloquear: apretarBloqueo, fijar, honda, empezarOleada, terminarOleada, descansar,
       get J() { return J; }, get oleada() { return oleada; }, get gemas() { return C.gemas; }, get enPelea() { return enPelea; },
     };

@@ -90,6 +90,8 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 ## Ajustes para el final (los vamos anotando y los hacemos todos juntos al terminar las fases)
 
 - **Carrera del cañón:** con la física nueva (menos agarre en tierra, frenada real) hay que volver a medir el récord del sobrino de Don Ramón (hoy 0:21).
+- **Tirón al ver un monstruo por primera vez:** se traba unos 0,3 segundos (carga sus texturas); prepararlo durante el remolino del portal.
+- **Entrada de las ruinas:** es el lugar más pesado de las zonas (entre 48 y 71 imágenes por segundo); ya se bajó el pasto.
 - **Persecución de Los Cuervos:** la dificultad se ajustó con un piloto automático; volver a medirla cuando la juegue Jesús.
 - **Vista desde adentro:** los relojes del tablero casi no se ven; la camioneta es maciza por dentro (no tiene hueco de cabina), así que la vista es desde arriba del tablero.
 - **Abolladuras:** se ven poco desde atrás; quizás marcarlas más.

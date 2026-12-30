@@ -531,6 +531,17 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 - **Rendimiento**: 0,14 ms por cuadro. Los reflejos y los charcos solo se dibujan cerca del pueblo, de noche y con la calle mojada.
 - **Créditos**: cielos y relieves del paquete @pmndrs/assets (CC0, dominio público), que los toma de Poly Haven.
 
+### Zonas por piezas (plan del juego, fase 5)
+
+- **Cada zona se sortea con una semilla.** Mientras no la selles es siempre la misma, así la podés aprender. Al sellarla sube el rango y la próxima vez es otra.
+- **Seis senderos** salen del claro del centro. El sorteo decide en qué puntas van los **3 focos**, el **refugio** y los **2 cofres chicos**, y qué guardianes hay.
+- **15 obstáculos por zona**, de 12 clases y sin dos iguales seguidos: pinchos, roca que rueda, gas, vagoneta, columna que gira, chorro, lava, rocas que caen, **péndulos**, **prensas**, **charco ardiente** con piedras para saltar y **puente colgante** con tablas que se caen (los cuatro últimos son nuevos). Cada zona tiene los suyos y con el rango se mezclan los de otras y van más rápido.
+- **Torre de saltos:** también cambia: gira para un lado o para el otro y sortea qué plataformas se mueven.
+- **Refugio 🔥:** una fogata segura adentro de la zona. Si descansás ahí, al perder volvés a ese lugar.
+- **Siempre se puede terminar:** todo obstáculo se pasa esperando, saltando o dando la vuelta.
+- **Prueba automática (30 de diciembre de 2026):** 60 sorteos en cada zona (240 en total), todos distintos y con camino libre a los focos, el refugio, los cofres, la torre y el centro. Además un piloto automático cruzó cada obstáculo y selló las cuatro grietas de punta a punta. Se repite con `herramientas/pruebas/piezas.json`.
+- **Código:** el sorteo está en `grietas.js` y las piezas en `trampas.js` (`HP.trampas.armar(zona, semilla, receta)`: con una receta se arma un nivel fijo).
+
 ### Portales: las cuatro grietas de la Hondonada
 
 - **Cuatro portales** (los sellos de los guardianes, ver `HISTORIA.md`): en la pradera, el bosque, el camino del oeste y la colina. Cada uno se abre al sellar la grieta anterior.
