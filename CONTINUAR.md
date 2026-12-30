@@ -34,7 +34,7 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
   | 5 | Zonas por piezas | ✅ |
   | 6 | Historia: prólogo y acto 1 | ✅ |
   | 7 | Historia: actos 2, 3 y 4 | ✅ |
-  | 8 | Bucle sin fin | |
+  | 8 | Bucle sin fin | ✅ |
   | 9 | Pulido | |
 
 - **Ajustes pendientes para el final:** están en `PLAN-REALISMO.md` («Ajustes para el final»): récord de la carrera, tablero, peatones nuevos, volúmenes, etc.
@@ -55,7 +55,7 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 
 ## Lo próximo
 
-1. Seguir con la **Fase 8 (el bucle sin fin)** de `PLAN-JUEGO.md`. Las zonas ya se vuelven a sortear cada vez que se sellan; hay que sumar rango, modificadores, premios y récords.
+1. Seguir con la **Fase 9 (pulido)** de `PLAN-JUEGO.md`: equilibrio jugado por una persona, sonido, fluidez en compu y celular. Del bucle (fase 8, `mundo-abierto/js/sin-fin.js`) quedaron afuera, a propósito, el dragón como jefe al azar, los eventos fijos (carrera de los sábados, luna llena, monstruo raro) y las 50 huellas doradas.
 2. **Peso:** el juego armado va comprimido (`bundle-completo.py`) y pesa unos 31 MB; el artifact acepta hasta 32 MB por archivo. Antes de sumar modelos, mirar cuánto queda.
 3. **Fluidez en calidad alta:** en la computadora de Jesús el valle anda a unas 51-55 imágenes por segundo sin monstruos y a unas 48 con 7 juntos (en media, más de 57). Para la fase 9.
 

@@ -1,0 +1,31 @@
+// ?paso=fin · casos raros de las grietas sin fin: caer, segundo aliento, repetir un nivel adentro, cambio de semana, premio de una grieta común; y fotos
+C.activa && C.terminar(); av(2); const S = W.sinFin; S.datos.poderes.push('aliento'); S.abrir(8); const A = S.datos.abierta; await cargar('parasito', 'zombi', 'calabaza', 'esqueleto', 'mutante', 'nightshade', 'vampiro', 'warrok', 'maw');
+J.teletransportar(A.x + 6, A.z, 0); av(1); S.entrar(true); av(1); const r = [HP.zonaActual && HP.zonaActual.i === A.zona, !!G.estado.sf];
+K.J.vida = 1; K.J.inv = 0; K.recibir(5, J.pos.x + 1, J.pos.z); r.push(['aliento', K.J.vida, K.J.muerto, A.aliento]); K.J.vida = 1; K.J.inv = 0; av(0.1); K.J.inv = 0; K.recibir(5, J.pos.x + 1, J.pos.z); r.push(['cae', K.J.muerto, A.caidas]); av(4);
+r.push(['revive', K.J.muerto, K.J.vida, HP.zonaActual && HP.zonaActual.i, !!S.datos.abierta, S.datos.dentro, G.estado && !!G.estado.sf]); return r;
+// ---
+// repetir un nivel desde adentro de la grieta y volver
+const S = W.sinFin, A = S.datos.abierta, r = []; for (const n of [3, 5, 8, 11]) { const ok = P2.repetir(n); av(2); if (C.activa) C.terminar(); av(0.5); const e = G.estado; const d = P2.dejar(); av(1.5); r.push([n, ok, e && !!e.sf, d, HP.zonaActual && HP.zonaActual.i === A.zona, G.estado && !!G.estado.sf]); } return r;
+// ---
+// cambio de semana: adentro no se mueve; afuera, sí
+const S = W.sinFin, s0 = S.datos.abierta.semilla; S.datos.reloj += S.SEMANA; av(1); const a = S.datos.abierta.semilla === s0; G.volver(true); av(1); return [a, S.datos.abierta.semilla !== s0, S.datos.abierta, est(), W.telefono.mensajes.slice(-1)[0].texto];
+// ---
+// se guarda y se recupera; cerrar una grieta común sigue dando gemas
+HP.guardado.guardar(); const d = JSON.parse(localStorage.getItem('hp_juego_v2')).sinFin; G.entrar(0, true); av(1); const comun = !G.estado.sf; const n0 = K.gemas; G.sellar(); av(3); const Z = M.ZONAS[0]; J.teletransportar(Z.x, Z.z, 0); av(4); return [!!d.abierta, d.rango, comun, HP.guardado.datos.grietas.rango[0], K.gemas - n0, window.__errores];
+// ---
+// fotos: jefes con escudo, luna roja y pieles
+const S = W.sinFin; $('final').hidden = true; G.volver(true); av(1); let A; for (let i = 0; i < 400; i++) { A = S.abrir(9); const q = S.armar(A); if (A.cambio === 'luna' && q.datos.jefe.rasgos.includes('escudo')) break; }
+S.datos.pieles.push('blanco', 'negro', 'dorado', 'hielo', 'sombra'); S.vestir('blanco'); J.teletransportar(A.x + 6, A.z, 0); av(1); S.entrar(true); av(1); const E = G.estado, Z = E.Z; for (const q of E.focos) { q.cerrado = q.activo = true; q.f.cierra = true; } E.fase = 'jefe'; E.G.centro.g.visible = true; E.G.centro.k = 0.5; K.J.inv = 999;
+J.teletransportar(Z.x, Z.z + 13, Math.PI); W.camaraTP.mirarHacia(0, 1); K.J.inv = 999; av(4.6); await real(0.8); return [E.jefe && E.jefe.nombre, E.extra.map((e) => e.nombre), E.jefe && E.jefe.sf.escudo, $('obj-grieta').textContent];
+// foto sf-luna
+// ---
+const E = G.estado, e = E.jefe; K.J.inv = 999; const s = e.sf; const v0 = e.vida; K.danar(e, 5, 0, 1, 1, false); const v1 = e.vida; let g = 0; while (s.escudo > 0 && g++ < 30) K.danar(e, 5, 0, 1, 1, true); const est1 = e.estado; K.danar(e, 5, 0, 1, 1, false); return [v0 === v1, g, est1, e.vida < v1];
+// ---
+for (const e of [...K.enemigos]) K.quitar(e); G.estado.jefe = null; G.estado.fase = 'libre'; G.volver(true); await real(1); J.teletransportar(-4, 70, 0); W.camaraTP.mirarHacia(0.6, 1); for (const n of ['piel']) av(2); await real(1); return 1;
+// foto sf-blanco
+// ---
+W.sinFin.vestir('sombra'); await real(0.6); return 1;
+// foto sf-sombra
+// ---
+W.sinFin.vestir('dorado'); W.telefono.abrir('grietas'); $('tel-cont').scrollTop = 620; await real(0.8); return window.__errores;
+// foto sf-tel2

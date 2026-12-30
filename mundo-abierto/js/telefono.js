@@ -27,7 +27,7 @@
       #tel-titulo{padding:2px 18px 10px;font:400 24px Georgia,serif;color:#fff}
       #tel-cont{flex:1;overflow:auto;padding:0 12px 12px}
       #tel-tabs{display:flex;border-top:1px solid #253038}
-      #tel-tabs button{flex:1;background:none;border:0;color:#9fb0ba;padding:10px 0 12px;font:600 12px system-ui;cursor:pointer}
+      #tel-tabs button{flex:1;background:none;border:0;color:#9fb0ba;padding:10px 0 12px;font:600 11px system-ui;cursor:pointer;min-width:0}
       #tel-tabs button.activo{color:#5fd0ff}
       #tel-tabs button span{display:block;font-size:20px}
       .tel-msj{background:#1c252c;border-radius:14px;padding:9px 12px;margin:8px 0;color:#eef3f5;font-size:14px;line-height:1.35}
@@ -50,7 +50,7 @@
     boton.innerHTML = '📱<span class="globo" hidden></span>'; document.body.appendChild(boton);
     const panel = document.createElement('div'); panel.id = 'panel-tel'; panel.className = 'panel'; panel.hidden = true;
     panel.innerHTML = '<div id="tel-barra"><span id="tel-hora"></span><span>📶 🔋</span></div><div id="tel-titulo"></div><div id="tel-cont"></div>' +
-      '<div id="tel-tabs"><button data-p="mensajes"><span>💬</span>Mensajes</button><button data-p="misiones"><span>📋</span>Misiones</button><button data-p="niveles"><span>⭐</span>Niveles</button><button data-p="gps"><span>🗺️</span>GPS</button><button data-p="cerrar"><span>✕</span>Cerrar</button></div>';
+      '<div id="tel-tabs"><button data-p="mensajes"><span>💬</span>Mensajes</button><button data-p="misiones"><span>📋</span>Misiones</button><button data-p="niveles"><span>⭐</span>Niveles</button><button data-p="grietas"><span>🌀</span>Grietas</button><button data-p="gps"><span>🗺️</span>GPS</button><button data-p="cerrar"><span>✕</span>Cerrar</button></div>';
     document.body.appendChild(panel);
     const aviso = document.createElement('div'); aviso.id = 'tel-aviso'; aviso.innerHTML = '<b></b><span></span>'; document.body.appendChild(aviso);
     const hud = document.createElement('div'); hud.id = 'mision-hud'; hud.hidden = true; document.body.appendChild(hud);
@@ -85,6 +85,8 @@
           '<p style="color:#7d8d97;font-size:12px">Tres estrellas: sin caerte ninguna vez. Repetir un nivel no cambia tu historia.</p>';
         const dejar = c.querySelector('#tel-dejar'); if (dejar) dejar.addEventListener('click', () => { cerrar(); A.dejar(); });
         for (const b of c.querySelectorAll('[data-n]')) b.addEventListener('click', () => { cerrar(); A.repetir(+b.dataset.n); });
+      } else if (p === 'grietas') {
+        $('tel-titulo').textContent = 'Grietas'; const y = c.scrollTop; HP.sinFin.pagina(c, () => mostrar('grietas')); c.scrollTop = y;
       } else if (p === 'gps') {
         $('tel-titulo').textContent = 'GPS';
         const o = objetivo();

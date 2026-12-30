@@ -129,11 +129,14 @@
     // =====================================================================
     if (!GR.base) GR.base = 1 + Math.floor(Math.random() * 1e6);
     HP.dados = (s) => { let a = (s * 2654435761) >>> 0; const r = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; r.mezclar = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; return r; };
+    // las grietas sin fin (sin-fin.js): otra forma de armar la misma zona
+    const sinFin = (i) => (HP.sinFin ? HP.sinFin.para(i) : null), datosDe = (Z) => { const s = sinFin(Z.i); return s ? Object.assign({}, DATOS[Z.i], s.datos) : DATOS[Z.i]; };
+    const cielo = (Z) => { const s = sinFin(Z.i), d = DATOS[Z.i], v = s && s.vista; Object.assign(Z, { hora: v ? v.hora : d.hora, niebla: v ? v.niebla : d.niebla }); Z.cCielo.set(v ? v.cielo : d.cielo); Z.cBruma.set(v ? v.bruma : d.bruma); if (s) { Z.receta = s.receta; Z.deSinFin = true; } else if (Z.deSinFin) { Z.receta = null; Z.deSinFin = false; } };
     const parte = (i) => (HP.historia && HP.historia.parte ? HP.historia.parte(i) : 0); // 1 o 2 si la historia está en esta zona
-    const rangoDe = (Z) => (parte(Z.i) ? 0 : GR.rango[Z.i] || 0);
-    function sortear(Z, semilla = GR.base + Z.i * 1013 + rangoDe(Z) * 7919) {
+    const rangoDe = (Z) => { if (parte(Z.i)) return 0; const s = sinFin(Z.i); return s ? s.rango - 1 : GR.rango[Z.i] || 0; };
+    function sortear(Z, semilla = sinFin(Z.i) ? sinFin(Z.i).semilla : GR.base + Z.i * 1013 + rangoDe(Z) * 7919) {
       if (Z.semilla === semilla) return; Z.semilla = semilla;
-      const r = HP.dados(semilla), G = grupos[Z.i], P = r.mezclar(Z.puntas), d = DATOS[Z.i], rango = rangoDe(Z);
+      const r = HP.dados(semilla), G = grupos[Z.i], P = r.mezclar(Z.puntas), d = datosDe(Z), rango = sinFin(Z.i) ? 0 : rangoDe(Z);
       Z.focos = P.slice(0, 3); Z.refugio = P[3]; Z.cofres = P.slice(4);
       G.focos.forEach((f, k) => { const p = Z.focos[k]; f.x = p.x; f.z = p.z; f.y = M.alturaEn(p.x, p.z); f.g.position.set(f.x, f.y, f.z); });
       combate.mudarFogata(G.refugio, Z.refugio.x, Z.refugio.z);
@@ -162,12 +165,13 @@
     }
     function entrar(i, inmediato = false) {
       const Z = M.ZONAS[i]; if (!Z) return false;
-      for (const t of new Set([...DATOS[i].guardias.flat(), ...DATOS[i].sueltos, DATOS[i].jefe.tipo])) combate.modelo(t).catch(() => {}); // así no se traba al aparecer
+      const d = datosDe(Z), s0 = sinFin(i);
+      for (const t of new Set([...d.guardias.flat(), ...d.sueltos, d.jefe.tipo, ...(s0 && s0.otro ? [s0.otro.tipo] : [])])) combate.modelo(t).catch(() => {}); // así no se traba al aparecer
       return viajar(() => llevar(Z.entrada.x, Z.entrada.z, Math.PI, 0), inmediato);
     }
     function volver(inmediato = false) {
       if (!est) return false;
-      const s = vivo.salidaDe(est.i);
+      const s = est.sf ? HP.sinFin.salida(est.sf) : vivo.salidaDe(est.i);
       return viajar(() => { llevar(s.x, s.z, s.r, s.r); /* de frente, con el portal detrás */ HP.guardado.guardar(); }, inmediato);
     }
 
@@ -181,23 +185,24 @@
       if (Z === (HP.zonaActual || null)) return;
       quitarMonstruos();
       grupos.forEach((g, i) => { g.g.visible = !!Z && Z.i === i; });
-      HP.zonaActual = Z; M.pintarZona(Z); document.body.classList.toggle('en-grieta', !!Z);
-      quitarSellos(); if (!Z) { est = null; return; }
+      if (Z) cielo(Z); HP.zonaActual = Z; M.pintarZona(Z); document.body.classList.toggle('en-grieta', !!Z);
+      quitarSellos(); if (!Z) { est = null; if (HP.sinFin) HP.sinFin.salio(); return; }
       sortear(Z); combate.J.refugio = null;
       const G = grupos[Z.i];
-      est = { i: Z.i, Z, datos: DATOS[Z.i], rango: rangoDe(Z), G, focos: G.focos.map((f) => ({ f, lista: [], activo: false, cerrado: false })), fase: 'focos', jefe: null, tSuelto: 7 };
+      est = { i: Z.i, Z, datos: datosDe(Z), rango: rangoDe(Z), sf: sinFin(Z.i), extra: [], ayudantes: [], crear, G, focos: G.focos.map((f) => ({ f, lista: [], activo: false, cerrado: false })), fase: 'focos', jefe: null, tSuelto: 7 };
       for (const f of G.focos) { f.k = 1; f.g.visible = true; f.cierra = false; } G.centro.g.visible = false; G.centro.k = 1; G.centro.cierra = false;
       if (parte(Z.i) === 2) { segundaMitad(); for (const f of G.focos) f.g.visible = false; }
-      if (HP.mostrarCartel) HP.mostrarCartel({ nombre: Z.nombre, aviso: est.rango ? 'Rango ' + (est.rango + 1) + ' · la grieta cambió de forma' : Z.aviso });
+      if (HP.mostrarCartel) HP.mostrarCartel({ nombre: Z.nombre, aviso: est.sf ? 'Rango ' + est.sf.rango + ' · ' + est.sf.info.icono + ' ' + est.sf.info.nombre + ': ' + est.sf.info.texto : est.rango ? 'Rango ' + (est.rango + 1) + ' · la grieta cambió de forma' : Z.aviso });
     }
     // esencias: las propias de la zona, cada vez más seguido con el rango
     function esencia() {
+      if (est.sf) { const q = est.sf.datos.esencias; return Math.random() < est.sf.chanceEsencia ? q[Math.floor(Math.random() * q.length)] : 'normal'; }
       const l = est.datos.esencias.concat(est.rango > 0 ? ['fuego', 'hielo'] : [], est.rango > 1 ? ['veneno', 'sombra'] : []);
       return l.length && Math.random() < 0.18 + est.rango * 0.14 ? l[Math.floor(Math.random() * l.length)] : 'normal';
     }
     function crear(tipo, x, z, op = {}) {
       const vida = (op.T && op.T.vida) || combate.FAMILIAS[tipo].vida;
-      const e = combate.crearEnemigo(tipo, x, z, Object.assign({ esencia: esencia(), zona: true }, op, { T: Object.assign({}, op.T, { vida: vida * (1 + est.rango * 0.2) }) }));
+      const e = combate.crearEnemigo(tipo, x, z, Object.assign({ esencia: esencia(), zona: true }, op, { T: Object.assign({}, op.T, est.sf ? HP.sinFin.ajuste(est.sf, Object.assign({}, combate.FAMILIAS[tipo], op.T), vida) : { vida: vida * (1 + est.rango * 0.2) }) }));
       return e;
     }
     function despertarFoco(q) {
@@ -268,13 +273,15 @@
       const J = est.datos.jefe, Z = est.Z;
       const dj = Math.hypot(jugador.pos.x - Z.x, jugador.pos.z - Z.z) || 1, jx = Z.x + (jugador.pos.x - Z.x) / dj * 4.5, jz = Z.z + (jugador.pos.z - Z.z) / dj * 4.5; // sale de la grieta grande hacia vos
       est.jefe = HP.rajaduras.salir(crear(J.tipo, jx, jz, { esencia: J.esencia || 'normal', T: Object.assign({}, J.T, { detecta: 34 }) }), Z.x, Z.z, 0.5);
-      est.jefe.nombre = J.nombre; combate.mensaje(J.nombre, 2.4, '#ffb300'); combate.J.sacudon = 0.3;
+      est.jefe.nombre = J.nombre; combate.mensaje(J.nombre, 2.4, '#ffb300'); if (est.sf) { HP.sinFin.vestirJefe(est.jefe, J); HP.sinFin.acompanante(est); } combate.J.sacudon = 0.3;
     }
     function sellar() {
+      if (est.sf) { est.fase = 'libre'; est.G.centro.cierra = true; est.jefe = null; for (const e of est.ayudantes) if (!e.quitado) combate.quitar(e); combate.particulas(24, 'estrella', est.Z.x, est.G.centro.y + 3, est.Z.z, 9); HP.sinFin.cerrar(est); return; }
       const i = est.i, nueva = !GR.selladas.includes(i), cuento = parte(i) > 0, premio = 10 + i * 5 + est.rango * 5;
       est.fase = 'libre'; est.G.centro.cierra = true; est.jefe = null;
       if (nueva) GR.selladas.push(i);
-      GR.rango[i] = cuento ? Math.max(1, GR.rango[i] || 0) : est.rango + 1; // en la historia el rango no sube combate.soltarGemas(est.Z.x, est.Z.z, premio);
+      GR.rango[i] = cuento ? Math.max(1, GR.rango[i] || 0) : est.rango + 1; // en la historia el rango no sube
+      combate.soltarGemas(est.Z.x, est.Z.z, premio);
       combate.particulas(24, 'estrella', est.Z.x, est.G.centro.y + 3, est.Z.z, 9);
       vivo.refrescarPortales(); HP.guardado.guardar();
       combate.mensaje('¡Grieta sellada!', 3, '#9ee6ff');
@@ -323,7 +330,7 @@
       // jefe
       if (est.fase === 'jefe') {
         if (!est.jefe && G.centro.k > 0.9 && Math.hypot(Z.x - p.x, Z.z - p.z) < 26 && !combate.J.muerto) llamarJefe();
-        else if (est.jefe && vencidos([est.jefe])) sellar();
+        else if (est.jefe && vencidos([est.jefe, ...est.extra])) sellar();
       }
       // sueltos (en la pelea con el jefe no llegan más); los que quedaron muy lejos se van
       for (const e of [...combate.enemigos]) if (e.suelto && e.estado !== 'muere' && Math.hypot(e.x - p.x, e.z - p.z) > 60) combate.quitar(e);
@@ -339,7 +346,7 @@
           txt = 'Derrotá a los guardianes de los focos · ' + (3 - ab.length) + '/3';
         } else if (est.fase === 'sellos') {
           const f = est.sellos.filter((s) => !RS.sellos.includes(s.i)); o = f.reduce((a, b) => (!a || Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a), null); txt = COSAS[est.i].todas + ' · ' + (3 - f.length) + '/3';
-        } else if (est.fase === 'jefe') { o = est.jefe || Z; txt = est.jefe ? ('Derrotá a ' + est.jefe.nombre).replace('a El ', 'al ') : 'Andá a la grieta grande, en el centro'; }
+        } else if (est.fase === 'jefe') { const v = est.jefe && [est.jefe, ...est.extra].find((e) => e.vida > 0); o = v || Z; txt = est.jefe ? ('Derrotá a ' + (v || est.jefe).nombre).replace('a El ', 'al ').replace('a La ', 'a la ') : 'Andá a la grieta grande, en el centro'; }
         else if (est.fase === 'dragon') { o = (HP.dragon && HP.dragon.e) || Z; txt = HP.dragon && HP.dragon.e ? 'Vencé al Dragón de la Hondonada' : 'Andá a la grieta grande, en el centro'; }
         else txt = 'Grieta sellada · seguí peleando o volvé por el portal 🏡';
         if (oTexto.textContent !== txt) oTexto.textContent = txt;

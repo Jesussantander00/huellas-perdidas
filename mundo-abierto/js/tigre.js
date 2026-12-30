@@ -45,13 +45,16 @@
       g: new THREE.Group(), modelo: null, mixer: null, acc: {}, actual: null, huesos: {}, listo: false, posV: new V3(), velV: new V3(), escalaVista: E_().escala };
     B.y = M.alturaEn(B.x, B.z); B.g.position.set(B.x, B.y, B.z); escena.add(B.g);
     const matsRayas = [];
+    // pieles: el color del pelo, de las rayas y de la panza (se ganan en las grietas sin fin)
+    const uPiel = { uRaya: { value: new V3(0.06, 0.045, 0.035) }, uPanza: { value: new V3(0.88, 0.8, 0.64) } }; let pelo = 0xb8622a;
+    function ponerPiel(q) { pelo = q.pelo; uPiel.uRaya.value.set(...q.raya); uPiel.uPanza.value.set(...q.panza); for (const c of matsRayas) c.color.setHex(pelo).convertSRGBToLinear(); }
     function pintarTigre(m) {
       m.traverse((n) => {
         if (!n.isMesh) return; n.castShadow = true; n.frustumCulled = false; if (HP.suavizar) HP.suavizar(n.geometry);
         n.material = (Array.isArray(n.material) ? n.material : [n.material]).map((mt) => {
           const c = mt.clone(); c.metalness = 0; c.roughness = 0.85;
           // todo el pelaje naranja con rayas; la panza, las patas por abajo y el hocico, crema (en el shader)
-          if (mt.name === 'Main' || mt.name === 'Main_Light') { c.color.setHex(0xb8622a).convertSRGBToLinear(); rayas(c, n.geometry); }
+          if (mt.name === 'Main' || mt.name === 'Main_Light') { c.color.setHex(pelo).convertSRGBToLinear(); rayas(c, n.geometry); }
           else if (mt.name === 'Nose') c.color.setHex(0x3a2420).convertSRGBToLinear();
           return c;
         });
@@ -69,9 +72,9 @@
       const L = ejes[0][0], A = ejes[1][0];
       const uni = { uLargo: vec(L), uArriba: vec(A), uLMin: bb.min[L], uLRango: tam[L], uAMin: bb.min[A], uARango: tam[A] };
       mat.onBeforeCompile = (sh) => {
-        for (const [k, v] of Object.entries(uni)) sh.uniforms[k] = { value: v };
+        for (const [k, v] of Object.entries(uni)) sh.uniforms[k] = { value: v }; Object.assign(sh.uniforms, uPiel);
         sh.vertexShader = 'varying vec3 vPosTigre;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPosTigre = position;');
-        sh.fragmentShader = 'varying vec3 vPosTigre;\nuniform vec3 uLargo; uniform vec3 uArriba; uniform float uLMin; uniform float uLRango; uniform float uAMin; uniform float uARango;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+        sh.fragmentShader = 'varying vec3 vPosTigre;\nuniform vec3 uLargo; uniform vec3 uArriba; uniform float uLMin; uniform float uLRango; uniform float uAMin; uniform float uARango; uniform vec3 uRaya; uniform vec3 uPanza;\n' + sh.fragmentShader.replace('#include <color_fragment>',
           '#include <color_fragment>\n' +
           '  float l = (dot(vPosTigre, uLargo) - uLMin) / uLRango;   // 0 = una punta, 1 = la otra\n' +
           '  float a = (dot(vPosTigre, uArriba) - uAMin) / uARango;  // 0 = patas, 1 = lomo\n' +
@@ -81,8 +84,8 @@
           '  // panza, patas por abajo y hocico: crema\n' +
           '  float crema = 1.0 - smoothstep(0.30, 0.42, a);\n' +
           '  crema = max(crema, (1.0 - smoothstep(0.05, 0.1, min(l, 1.0 - l))) * smoothstep(0.35, 0.5, a) * (1.0 - smoothstep(0.62, 0.72, a)));\n' +
-          '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.8, 0.64), crema);\n' +
-          '  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.045, 0.035), raya * (1.0 - crema));');
+          '  diffuseColor.rgb = mix(diffuseColor.rgb, uPanza, crema);\n' +
+          '  diffuseColor.rgb = mix(diffuseColor.rgb, uRaya, raya * (1.0 - crema));');
       };
       mat.customProgramCacheKey = () => 'rayas-tigre';
       matsRayas.push(mat);
@@ -213,7 +216,7 @@
       for (const e of combate.enemigos) {
         if (e.estado === 'muere') continue;
         const dx = e.x - B.x, dz = e.z - B.z, d = Math.hypot(dx, dz); let da = Math.atan2(dx, dz) - B.h; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
-        if (d < 2.8 + e.T.radio && da < 1.3) combate.danar(e, E_().dano * 1.5, dx / (d || 1), dz / (d || 1), 6);
+        if (d < 2.8 + e.T.radio && da < 1.3) combate.danar(e, E_().dano * 1.5 * (HP.fuerzaBrasa || 1), dx / (d || 1), dz / (d || 1), 6);
       }
     }
     HP.puntos.push({ extra: true, get x() { return B.x; }, get z() { return B.z; }, r: 1.8, aviso: 'Montar a Brasa 🐯', activo: () => T.etapa >= 3 && !B.montado && !B.oculto && B.listo && Math.hypot(jugador.vel.x, jugador.vel.z) < 1.5 && !(HP.vehiculos && HP.vehiculos.conduciendo), al: montar }); // solo quieto o despacio (si no, el cartel aparece todo el tiempo)
@@ -293,7 +296,7 @@
         if (dJ > 45 && !o) { B.x = p.x - Math.sin(jugador.rumbo) * 2.5; B.z = p.z - Math.cos(jugador.rumbo) * 2.5; puf(); }
         if (B.estado === 'rugir' || B.estado === 'olfatea') { if (B.t > (B.estado === 'rugir' ? 1.0 : 1.1)) B.estado = 'sigue'; if (o) girarA = Math.atan2(o.x - B.x, o.z - B.z); }
         else if (B.estado === 'ataca') {
-          if (B.t > 0.28 && !B.pego && o) { B.pego = true; const dx = o.x - B.x, dz = o.z - B.z, d = Math.hypot(dx, dz) || 1; if (d < E_().alcance + o.T.radio + 0.6) combate.danar(o, E_().dano, dx / d, dz / d, 2.5); }
+          if (B.t > 0.28 && !B.pego && o) { B.pego = true; const dx = o.x - B.x, dz = o.z - B.z, d = Math.hypot(dx, dz) || 1; if (d < E_().alcance + o.T.radio + 0.6) combate.danar(o, E_().dano * (HP.fuerzaBrasa || 1), dx / d, dz / d, 2.5); }
           if (B.t > 0.7) B.estado = 'sigue';
         } else if (o) {
           // pelear: correr hasta el enemigo y atacar
@@ -340,7 +343,7 @@
       }).catch(() => {});
       return o;
     }
-    const api = { escena: null, fantasma, datos: T, sonar: rugidoSonido, onda, actualizar, rugir, rastrear, montar, bajar, zarpazo, ganarExp, get B() { return B; }, get etapa() { return T.etapa; }, get exp() { return T.exp; }, get montado() { return B.montado; }, get huellas() { return huellas.count; }, ETAPAS, set etapa(n) { T.etapa = Math.max(1, Math.min(3, n)); } };
+    const api = { ponerPiel, escena: null, fantasma, datos: T, sonar: rugidoSonido, onda, actualizar, rugir, rastrear, montar, bajar, zarpazo, ganarExp, get B() { return B; }, get etapa() { return T.etapa; }, get exp() { return T.exp; }, get montado() { return B.montado; }, get huellas() { return huellas.count; }, ETAPAS, set etapa(n) { T.etapa = Math.max(1, Math.min(3, n)); } };
     HP.tigre = api;
     return api;
   };

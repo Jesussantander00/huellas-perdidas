@@ -831,3 +831,15 @@ huellas-perdidas/
 
 **Otros:**
 - El botón de guardar foto de los niveles clásicos no descarga nada dentro del visor de Claude. Funcionaría con el permiso de descargas del visor.
+
+## Las grietas sin fin (fase 8)
+
+Archivo: `mundo-abierto/js/sin-fin.js`. Empieza al terminar la historia.
+
+- **Cada semana del juego** (3 días, unos 40 minutos) se abre una grieta en un lugar distinto del valle. Mica avisa por el teléfono y el GPS la marca. Si no la cerrás, a la semana siguiente cambia de lugar y de forma (nunca mientras estás adentro). Con 10 gemas, Brasa busca otra en el momento.
+- **Rango:** sube uno por cada grieta cerrada, sin límite. Suben la vida, el daño, la velocidad, la cantidad de monstruos y las esencias. Todo sale de una semilla.
+- **Cambio de la semana** (desde el rango 2): luna roja (dos jefes), tormenta, niebla, eclipse o lluvia de gemas.
+- **Jefe al azar:** 7 bases × 5 esencias, con 2 de 7 rasgos (uno solo en el rango 1): furioso, blindado, invocador, doble, gigante, veloz y sanador.
+- **Premios:** gemas, piezas, pieles de Brasa (rangos 2, 4, 7, 10 y 14) y poderes (rangos 3, 6 y 9).
+- **Mejoras y récords:** teléfono → 🌀 Grietas, o en el taller Ruedas. Se guarda en `sinFin`.
+- **Pruebas:** `herramientas/pruebas/sin-fin.txt` (300 sorteos y 10 grietas seguidas) y `sin-fin-2.txt` (caer, repetir un nivel adentro, cambio de semana, escudo), las dos con `?paso=fin`.

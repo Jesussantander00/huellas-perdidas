@@ -122,6 +122,7 @@
   const trampas = HP.crearTrampas(escena, jugador, { combate, grietas, misiones });
   const dragon = HP.crearDragon(escena, jugador, { combate, cine });
   const historia = HP.crearHistoria(escena, jugador, { misiones, combate, tigre, grietas, vivo, telefono, cine, clima, cuervos, camaraTP, vehiculos });
+  const sinFin = HP.crearSinFin(escena, jugador, { combate, grietas, trampas, tigre, telefono, misiones, vehiculos, vivo, camaraTP });
   // en calidad baja, lo chico (menos de 35 cm) no proyecta sombra: casi no se nota y cada sombra es un dibujo más
   if (Q.nombre === 'baja') {
     const esc = new THREE.Vector3(); let sinSombra = 0;
@@ -249,7 +250,7 @@
     telefono.actualizar(dt, ahora / 1000);
     misPueblo.actualizar(dt, ahora / 1000);
     cuervos.actualizar(dt, ahora / 1000);
-    historia.actualizar(dt, ahora / 1000);
+    historia.actualizar(dt, ahora / 1000); sinFin.actualizar(dt, ahora / 1000);
     entorno.seguir(jugador.pos, ahora / 1000);
     diaNoche.actualizar(dt);
     clima.actualizar(dt, ahora / 1000, camara.position);
@@ -284,5 +285,5 @@
     info: () => ({ llamadas: renderizador.info.render.calls, triangulos: renderizador.info.render.triangles, geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, nivel: Q.nombre, ancho: innerWidth, alto: innerHeight }) };
   tSim = performance.now() / 1000;
   requestAnimationFrame(cuadro);
-  window.__mundo = { historia, cuervos, pasto, trampas, grietas, tigre, combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
+  window.__mundo = { sinFin, historia, cuervos, pasto, trampas, grietas, tigre, combate, rendimiento, cine, telefono, misPueblo, audioMundo, luz, trafico, pueblo, escena, camara, renderizador, jugador, camaraTP, entorno, terreno, streaming, perro, misiones, clima, sonido, regiones, vehiculos, diaNoche, vivo, agua, post };
 })();

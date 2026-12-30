@@ -1,0 +1,40 @@
+// ?paso=fin · las grietas sin fin: se abre la primera, se mira el teléfono y se juegan 10 seguidas
+C.activa && C.terminar(); av(2); const S = W.sinFin; const A = S.datos.abierta; return [est(), A, S.datos.rango, W.telefono.mensajes.slice(-1)[0], S.armar(A).datos.jefe.nombre];
+// ---
+// 300 grietas sorteadas: siempre hay lugar, jefe y trampas; los jefes cambian
+const S = W.sinFin, n = {}, lug = {}, cam = {}; let malas = 0; const g = JSON.stringify(S.datos);
+for (let i = 0; i < 300; i++) { const r = 1 + i % 15, A = S.abrir(r), q = S.armar(A); n[q.datos.jefe.nombre] = 1; lug[A.lugar] = (lug[A.lugar] || 0) + 1; cam[A.cambio] = (cam[A.cambio] || 0) + 1; if (q.datos.guardias.some((l) => l.some((t) => !t)) || q.receta.tipos.length !== M.ZONAS[A.zona].casillas.length || !M.dentro(A.x, A.z)) malas++; }
+Object.assign(S.datos, JSON.parse(g)); W.telefono.mensajes.splice(1); return [malas, Object.keys(n).length, Object.keys(n).slice(0, 12), lug, cam];
+// ---
+const S = W.sinFin, A = S.datos.abierta; S.abrir(1); av(1); const q = S.datos.abierta; J.teletransportar(q.x + 7, q.z + 5, Math.atan2(-7, -5)); W.camaraTP.mirarHacia(Math.atan2(7, 5), 1); av(3); await real(3); return [q, est(), $('aviso').textContent];
+// foto sf-valle
+// ---
+W.telefono.abrir('grietas'); await real(0.6); return $('tel-cont').textContent.slice(0, 500);
+// foto sf-tel
+// ---
+W.telefono.cerrar();
+// las diez grietas
+window.__sf = []; const S = W.sinFin; await cargar('parasito', 'zombi', 'calabaza', 'esqueleto', 'mutante', 'nightshade', 'vampiro', 'warrok', 'maw');
+window.__una = async (compras) => {
+  if (!S.datos.abierta) S.abrir(); const A = S.datos.abierta, q = S.armar(A), curas0 = B.curas, m0 = B.muertes;
+  J.teletransportar(A.x + 6, A.z, 0); av(0.6); let k = 0; while (!G.viajando && k < 60) { ir(Math.atan2(A.x - J.pos.x, A.z - J.pos.z)); av(0.1); k++; } quieto(); const cam = !!G.viajando; await real(1.6);
+  const E = G.estado; if (!E || !E.sf) return ['NO ENTRO', cam, est()];
+  const f = focos(), vidaJ = []; const Z = M.ZONAS[A.zona]; const c = caminar(Z, 12, 140); if (!c.ok) J.teletransportar(Z.x + 9, Z.z + 6, 0); av(2.5);
+  const jefeE = E.jefe, vm = jefeE && Math.round(jefeE.vidaMax); let t = 0, vueltas = 0;
+  while (S.datos.abierta && vueltas++ < 40) { if (K.J.muerto) av(4); const l = () => [E.jefe, ...E.extra].filter((e) => e && e.vida > 0 && !e.quitado); if (!l().length) { if (dist(Z) > 20) caminar(Z, 12, 60); av(1); continue; } t += pelear(l, 60); av(0.5); }
+  const fin = !$('final').hidden && [$('final-titulo').textContent, $('final-niveles').textContent]; $('b-seguir').click(); const trampas = W.trampas.zonas[A.zona].receta === q.receta;
+  const comp = []; if (compras) for (let i = 0; i < 6; i++) for (const m of ['espada', 'corazon', 'garras', 'aguante', 'motor']) if (S.comprar(m)) comp.push(m);
+  av(1); G.volver(true); av(1.5);
+  const r = [A.rango, A.cambio, 'zona ' + A.zona, q.datos.jefe.nombre, 'vida ' + vm, 'tiempo ' + Math.round(A.t), 'jefe ' + t, 'curas ' + (B.curas - curas0), 'caidas ' + (B.muertes - m0), f.slice(0, 3).map((x) => x[3]).join(), fin, trampas, comp.join(), [Math.round(dist(A)), !!HP.zonaActual, S.datos.dentro]]; __sf.push(r); return r;
+};
+return await __una(true);
+// ---
+return [await __una(true), await __una(true)];
+// ---
+return [await __una(true), await __una(true)];
+// ---
+return [await __una(true), await __una(true)];
+// ---
+return [await __una(true), await __una(true)];
+// ---
+return [await __una(true), window.__errores, W.sinFin.datos, K.J.vidaMax, K.J.fuerza, HP.fuerzaBrasa, V.lista.find((v) => v.id === 'moto').vmax];

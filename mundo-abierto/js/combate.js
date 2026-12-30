@@ -347,6 +347,8 @@
     // dano a un monstruo; rompe: el golpe fuerte y el contraataque frenan incluso a los que aguantan
     function danarEnemigo(e, dano, dirX, dirZ, empuje, rompe = false) {
       if (e.estado === 'muere' || e.estado === 'aparece') return;
+      if (e.filtro) dano = e.filtro(dano, rompe || J.contra > 0); // el escudo de los jefes de las grietas sin fin
+      if (e.estado === 'aturdido' && !dano) { pintarBarra(e); SON.golpe(); return; }
       e.vida -= dano; e.flash = 0.18; pintarBarra(e); if (e.alGolpe) e.alGolpe(dano); e.barra.s.visible = true;
       const aguanta = e.T.aguanta && !rompe && !(J.contra > 0);
       if (!aguanta) { e.vx = dirX * empuje; e.vz = dirZ * empuje; }
@@ -636,7 +638,7 @@
       const dir = dirEntrada() ?? (jugador.rumbo + Math.PI);
       J.accion = { tipo: 'esquive', t: 0, dur: 0.5, dir }; J.aguante -= 22; J.tAguante = 0.7; J.bloqueando = false; J.cargando = -1;
       const justo = enemigos.some((e) => Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < e.T.radio + 2.6 && ((e.estado === 'aviso' && e.t > e.T.aviso - 0.22) || (e.estado === 'ataca' && e.t < 0.25)));
-      if (justo) { J.accion.perfecto = true; J.lento = 0.9; mensaje('¡Esquive perfecto!', 1, '#9ee6ff'); SON.perfecto(); }
+      if (justo) { J.accion.perfecto = true; J.lento = 0.9; mensaje('¡Esquive perfecto!', 1, '#9ee6ff'); SON.perfecto(); if (HP.sinFin) HP.sinFin.alPerfecto(); }
       jugador.fijarRumbo(dir); SON.esquive();
     }
     function honda() {
@@ -677,7 +679,7 @@
       if (atacante && jugador.pos.y - M.alturaEn(atacante.x, atacante.z) > 3) return 'nada'; // arriba de una torre de saltos no llegan
       const a = J.accion;
       if (a && a.tipo === 'esquive' && a.t > 0.02 && a.t < 0.4) {
-        if (a.t < 0.22 && !a.perfecto) { a.perfecto = true; J.lento = 0.9; mensaje('¡Esquive perfecto!', 1, '#9ee6ff'); SON.perfecto(); }
+        if (a.t < 0.22 && !a.perfecto) { a.perfecto = true; J.lento = 0.9; mensaje('¡Esquive perfecto!', 1, '#9ee6ff'); SON.perfecto(); if (HP.sinFin) HP.sinFin.alPerfecto(); }
         return 'esquivado';
       }
       if (J.inv > 0) return 'nada';
@@ -694,7 +696,7 @@
       jugador.empuje.set(-Math.sin(haciaEl) * 6, 0, -Math.cos(haciaEl) * 6);
       SON.duele(); J.sacudon = 0.25; dolor.style.opacity = '1'; setTimeout(() => { dolor.style.opacity = '0'; }, 160);
       tHudVisible = 6;
-      if (J.vida <= 0) morir();
+      if (J.vida <= 0 && !(HP.sinFin && HP.sinFin.revivir())) morir();
       return 'dano';
     }
 
@@ -901,7 +903,7 @@
       const dt = dtReal;
       if (J.muerto) { J.tMuerto += dt; if (J.tMuerto > 2.4) reaparecer(); }
       // aguante: se recupera cuando no lo usás
-      J.tAguante -= dt; if (J.tAguante <= 0 && !J.bloqueando) J.aguante = Math.min(100, J.aguante + 34 * dt);
+      J.tAguante -= dt; if (J.tAguante <= 0 && !J.bloqueando) J.aguante = Math.min(100, J.aguante + 34 * (J.recupera || 1) * dt);
       J.inv = Math.max(0, J.inv - dt); J.tCombo -= dt; J.contra = Math.max(0, J.contra - dt); J.tHonda -= dt;
       if (J.quiereBloquear && !J.accion && !J.bloqueando && puede()) { J.bloqueando = true; J.tBloqueo = 0; }
       if (J.bloqueando) { J.tBloqueo += dt; if (J.accion || !puede()) J.bloqueando = false; }
@@ -919,7 +921,7 @@
               if (a.golpeados.has(e) || e.estado === 'muere' || !alcanzable(e)) continue;
               const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz);
               let da = Math.atan2(dx, dz) - a.dir; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
-              if (d < A.alcance + e.T.radio && (da < A.angulo || d < 0.9)) { a.golpeados.add(e); danarEnemigo(e, A.dano * (J.contra > 0 ? 2 : 1), dx / (d || 1), dz / (d || 1), A.empuje, !!A.rompe); }
+              if (d < A.alcance + e.T.radio && (da < A.angulo || d < 0.9)) { a.golpeados.add(e); danarEnemigo(e, A.dano * (J.fuerza || 1) * (J.contra > 0 ? 2 : 1), dx / (d || 1), dz / (d || 1), A.empuje, !!A.rompe); }
             }
           }
           if (a.t >= A.dur) { J.accion = null; J.tCombo = 0.45; if (J.cola) { const c = J.cola; J.cola = false; if (c === 'fuerte') golpeFuerte(); else pedirGolpe(); } }
@@ -974,7 +976,7 @@
     }
 
     const api = {
-      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, crearFogata, mudarFogata, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, particulas, zonas, EF, spawnNoche, alcanzable, modelo, elegirEsencia, quitar: quitarEnemigo, soltarGemas, zona, sonidoGema: SON.gema, mensaje, texBrillo: texAura,
+      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, crearFogata, mudarFogata, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, pintarBarra, particulas, zonas, EF, spawnNoche, alcanzable, modelo, elegirEsencia, quitar: quitarEnemigo, soltarGemas, zona, sonidoGema: SON.gema, mensaje, texBrillo: texAura,
       golpe: pedirGolpe, fuerte: golpeFuerte, esquivar, bloquear: apretarBloqueo, fijar, honda, empezarOleada, terminarOleada, descansar,
       get J() { return J; }, get oleada() { return oleada; }, get gemas() { return C.gemas; }, get enPelea() { return enPelea; },
     };

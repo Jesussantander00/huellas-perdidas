@@ -202,9 +202,11 @@
       const { cofre, tapa } = crearCofre(g, X, alto + 0.6, Y);
       return { pl, cofre, tapa, haz, x: X, z: Y, top: alto + 0.6 };
     }
-    const lleno = (i) => GR.cofres[i] < (GR.rango[i] || 0);
+    // en una grieta sin fin los cofres son de esa grieta (se anotan en ella)
+    const sf = () => (HP.sinFin ? HP.sinFin.activa : null);
+    const lleno = (i) => (sf() ? !sf().torre : GR.cofres[i] < (GR.rango[i] || 0));
     function abrirCofre(i, T) {
-      const n = 12 + (GR.rango[i] || 0) * 4; GR.cofres[i] = GR.rango[i] || 0; C.gemas += n; J.vida = J.vidaMax; J.aguante = 100;
+      const S = sf(), n = 12 + (S ? Math.min(12, S.rango) * 2 : (GR.rango[i] || 0) * 4); if (S) S.torre = true; else GR.cofres[i] = GR.rango[i] || 0; C.gemas += n; J.vida = J.vidaMax; J.aguante = 100;
       combate.particulas(24, 'estrella', T.x, T.top + 1, T.z, 6); combate.sonidoGema(); combate.mensaje('¡Cofre! +' + n + ' 💎 y vida llena', 2.4, '#ffd36b'); HP.guardado.guardar();
     }
 
@@ -217,7 +219,7 @@
     function desarmar(z) { for (const q of z.lista) { q.cols.forEach((c) => M.colisiones.quitar(c)); q.geos.forEach((o) => o.dispose()); } z.raiz.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.material && !o.material.userData.comun) o.material.dispose(); }); z.raiz.parent.remove(z.raiz); }
     function armar(Z, semilla, receta) {
       if (zonas[Z.i]) desarmar(zonas[Z.i]);
-      const azar = HP.dados(semilla + 17), rango = GR.rango[Z.i] || 0, raiz = new THREE.Group(), tipos = (receta && receta.tipos) || sortearPiezas(Z, azar, rango), vel = Math.min(1.35, (receta ? receta.vel : 1) + rango * 0.06); grietas.grupos[Z.i].g.add(raiz);
+      const azar = HP.dados(semilla + 17), rango = GR.rango[Z.i] || 0, raiz = new THREE.Group(), tipos = (receta && receta.tipos) || sortearPiezas(Z, azar, rango), vel = Math.min(1.35, (receta ? receta.vel : 1) + (Z.deSinFin ? 0 : rango * 0.06)); grietas.grupos[Z.i].g.add(raiz);
       const lista = Z.casillas.map((l, n) => {
         if (!tipos[n]) return null;
         const q = { tipo: tipos[n], x: l.x, z: l.z, dx: l.dx, dz: l.dz, y: M.alturaEn(l.x, l.z), fase: azar() * 9, vel, azar, raiz: new THREE.Group(), pl: [], cols: [], geos: [] }, gr = new THREE.Group(); raiz.add(q.raiz); q.raiz.add(gr);
@@ -228,9 +230,9 @@
       const chicos = Z.cofres.map((c) => { const y = M.alturaEn(c.x, c.z), k = crearCofre(raiz, c.x, y, c.z); k.cofre.rotation.y = Math.atan2(Z.x - c.x, Z.z - c.z); const luz = marca(raiz, Z, 2.4); luz.position.set(c.x, y + 0.12, c.z); luz.material.color.set(0xffc83a); return Object.assign(k, { x: c.x, z: c.z, y, luz }); });
       zonas[Z.i] = { semilla, receta: receta || null, raiz, lista, torre, chicos, pl: torre.pl.concat(...lista.map((q) => q.pl)) };
     }
-    const chicoLleno = (i, k) => { const c = GR.chicos[i]; return c.r !== (GR.rango[i] || 0) || !(c.b & (1 << k)); };
+    const chicoLleno = (i, k) => { if (sf()) return !(sf().chicos & (1 << k)); const c = GR.chicos[i]; return c.r !== (GR.rango[i] || 0) || !(c.b & (1 << k)); };
     function abrirChico(i, k, c) {
-      const r = GR.rango[i] || 0, o = GR.chicos[i], n = 5 + r * 2; if (o.r !== r) { o.r = r; o.b = 0; } o.b |= 1 << k; C.gemas += n; J.vida = Math.min(J.vidaMax, J.vida + 4);
+      const S = sf(), r = S ? Math.min(8, S.rango - 1) : GR.rango[i] || 0, o = GR.chicos[i], n = 5 + r * 2; if (S) S.chicos |= 1 << k; else { if (o.r !== r) { o.r = r; o.b = 0; } o.b |= 1 << k; } C.gemas += n; J.vida = Math.min(J.vidaMax, J.vida + 4);
       combate.particulas(14, 'estrella', c.x, c.y + 1, c.z, 5); combate.sonidoGema(); combate.mensaje('¡Cofre! +' + n + ' 💎', 1.8, '#ffd36b'); HP.guardado.guardar();
     }
 
