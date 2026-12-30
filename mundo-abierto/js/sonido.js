@@ -10,7 +10,8 @@
   const CLAVE = 'hp_mundo_sonido';
 
   HP.crearSonido = function () {
-    let ctx = null, master = null, ruido = null, viento = null, lluvia = null, filtroViento = null;
+    const partes = {}; // efectos, motores, ambiente y música: cada una con su barra en ⚙️
+    let ctx = null, master = null, tope = null, ruido = null, viento = null, lluvia = null, filtroViento = null;
     let mudo = false;
     try { mudo = localStorage.getItem(CLAVE) === '0'; } catch (e) {}
     const boton = document.getElementById('b-sonido');
@@ -21,7 +22,10 @@
       if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       ctx = new AC();
-      master = ctx.createGain(); master.gain.value = mudo ? 0 : 0.8; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = mudo ? 0 : 0.8;
+      // si suenan muchas cosas juntas (pelea con siete monstruos) el tope baja los picos en vez de saturar
+      tope = ctx.createDynamicsCompressor(); tope.threshold.value = -14; tope.knee.value = 12; tope.ratio.value = 6; tope.attack.value = 0.004; tope.release.value = 0.18; master.connect(tope).connect(ctx.destination);
+      for (const k of ['efectos', 'motores', 'ambiente', 'musica']) { partes[k] = ctx.createGain(); partes[k].connect(master); } ef.volumenes(true);
       // 2 s de ruido blanco reutilizable
       ruido = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -29,12 +33,12 @@
       // viento: ruido grave que sube y baja
       filtroViento = ctx.createBiquadFilter(); filtroViento.type = 'lowpass'; filtroViento.frequency.value = 350; filtroViento.Q.value = 0.8;
       viento = ctx.createGain(); viento.gain.value = 0;
-      fuente().connect(filtroViento).connect(viento).connect(master);
+      fuente().connect(filtroViento).connect(viento).connect(partes.ambiente);
       // lluvia: ruido agudo
       const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
       lluvia = ctx.createGain(); lluvia.gain.value = 0;
-      fuente().connect(hp).connect(lp).connect(lluvia).connect(master);
+      fuente().connect(hp).connect(lp).connect(lluvia).connect(partes.ambiente);
     }
     for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, iniciar, { passive: true });
     boton.addEventListener('click', (e) => {
@@ -50,7 +54,7 @@
       const f = ctx.createBiquadFilter(); f.type = tipo; f.frequency.value = frec; f.Q.value = q;
       const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.01, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
       const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-      s.connect(f).connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(master); } else g.connect(master);
+      s.connect(f).connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(partes.efectos); } else g.connect(partes.efectos);
       s.start(t0, Math.random() * 1.5, dur + 0.05);
     }
     function tono(t0, dur, f0, f1, vol, forma = 'sine', pan = 0) {
@@ -58,7 +62,7 @@
       o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
       const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
       const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-      o.connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(master); } else g.connect(master);
+      o.connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(partes.efectos); } else g.connect(partes.efectos);
       o.start(t0); o.stop(t0 + dur + 0.02);
     }
 
@@ -111,22 +115,39 @@
         if (a.nubes < 0.55 && a.lluvia < 0.1 && !mudo) ef.pajaro();
       }
     };
-    // motor: dos osciladores (zumbido + aspereza) que suben con las vueltas; 0 = apagado
-    let motorN = null;
-    ef.motor = function (vueltas, encendido, gas) {
-      if (!ctx || ctx.state !== 'running') return;
-      const t = ctx.currentTime;
-      if (!motorN) {
-        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square';
-        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 2;
-        const g = ctx.createGain(); g.gain.value = 0; const g2 = ctx.createGain(); g2.gain.value = 0.35;
-        o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master); o1.start(); o2.start();
-        motorN = { o1, o2, f, g };
+    // un motor es una fila de explosiones: 24 seguidas, ninguna igual a la otra, que se repiten más rápido con las vueltas
+    const EXPL = 50; let bufMotor = null, bufMoto = null; // explosiones por segundo a velocidad 1
+    ef.explosiones = function (moto) {
+      if (moto ? bufMoto : bufMotor) return moto ? bufMoto : bufMotor;
+      const n = 24, paso = Math.round(ctx.sampleRate / EXPL), b = ctx.createBuffer(1, n * paso, ctx.sampleRate), d = b.getChannelData(0); let pico = 0;
+      for (let i = 0; i < n; i++) {
+        // la moto (un cilindro) pega seco y agudo; el auto (cuatro cilindros), más redondo y parejo
+        const amp = moto ? 0.85 + Math.random() * 0.3 : (i % 4 === 0 ? 1 : 0.8) * (0.92 + Math.random() * 0.16), f1 = moto ? 145 : 88, f2 = moto ? 610 : 260, cae = moto ? 210 : 130; let r = 0;
+        for (let k = 0; k < paso * 3; k++) { const t = k / ctx.sampleRate; r += ((Math.random() * 2 - 1) - r) * (moto ? 0.35 : 0.12); d[(i * paso + k) % d.length] += amp * Math.min(1, t * 1800) * Math.exp(-t * cae) * (Math.sin(6.283 * f1 * t) + (moto ? 0.55 : 0.3) * Math.sin(6.283 * f2 * t) + r * (moto ? 0.8 : 0.5)); }
       }
-      const fr = 38 + vueltas * 95;
-      motorN.o1.frequency.setTargetAtTime(fr, t, 0.08); motorN.o2.frequency.setTargetAtTime(fr * 0.5, t, 0.08);
-      motorN.f.frequency.setTargetAtTime(300 + vueltas * 900 + (gas ? 500 : 0), t, 0.1);
-      motorN.g.gain.setTargetAtTime(encendido && !mudo ? 0.05 + vueltas * 0.05 + (gas ? 0.025 : 0) : 0, t, encendido ? 0.15 : 0.4);
+      for (let i = 0; i < d.length; i++) pico = Math.max(pico, Math.abs(d[i])); for (let i = 0; i < d.length; i++) d[i] /= pico;
+      return moto ? (bufMoto = b) : (bufMotor = b);
+    };
+    let motorN = null, motoN = null, gasAntes = 0, tPum = 0;
+    function motorVivo(moto) {
+      const s = ctx.createBufferSource(); s.buffer = ef.explosiones(moto); s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.8; const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = moto ? 820 : 190; pk.gain.value = moto ? 7 : 5; pk.Q.value = 1.1;
+      const adm = ctx.createBufferSource(); adm.buffer = ruido; adm.loop = true; const fa = ctx.createBiquadFilter(); fa.type = 'bandpass'; fa.Q.value = 1.4; const ga = ctx.createGain(); ga.gain.value = 0; // el aire que chupa al acelerar
+      const g = ctx.createGain(); g.gain.value = 0; s.connect(pk).connect(f).connect(g); adm.connect(fa).connect(ga).connect(g); g.connect(partes.motores); s.start(); adm.start(); return { s, f, fa, ga, g };
+    }
+    ef.motor = function (vueltas, encendido, gas, moto) {
+      if (!ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime; if (moto) motoN = motoN || motorVivo(true); else if (encendido) motorN = motorN || motorVivo(false);
+      const n = moto ? motoN : motorN, otro = moto ? motorN : motoN;
+      if (otro) otro.g.gain.setTargetAtTime(0, t, 0.12); if (!n) return;
+      const ex = moto ? 22 + vueltas * 105 : 26 + vueltas * 185; // explosiones por segundo
+      n.s.playbackRate.setTargetAtTime(ex / EXPL * (0.985 + Math.random() * 0.03), t, 0.07);
+      n.f.frequency.setTargetAtTime((moto ? 1100 : 420) + vueltas * (moto ? 3600 : 1700) + (gas ? (moto ? 1800 : 900) : 0), t, 0.09);
+      n.fa.frequency.setTargetAtTime(500 + vueltas * 1700, t, 0.1); n.ga.gain.setTargetAtTime(gas ? 0.1 + vueltas * 0.22 : 0.02, t, 0.1);
+      n.g.gain.setTargetAtTime(encendido ? (moto ? 0.15 : 0.17) + vueltas * 0.1 + (gas ? 0.07 : 0) : 0, t, encendido ? 0.12 : 0.35);
+      // la moto petardea al soltar el acelerador con muchas vueltas
+      if (moto && encendido) { if (gasAntes && !gas && vueltas > 0.55) tPum = t + 0.7; if (t < tPum && Math.random() < 0.09) { rafaga(t, 0.05, 420, 'lowpass', 0.28, 1); rafaga(t, 0.03, 1900, 'bandpass', 0.12, 1); } }
+      gasAntes = gas;
     };
     // chirrido de gomas al derrapar en el asfalto (0 = nada, 1 = fuerte): un ruido continuo afinado
     let chirN = null;
@@ -136,7 +157,7 @@
         const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = true;
         const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 6;
         const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 3200; f2.gain.value = 8;
-        const g = ctx.createGain(); g.gain.value = 0; s.connect(f).connect(f2).connect(g).connect(master); s.start();
+        const g = ctx.createGain(); g.gain.value = 0; s.connect(f).connect(f2).connect(g).connect(partes.efectos); s.start();
         chirN = { f, g };
       }
       const t = ctx.currentTime;
@@ -147,7 +168,9 @@
     ef.cambio = function () { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.12, 400, 'lowpass', 0.05, 1); };
     // para la radio: el contexto y la salida
     ef.contexto = () => ctx;
-    ef.salida = () => master;
+    ef.salida = (parte = 'efectos') => partes[parte];
+    ef.maestro = () => master;
+    ef.volumenes = function (ya) { if (!ctx) return; const v = (HP.ajustes && HP.ajustes.vol) || {}; for (const k in partes) { const x = v[k] == null ? 1 : v[k]; if (ya) partes[k].gain.value = x; else partes[k].gain.setTargetAtTime(x, ctx.currentTime, 0.05); } };
     // golpe al chocar y portazo al subir o bajar
     ef.golpe = function (fuerza) { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.3, 180, 'lowpass', 0.35 * fuerza); tono(t, 0.2, 90, 45, 0.2 * fuerza); };
     ef.puerta = function () { if (!listo()) return; const t = ctx.currentTime; rafaga(t, 0.12, 600, 'bandpass', 0.18, 2); tono(t, 0.08, 160, 90, 0.08); };

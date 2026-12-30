@@ -1,0 +1,18 @@
+// ?paso=fin · cuánto tarda de verdad cada parte del dibujo (con placa de video) y el tirón al ver un monstruo por primera vez
+C.activa && C.terminar(); av(2); window.__medir = async (seg = 3) => { __juego.seguir(); await new Promise((r) => setTimeout(r, 900)); const l = []; let a = performance.now(); const fin = a + seg * 1000; await new Promise((ok) => { const f = (t) => { const n = performance.now(); l.push(n - a); a = n; n < fin ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); }); __juego.detener(); l.sort((x, y) => x - y); const s = l.reduce((x, y) => x + y, 0); return { fps: +(l.length * 1000 / s).toFixed(1), peor1: +(1000 / l[Math.floor(l.length * 0.99)]).toFixed(1), max: Math.round(l[l.length - 1]) }; };
+return __juego.info();
+// ---
+const r = {}; const sitios = { casa: [-4, 66, 0], pueblo: [-22, -40, 1.5], bosque: [118, -40, 0.6], granja: [70, -140, 2.2] };
+for (const [n, [x, z, a]] of Object.entries(sitios)) { J.teletransportar(x, z, a); W.camaraTP.mirarHacia(a, 1); av(1); r[n] = await __medir(3); r[n].dib = __juego.info().llamadas; }
+return r;
+// ---
+// qué pesa: se apaga una cosa por vez en la casa
+J.teletransportar(-4, 66, 0); W.camaraTP.mirarHacia(0, 1); av(1); const RR = W.renderizador, r = { todo: await __medir(2.5) };
+const sol = W.entorno.sol; sol.castShadow = false; r.sinSombras = await __medir(2.5); sol.castShadow = true;
+const p0 = HP.post.nivel; HP.post.poner(0); r.sinEfectos = await __medir(2.5); HP.post.poner(1); r.efectos1 = await __medir(2.5); HP.post.poner(2);
+const pr = RR.getPixelRatio(); RR.setPixelRatio(0.5); r.mitadNitidez = await __medir(2.5); RR.setPixelRatio(pr);
+const g = []; W.escena.traverse((o) => { if (o.isInstancedMesh && o.visible) { g.push(o); o.visible = false; } }); r.sinPlantas = await __medir(2.5); g.forEach((o) => { o.visible = true; });
+return [p0, pr, r];
+// ---
+// el tirón: cada monstruo aparece por primera vez cerca
+J.teletransportar(-4, 80, 0); W.camaraTP.mirarHacia(0, 1); av(1); const r = {}; for (const t of ['zombi', 'esqueleto', 'warrok', 'vampiro']) { K.crearEnemigo(t, J.pos.x + 1, J.pos.z + 9); r[t] = (await __medir(2.5)).max; for (const e of [...K.enemigos]) K.quitar(e); } return [r, window.__errores];

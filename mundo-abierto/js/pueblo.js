@@ -68,7 +68,7 @@
       asfalto: std({ map: TEX.asfalto, roughness: 0.95, color: 0xffffff }),
       vereda: std({ map: TEX.vereda, color: 0xc8c8c8 }),
       cordon: std({ map: TEX.revoque, color: 0x6f6d68 }),
-      plaza: std({ map: TEX.plaza, color: 0xcfcfcf }),
+      plaza: std({ map: TEX.plaza, color: 0x8c8c8c }), // (más apagada: al mediodía se quemaba)
       ladrillo: std({ map: TEX.ladrillo }),
       tejas: std({ map: TEX.tejas, roughness: 0.85 }),
       chapa: std({ map: TEX.chapa, color: 0xcfcfcf, roughness: 0.45, metalness: 0.6, envMapIntensity: 0.7 }),
@@ -79,7 +79,7 @@
       metal: std({ color: 0x3b4047, roughness: 0.45, metalness: 0.7, envMapIntensity: 0.6 }),
       metalClaro: std({ color: 0xa9aeb5, roughness: 0.4, metalness: 0.75, envMapIntensity: 0.7 }),
       hormigon: std({ map: TEX.revoque, color: 0xa9a59c }),
-      piedra: std({ color: 0x8e8a82, roughness: 0.95, flatShading: true }),
+      piedra: std({ color: 0x4a4742, roughness: 0.95, flatShading: true }),
       tronco: std({ color: 0x5a4030 }),
       copa: std({ color: 0x3f6b2b, flatShading: true, envMapIntensity: 0.15 }),
       vidrio: std({ map: TEX.ventana, emissiveMap: TEX.ventanaLuz, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.25, metalness: 0.1, envMapIntensity: 0.9 }),
@@ -90,7 +90,7 @@
       reja: std({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6 }), barro: std({ color: 0xa85a38 }), hojas: std({ color: 0x4f7a35, flatShading: true, envMapIntensity: 0.15 }), flor: std({ color: 0xd23f5a, flatShading: true }),
       persiana: std({ map: TEX.persiana, metalness: 0.4, roughness: 0.5 }),
       foco: new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffd890, emissiveIntensity: 0.1, roughness: 0.3 }),
-      agua: std({ color: 0x3f7fa0, roughness: 0.1, metalness: 0.2, envMapIntensity: 1, transparent: true, opacity: 0.85 }),
+      agua: std({ color: 0x17404f, roughness: 0.16, metalness: 0.1, envMapIntensity: 0.45, transparent: true, opacity: 0.85 }),
       paredInterior: std({ map: TEX.revoque, color: 0xf0e6d2, emissive: 0x3a3226, emissiveIntensity: 1 }),
       cable: new THREE.MeshBasicMaterial({ color: 0x1b1b1b }),
     };
@@ -373,7 +373,7 @@
     {
       const g = new THREE.CylinderGeometry(3.2, 3.4, 0.6, 32), borde = new THREE.TorusGeometry(3.2, 0.18, 8, 40);
       agregar(g, 'piedra', PZ.x, YV + 0.3, PZ.z); agregar(borde, 'piedra', PZ.x, YV + 0.62, PZ.z, 0, Math.PI / 2);
-      agregar(new THREE.CircleGeometry(3.05, 32), 'agua', PZ.x, YV + 0.5, PZ.z, 0, -Math.PI / 2);
+      agregar(new THREE.CircleGeometry(3.05, 32), 'agua', PZ.x, YV + 0.63, PZ.z, 0, -Math.PI / 2);
       agregar(new THREE.CylinderGeometry(0.6, 0.8, 1.6, 12), 'piedra', PZ.x, YV + 1.1, PZ.z);
       // el perro de piedra, sentado mirando hacia la calle principal
       const s = (geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => agregar(geo, 'piedra', PZ.x + x, YV + 1.9 + y, PZ.z + z, ry, rx, rz, sx, sy, sz);
@@ -384,13 +384,17 @@
         s(new THREE.SphereGeometry(0.11, 10, 8), sx * 0.27, y0 + 0.02, -0.04, 0, 0, 0, 1, 0.55, 1.7);          // pata trasera apoyada
         s(new THREE.CylinderGeometry(0.07, 0.085, 0.62, 8), sx * 0.13, y0 + 0.3, -0.3);                        // pata delantera
         s(new THREE.SphereGeometry(0.095, 10, 8), sx * 0.13, y0 + 0.02, -0.36, 0, 0, 0, 1, 0.6, 1.45);         // mano
-        s(new THREE.ConeGeometry(0.1, 0.3, 6), sx * 0.21, y0 + 1.1, -0.17, 0, 0, sx * 2.6);                   // oreja caída
+        s(new THREE.SphereGeometry(0.13, 10, 8), sx * 0.22, y0 + 1.16, -0.2, 0.15, 0, sx * 0.32, 0.36, 1.5, 0.85);  // oreja larga, caída al costado
       }
-      s(new THREE.CylinderGeometry(0.23, 0.3, 0.78, 12), 0, y0 + 0.62, 0.0, -0.42);                         // pecho, inclinado
-      s(new THREE.SphereGeometry(0.27, 12, 10), 0, y0 + 1.08, -0.2, 0, 0, 0, 0.9, 0.95, 1.12);               // cabeza
-      s(new THREE.CylinderGeometry(0.1, 0.14, 0.32, 10), 0, y0 + 1.0, -0.47, Math.PI / 2);                  // hocico
-      s(new THREE.SphereGeometry(0.06, 8, 6), 0, y0 + 1.03, -0.64);                                         // nariz
-      s(new THREE.TorusGeometry(0.22, 0.05, 6, 12, Math.PI * 1.1), 0.12, y0 + 0.03, 0.42, Math.PI / 2);      // cola enroscada en el piso
+      s(new THREE.SphereGeometry(0.3, 16, 12), 0, y0 + 0.5, 0.1, -0.5, 0, 0, 0.88, 1.5, 0.95);                // lomo, en bajada de los hombros a la cola
+      s(new THREE.SphereGeometry(0.24, 14, 10), 0, y0 + 0.68, -0.17, -0.2, 0, 0, 0.95, 1.35, 0.95);           // pecho
+      s(new THREE.CylinderGeometry(0.125, 0.19, 0.4, 12), 0, y0 + 1.02, -0.16, -0.35);                        // cuello
+      s(new THREE.TorusGeometry(0.145, 0.03, 6, 18), 0, y0 + 1.02, -0.17, Math.PI / 2 - 0.35);                // collar
+      s(new THREE.SphereGeometry(0.19, 14, 10), 0, y0 + 1.28, -0.25, 0, 0, 0, 0.95, 0.92, 1.15);              // cabeza
+      s(new THREE.CylinderGeometry(0.07, 0.12, 0.32, 10), 0, y0 + 1.22, -0.5, Math.PI / 2 + 0.1);             // hocico
+      s(new THREE.SphereGeometry(0.045, 8, 6), 0, y0 + 1.25, -0.67);                                          // nariz
+      // la cola: sale del lomo y sube en curva (de atrás es lo que más dice «perro»)
+      for (let k = 0; k < 7; k++) { const t = k / 6; s(new THREE.SphereGeometry(0.085 - t * 0.04, 8, 6), Math.sin(t * 1.4) * 0.1, y0 + 0.16 + t * t * 0.52, 0.5 + Math.sin(t * 2.4) * 0.2, 0, 0, 0, 1, 1.35, 1); }
       C.circulo(PZ.x, PZ.z, 3.5, 2);
       cartel('«Al perro que siempre vuelve a casa»', '#5a5048', '#f2e6c8', 2.2, 0.35, PZ.x, YV + 1.2, PZ.z - 0.82, Math.PI, 'italic 38px Georgia, serif');
     }
@@ -547,7 +551,7 @@
       HP.cargarGLB('GRANJERO_GLB', '../modelos/granjero.glb').then((gltf) => {
         const m = gltf.scene;
         m.traverse((n) => { if (!n.isMesh) return; n.castShadow = true; if (n.isSkinnedMesh) n.frustumCulled = false; n.material = (Array.isArray(n.material) ? n.material : [n.material]).map((mt) => { const c = mt.clone(); c.metalness = 0; c.roughness = Math.max(c.roughness, 0.75); if (ropa[mt.name]) c.color.setRGB(...ropa[mt.name]); return c; }); if (n.material.length === 1) n.material = n.material[0]; });
-        m.scale.setScalar(0.98); o.g.add(m);
+        HP.juntarPersona(m); m.scale.setScalar(0.98); o.g.add(m);
         o.mixer = new THREE.AnimationMixer(m); const clip = gltf.animations.find((a) => a.name === 'Idle') || gltf.animations[0]; if (clip) o.mixer.clipAction(clip).play();
       }).catch(() => {});
       C.circulo(x, z, 0.4, 2);

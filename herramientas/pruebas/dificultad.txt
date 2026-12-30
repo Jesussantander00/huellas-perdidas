@@ -1,0 +1,24 @@
+// ?paso=fin · los cuatro jefes de la historia y dos grietas sin fin, SIN curas: cuántas veces cae el robot y cuánto tarda
+B.sinCura = true; C.activa && C.terminar(); av(2); await cargar('parasito', 'zombi', 'calabaza', 'esqueleto', 'mutante', 'nightshade', 'vampiro', 'warrok', 'maw');
+window.__caidas = 0; let antes = false; const act = K.actualizar; void act;
+// pelea hasta ganar o caer 8 veces; vuelve caminando después de cada caída
+window.__hasta = (blancos, centro, tope = 8, max = 420) => {
+  let t = 0, c = 0; while (t < max && c < tope) { const l = blancos(); if (l === null) break; if (K.J.muerto) { c++; av(3.5); t += 3.5; if (dist(centro) > 14) { const q = caminar(centro, 11, 70); t += q.t; if (K.J.muerto) continue; } }
+    if (!blancos() || !blancos().length) { if (dist(centro) > 14) t += caminar(centro, 11, 60).t; av(0.5); t += 0.5; continue; } t += pelear(() => blancos() || [], 40) + 0.3; av(0.3); }
+  return { caidas: c, seg: Math.round(t), gano: blancos() === null };
+};
+return 1;
+// ---
+const r = []; for (const n of [3, 6, 9]) {
+  if (!P2.repetir(n)) { r.push([n, 'no entra']); continue; } av(2); if (C.activa) C.terminar(); av(1); const E = G.estado, Z = E.Z; let ca = 0, t0 = 0;
+  for (let k = 0; k < 3; k++) { const s = E.sellos.find((q) => !R.sellos.includes(q.i)); if (!s) break; let v = 0; while (!R.sellos.includes(s.i) && v++ < 8) { caminar(s, 8, 120); if (dist(s) > 12 && !K.J.muerto) { J.teletransportar(s.x + 6, s.z, 0); av(0.5); } av(2); t0 += pelear(() => s.lista.filter((e) => !e.quitado && e.vida > 0), 60); if (K.J.muerto) { ca++; av(4); continue; } av(1.5); caminar(s, 1.5, 30); av(0.4); } }
+  const c = caminar(Z, 12, 120); if (!c.ok) J.teletransportar(Z.x + 9, Z.z + 6, 0); av(2.5); const nombre = E.jefe && E.jefe.nombre, vida = E.jefe && E.jefe.vidaMax;
+  const q = __hasta(() => (!R.rep || E.fase === 'libre' ? null : E.jefe && E.jefe.vida > 0 ? [E.jefe] : []), Z); r.push([n, nombre, vida, 'guardianes', ca + ' caidas', t0 + ' s', 'jefe', q]);
+  av(3); if (C.activa) C.terminar(); av(2); if (R.rep) P2.dejar(); av(1); $('final').hidden = true; av(1);
+} return r;
+// ---
+const S = W.sinFin, r = []; for (const rango of [1, 2, 4]) { const A = S.abrir(rango), q = S.armar(A); J.teletransportar(A.x + 6, A.z, 0); av(0.5); S.entrar(true); av(1); const E = G.estado, Z = E.Z; let ca = 0, t0 = 0;
+  for (const f of E.focos) { let v = 0; while (!f.cerrado && v++ < 8) { caminar(f.f, 9, 120); if (dist(f.f) > 14 && !K.J.muerto) { J.teletransportar(f.f.x + 7, f.f.z, 0); } av(1); t0 += pelear(() => f.lista.filter((e) => !e.quitado && e.vida > 0), 60); if (K.J.muerto) { ca++; av(4); } else av(2.5); } }
+  const c = caminar(Z, 12, 120); if (!c.ok) J.teletransportar(Z.x + 9, Z.z + 6, 0); av(2.5);
+  const k = __hasta(() => (!S.datos.abierta || S.datos.abierta.semilla !== A.semilla ? null : [E.jefe, ...E.extra].filter((e) => e && e.vida > 0 && !e.quitado)), Z); r.push([rango, A.cambio, q.datos.jefe.nombre, 'guardianes', ca + ' caidas', t0 + ' s', 'jefe', k]); $('final').hidden = true; if (S.datos.abierta) S.datos.abierta = null; G.volver(true); av(1); }
+return [r, window.__errores];

@@ -28,7 +28,7 @@
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
       const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 900; pk.gain.value = 3;
       ganancia = ctx.createGain(); ganancia.gain.value = 0;
-      ganancia.connect(hp).connect(pk).connect(lp).connect(HP.sonido.salida());
+      ganancia.connect(hp).connect(pk).connect(lp).connect(HP.sonido.salida('musica'));
       salida = ganancia;
       return true;
     }

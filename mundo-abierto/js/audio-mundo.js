@@ -42,7 +42,7 @@
       // el ambiente pasa por un filtro que se cierra adentro de los locales
       amb = { filtro: ctx.createBiquadFilter(), gan: ctx.createGain() };
       amb.filtro.type = 'lowpass'; amb.filtro.frequency.value = 18000; amb.gan.gain.value = 1;
-      amb.gan.connect(amb.filtro).connect(S.salida());
+      amb.gan.connect(amb.filtro).connect(S.salida('ambiente'));
       const capa = (nombre, fuente) => { const g = ctx.createGain(); g.gain.value = 0; fuente.connect(g).connect(amb.gan); capas[nombre] = g; return g; };
       // pájaros: la grabación del bosque, en bucle
       const pajaros = ctx.createGain(); capa('pajaros', pajaros);
@@ -59,17 +59,17 @@
       capa('grillos', ctx.createGain());
       // eco: tres salas; el sonido sale seco por un lado y por la sala que toque por el otro
       for (const [k, b] of [['local', sala(0.7, 2.6)], ['calle', sala(0.45, 3.5, [[0.09, 0.25], [0.17, 0.12]])], ['canon', sala(2.4, 1.6, [[0.32, 0.5], [0.66, 0.3], [1.0, 0.16]])]]) {
-        const c = ctx.createConvolver(); c.buffer = b; const g = ctx.createGain(); g.gain.value = 0; S.salida().connect(c); c.connect(g).connect(ctx.destination); eco[k] = g;
+        const c = ctx.createConvolver(); c.buffer = b; const g = ctx.createGain(); g.gain.value = 0; S.maestro().connect(c); c.connect(g).connect(ctx.destination); eco[k] = g;
       }
       // motores de los tres autos más cercanos del tráfico
       for (let i = 0; i < 3; i++) {
-        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square';
-        const g2 = ctx.createGain(); g2.gain.value = 0.3; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
+        const s1 = ctx.createBufferSource(), s2 = ctx.createBufferSource(); s1.buffer = S.explosiones(false); s2.buffer = S.explosiones(true); s1.loop = s2.loop = true;
+        const g1 = ctx.createGain(), g2 = ctx.createGain(); g2.gain.value = 0; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
         const gomas = ctx.createBufferSource(); gomas.buffer = ruidoBuf(2); gomas.loop = true; const fg = ctx.createBiquadFilter(); fg.type = 'bandpass'; fg.frequency.value = 900; const gg = ctx.createGain(); gg.gain.value = 0;
         const g = ctx.createGain(); g.gain.value = 0; const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-        o1.connect(f); o2.connect(g2).connect(f); f.connect(g); gomas.connect(fg).connect(gg).connect(p); g.connect(p); p.connect(amb.gan);
-        o1.start(); o2.start(); gomas.start();
-        motores.push({ o1, o2, f, g, gg, p });
+        s1.connect(g1).connect(f); s2.connect(g2).connect(f); f.connect(g); gomas.connect(fg).connect(gg).connect(p); g.connect(p); p.connect(S.salida('motores'));
+        s1.start(); s2.start(0, 0.2); gomas.start();
+        motores.push({ s1, s2, g1, g2, f, g, gg, p });
       }
     }
     function preparar() {
@@ -155,9 +155,11 @@
         const e = lista[i];
         if (!e) { m.g.gain.setTargetAtTime(0, t, 0.3); m.gg.gain.setTargetAtTime(0, t, 0.3); return; }
         const [a, d] = e, cerca = Math.pow(1 - d / 55, 2), vel = Math.abs(a.v || 0);
-        const fr = 32 + vel * 4.2; m.o1.frequency.setTargetAtTime(fr, t, 0.1); m.o2.frequency.setTargetAtTime(fr * 0.5, t, 0.1);
-        m.f.frequency.setTargetAtTime(260 + vel * 40, t, 0.1);
-        m.g.gain.setTargetAtTime(cerca * (0.05 + vel * 0.004), t, 0.15); m.gg.gain.setTargetAtTime(cerca * vel * 0.004, t, 0.15);
+        // los autos pasan graves; las motos de Los Cuervos, secas y agudas
+        const moto = !!a.moto; m.s1.playbackRate.setTargetAtTime((34 + vel * 4.6) / 50, t, 0.1); m.s2.playbackRate.setTargetAtTime((26 + vel * 3.6) / 50, t, 0.1);
+        m.g1.gain.setTargetAtTime(moto ? 0 : 1, t, 0.05); m.g2.gain.setTargetAtTime(moto ? 1 : 0, t, 0.05);
+        m.f.frequency.setTargetAtTime((moto ? 1200 + vel * 130 : 340 + vel * 60) * (0.35 + cerca * 0.65), t, 0.1);
+        m.g.gain.setTargetAtTime(cerca * (0.13 + vel * 0.006), t, 0.15); m.gg.gain.setTargetAtTime(cerca * vel * 0.004, t, 0.15);
         if (m.p.pan) { const ang = Math.atan2(a.x - p.x, a.z - p.z) - (yaw + Math.PI); m.p.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, -Math.sin(ang))), t, 0.1); }
       });
     }

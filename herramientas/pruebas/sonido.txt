@@ -1,0 +1,19 @@
+// ?paso=fin · los sonidos de pelea y de motores: que suenen, que no saturen y que el lado y la distancia se noten.
+// Se graba la salida de verdad y se mide: pico, volumen medio y en qué frecuencia está el centro del sonido.
+document.body.click(); dispatchEvent(new Event('pointerdown')); C.activa && C.terminar(); await new Promise((r) => setTimeout(r, 600));
+const S = HP.sonido, c = S.contexto(); if (!c) return 'sin sonido'; await c.resume();
+window.__grabar = async (f, seg = 0.8, cada = 0) => { const sp = c.createChannelSplitter(2), L = c.createAnalyser(), D = c.createAnalyser(); L.fftSize = D.fftSize = 2048; S.maestro().connect(sp); sp.connect(L, 0); sp.connect(D, 1); let pico = 0, e = 0, d = 0, n = 0, cen = 0, nc = 0; const a = new Float32Array(2048), b = new Float32Array(2048), q = new Float32Array(1024); f(); const t0 = performance.now(); let u = 0;
+  while (performance.now() - t0 < seg * 1000) { if (cada && performance.now() - t0 > u) { u += cada; f(); } await new Promise((r) => setTimeout(r, 15)); L.getFloatTimeDomainData(a); D.getFloatTimeDomainData(b); for (let i = 0; i < 2048; i += 2) { pico = Math.max(pico, Math.abs(a[i]), Math.abs(b[i])); e += a[i] * a[i]; d += b[i] * b[i]; n++; } L.getFloatFrequencyData(q); let s = 0, w = 0; for (let i = 1; i < 1024; i++) { const v = Math.pow(10, q[i] / 10); s += v * i * c.sampleRate / 2048; w += v; } if (w > 1e-9) { cen += s / w; nc++; } }
+  S.maestro().disconnect(sp); return { pico: +pico.toFixed(2), izq: +Math.sqrt(e / n).toFixed(3), der: +Math.sqrt(d / n).toFixed(3), hz: Math.round(cen / Math.max(1, nc)) }; };
+return [c.state, await __grabar(() => {}, 0.6)];
+// ---
+const P = HP.sonidosPelea, r = {}; if (!P) return 'faltan';
+for (const [n, f] of Object.entries({ golpe: () => P.golpe(1), golpeFuerte: () => P.golpe(4, true), duele: () => P.duele(2), bloqueo: () => P.bloqueo(), zombi: () => P.grunido(1.1, 'zombi'), bruja: () => P.grunido(1.8, 'nightshade'), warrok: () => P.rugido(0.75, 'warrok'), muere: () => P.muere(1, 'mutante') })) { r[n] = await __grabar(f, 0.7); await new Promise((q) => setTimeout(q, 500)); }
+const yaw = W.camaraTP.yaw + Math.PI, en = (ang, d) => ({ x: J.pos.x + Math.sin(yaw + ang) * d, z: J.pos.z + Math.cos(yaw + ang) * d });
+r.ladoA = await __grabar(() => P.en(en(Math.PI / 2, 6)).golpe(2), 0.5); r.ladoB = await __grabar(() => P.en(en(-Math.PI / 2, 6)).golpe(2), 0.5); r.lejos = await __grabar(() => P.en(en(0, 20)).golpe(2), 0.5);
+r.siete = await __grabar(() => { P.golpe(3, true); P.rugido(0.6, 'maw'); for (let i = 0; i < 6; i++) P.en(en(i, 4)).grunido(1, 'mutante'); }, 1.2, 300);
+return r;
+// ---
+const S = HP.sonido, r = {}; for (const [n, v, g, m] of [['autoQuieto', 0.12, 0, false], ['autoFondo', 0.9, 1, false], ['motoQuieta', 0.15, 0, true], ['motoFondo', 1.1, 1, true]]) { for (let i = 0; i < 12; i++) { S.motor(v, true, g, m); await new Promise((q) => setTimeout(q, 40)); } r[n] = await __grabar(() => S.motor(v, true, g, m), 0.7, 40); }
+S.motor(0, false, 0, true); S.motor(0, false, 0, false); await new Promise((q) => setTimeout(q, 1500)); r.apagado = await __grabar(() => {}, 0.5);
+HP.ajustes.vol.motores = 0; S.volumenes(); await new Promise((q) => setTimeout(q, 400)); r.barraEnCero = await __grabar(() => S.motor(0.9, true, 1, true), 0.6, 40); HP.ajustes.vol.motores = 1; S.volumenes(); S.motor(0, false, 0, true); return [r, window.__errores];

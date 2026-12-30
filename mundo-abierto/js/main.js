@@ -43,7 +43,9 @@
   const terminarCarga = () => {
     if (!cargando) return; cargando = false;
     const c = document.getElementById('carga'); if (!c) return;
-    c.classList.add('oculta'); setTimeout(() => c.remove(), 900);
+    // con la pantalla de carga todavía puesta se dibujan una vez los monstruos que ya pueden salir (si no, el primero de cada tipo traba el juego)
+    const listos = HP.combate && HP.combate.precalentar ? HP.combate.precalentar(HP.combate.posibles()) : Promise.resolve();
+    Promise.race([listos, new Promise((ok) => setTimeout(ok, 6000))]).then(() => { c.classList.add('oculta'); setTimeout(() => c.remove(), 900); });
   };
   setTimeout(terminarCarga, 15000); // por las dudas: nunca más de 15 s de pantalla de carga
   const pasto = HP.crearPasto(escena, jugador, Q);
@@ -83,7 +85,7 @@
   HP.bajarEfectos = () => post.bajar();
   (function ajustes() {
     const AJ = HP.ajustes, panel = document.getElementById('panel-ajustes');
-    if (!AJ.calidad) AJ.calidad = 'auto'; if (!AJ.efectos) AJ.efectos = 'auto'; if (!AJ.fps) AJ.fps = 'si';
+    if (!AJ.calidad) AJ.calidad = 'auto'; if (!AJ.efectos) AJ.efectos = 'auto'; if (!AJ.fps) AJ.fps = 'si'; if (!AJ.dificultad) AJ.dificultad = 'normal';
     const fpsEl = document.getElementById('fps');
     function pintar() {
       for (const g of panel.querySelectorAll('[data-aj]')) for (const b of g.children) b.classList.toggle('activo', AJ[g.dataset.aj] === b.dataset.v);
@@ -97,6 +99,9 @@
       if (k === 'calidad' && antes !== AJ.calidad) { HP.guardado.guardar(); const u = new URL(location.href); u.searchParams.delete('calidad'); u.searchParams.delete('x'); u.searchParams.delete('z'); u.searchParams.delete('rumbo'); location.replace(u.href); return; }
       pintar();
     });
+    // volúmenes: cada barra mueve una parte del sonido
+    AJ.vol = Object.assign({ efectos: 1, motores: 1, ambiente: 1, musica: 1 }, AJ.vol);
+    for (const b of panel.querySelectorAll('[data-vol]')) { b.value = AJ.vol[b.dataset.vol]; b.addEventListener('input', () => { AJ.vol[b.dataset.vol] = +b.value; HP.guardarAjustes(); if (HP.sonido) HP.sonido.volumenes(); }); }
     const cajaMM = panel.querySelector('[data-ajuste="menosMovimiento"]');
     const ponerMM = () => { cajaMM.checked = HP.menosMovimiento; document.body.classList.toggle('calma', HP.menosMovimiento); };
     cajaMM.addEventListener('change', () => { HP.menosMovimiento = AJ.menosMovimiento = cajaMM.checked; HP.guardarAjustes(); ponerMM(); });

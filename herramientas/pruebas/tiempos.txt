@@ -1,0 +1,12 @@
+// ?paso=fin · los tiempos contra reloj con la física de ahora: la carrera del cañón (en buggy) y los mandados de Don Pepe (a pie), y el auto negro estacionado
+C.activa && C.terminar(); av(2); const b = V.lista.find((q) => q.id === 'buggy') || V.porId('buggy'); return [V.lista.map((q) => q.id), !!b, b && [b.x, b.z]];
+// ---
+const Q = M.CARRETERA, L = Q[Q.length - 1].s, en = (s) => { let i = 0; while (i < Q.length - 2 && Q[i + 1].s < s) i++; const a = Q[i], c = Q[i + 1], k = lim((s - a.s) / (c.s - a.s || 1), 0, 1); return { x: a.x + (c.x - a.x) * k, z: a.z + (c.z - a.z) * k, d: Math.atan2(c.x - a.x, c.z - a.z) }; };
+const r = {}; for (const [n, margen] of [['aFondo', 9], ['normal', 6], ['cuidado', 4]]) { const v = V.porId('buggy'); let s0 = 0, m = 1e9; for (const p of Q) { const d = Math.hypot(p.x - 461.5, p.z + 206); if (d < m) { m = d; s0 = p.s; } } const p0 = en(s0 + 2); J.teletransportar(p0.x + 2, p0.z, p0.d); v.x = p0.x; v.z = p0.z; v.y = M.alturaEn(p0.x, p0.z); v.h = p0.d; v.v = 0; if (!V.conduciendo) V.subir(v); av(0.3);
+  let s = s0, t = 0, corre = -1, max = 0; while (s < L - 6 && t < 90) { while (s < L && Math.hypot(en(s + 2).x - v.x, en(s + 2).z - v.z) < Math.hypot(en(s).x - v.x, en(s).z - v.z)) s += 1; if (corre < 0 && s >= s0 + 25) corre = t; let c = 0.004; for (const u of [6, 14, 24, 36]) { const g = en(s + u + 6).d - en(s + u).d; c = Math.max(c, Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) / 6); } irMoto(en(s + 6 + v.v * 0.45), Math.min(40, Math.sqrt(margen / c))); av(1 / 30, false); t += 1 / 30; max = Math.max(max, v.v); }
+  quieto(); r[n] = [+(t - corre).toFixed(1), 's', Math.round(max * 3.6), 'km/h', s >= L - 6]; av(1); } if (V.conduciendo) { V.conduciendo.v = 0; V.bajar(); } return r;
+// ---
+// los mandados: de Don Pepe a la panadería, el servicentro y la comisaría, corriendo
+const pts = [[-38, -50.6], [24, -39.4], [-2.5, -50.6]]; J.teletransportar(-38.5, -40, 0); av(1); let t = 0; const l = []; for (const [x, z] of pts) { const q = caminar({ x, z }, 3, 60); t += q.t; l.push([q.ok, +t.toFixed(1)]); } quieto(); return l;
+// ---
+const E = HP.guardado.datos; return [Object.keys(E || {}).join(' ').slice(0, 300), window.__errores];

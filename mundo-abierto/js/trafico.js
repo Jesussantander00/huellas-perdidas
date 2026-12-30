@@ -289,7 +289,7 @@
       HP.cargarGLB('GRANJERO_GLB', '../modelos/granjero.glb').then((gltf) => {
         const m = gltf.scene; o.huesos = {};
         m.traverse((n) => { if (n.isBone) o.huesos[n.name] = n; if (!n.isMesh) return; n.castShadow = true; if (n.isSkinnedMesh) n.frustumCulled = false; n.material = (Array.isArray(n.material) ? n.material : [n.material]).map((mt) => { const c = mt.clone(); c.metalness = 0; c.roughness = Math.max(c.roughness, 0.75); if (ropa[mt.name]) c.color.setRGB(...ropa[mt.name]); return c; }); if (n.material.length === 1) n.material = n.material[0]; });
-        m.scale.setScalar(0.9 + Math.random() * 0.15); o.g.add(m);
+        HP.juntarPersona(m); m.scale.setScalar(0.9 + Math.random() * 0.15); o.g.add(m);
         o.mixer = new THREE.AnimationMixer(m);
         for (const nombre of ['Idle', 'Walk', 'Run']) { const c = gltf.animations.find((a) => a.name === nombre); if (c) o.acc[nombre] = o.mixer.clipAction(c); }
         o.velPaso = 1.35;

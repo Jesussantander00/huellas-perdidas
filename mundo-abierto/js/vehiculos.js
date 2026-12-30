@@ -593,7 +593,7 @@
         jugador.vel.copy(vel);
         jugador.fijarRumbo(v.h);
         camaraTP.objetivo.pos.set(v.x, v.y, v.z);
-        HP.sonido && HP.sonido.motor(Math.min(1.25, v.rpm / 7000 * (v.moto ? 1.25 : 1)), true, v.gas);
+        HP.sonido && HP.sonido.motor(Math.min(1.25, v.rpm / 7000 * (v.moto ? 1.25 : 1)), true, v.gas, !!v.moto);
         const kmh = Math.round(Math.hypot(v.v, v.vl) * 3.6), marcha = v.marcha === -1 ? 'R' : v.marcha + 'ª';
         if (velo) { velo.hidden = false; velo.innerHTML = kmh + ' km/h <small>' + marcha + '</small><i style="display:block;height:4px;margin-top:4px;border-radius:2px;background:linear-gradient(90deg,#ffd36b ' + Math.round(v.rpm / 70) + '%,rgba(255,255,255,.18) 0)"></i>'; }
         if (v.tablero && VISTAS[vista].adentro && (v.tTab = (v.tTab || 0) - dt) <= 0) { v.tTab = 0.1; pintarTablero(v.tablero, kmh, v.rpm, marcha); }

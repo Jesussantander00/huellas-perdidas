@@ -487,7 +487,7 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
   | Misión | Quién la da | Qué hay que hacer | Premio |
   |---|---|---|---|
   | 📄 Carteles «Se busca» | Dr. Martín, veterinaria | Pegar 4 carteles en faroles del pueblo. Son de Pelusa, la gata de la señora Rosa | 🏷️ chapita con tu teléfono |
-  | 📦 Mandados de Don Pepe | Don Pepe, almacén | 3 repartos (panadería, servicentro, comisaría) en 55 segundos, a pie o en auto. Se repite y guarda tu mejor tiempo | 🪙 propina |
+  | 📦 Mandados de Don Pepe | Don Pepe, almacén | 3 repartos (panadería, servicentro, comisaría) en 30 segundos, a pie o en auto. Se repite y guarda tu mejor tiempo | 🪙 propina |
   | 🚗 Seguí al auto negro | Tomás, por mensaje, al terminar la historia | Esperarlo en la entrada oeste y seguirlo sin que te vea. A menos de 9 m (12 m si está parado) te ve; a más de 55 m durante 6 s lo perdés. Para en el almacén y termina en el Taller Mecánico Ruedas | 🔖 patente del auto negro |
 
 - **En el mundo**: un «!» amarillo arriba de donde empieza cada misión y un aro amarillo en el piso donde hay que ir. Una línea arriba de la pantalla dice qué falta: el tiempo, los carteles pegados o la distancia y la sospecha del auto negro.
@@ -734,7 +734,7 @@ La meta: que Huellas Perdidas sea **un solo juego 3D de mundo abierto**, con un 
 - La laguna tiene orilla de verdad: juncos con totoras (algunos con los pies en el agua), piedras y camalotes flotando, y la tierra llega apenas hasta el borde.
 - Sonidos de animales y agua: las gallinas cacarean, los jabalíes gruñen, se oye el agua de la orilla y, de noche, las ranas. Todo suena más fuerte cuanto más cerca, y del lado de donde viene.
 - El perro reacciona al mundo: corre a plantarse delante de un jabalí y le ladra, le dan curiosidad las gallinas del patio (las sueltas no, para no arruinarte la misión) y se sacude al salir del agua.
-- Carrera del cañón: el récord del sobrino de Don Ramón ahora es 0:21 (antes 0:40, demasiado fácil). Medido: a fondo y perfecto se hace en 17,6 s; manejando con cuidado, entre 20 y 23 s.
+- Carrera del cañón: el récord del sobrino de Don Ramón ahora es 0:26 (se volvió a medir en la fase 9 con la física nueva: a fondo y perfecto 23,1 s; normal, 26,9 s; con cuidado, 31,9 s).
 - El Cañón del desierto viejo (la carrera contra el auto negro) ahora también abre dentro del juego en un solo archivo.
 - **Pedido del día de Tomás** (después de la historia): cada día de juego Tomás pierde algo (canasta, farol, regadera, sombrero o bufanda) en algún lugar del valle. Te dice por qué zona fue, lo marca con ⭐ en el mapa, lo recogés con E y se lo devolvés. Cada pedido suma un favor; al tercero te da la **Medalla del buen vecino** 🏅. Los favores quedan guardados.
 - El campamento abandonado tiene lo que dejaron al irse: bolsa de dormir, mochila, linterna y latas.
@@ -843,3 +843,14 @@ Archivo: `mundo-abierto/js/sin-fin.js`. Empieza al terminar la historia.
 - **Premios:** gemas, piezas, pieles de Brasa (rangos 2, 4, 7, 10 y 14) y poderes (rangos 3, 6 y 9).
 - **Mejoras y récords:** teléfono → 🌀 Grietas, o en el taller Ruedas. Se guarda en `sinFin`.
 - **Pruebas:** `herramientas/pruebas/sin-fin.txt` (300 sorteos y 10 grietas seguidas) y `sin-fin-2.txt` (caer, repetir un nivel adentro, cambio de semana, escudo), las dos con `?paso=fin`.
+
+## Pulido (fase 9)
+
+- **Dificultad:** ⚙️ → Fácil, Normal o Difícil (`HP.dificultad()` en `calidad-grafica.js`). Cambia cuánto pegan los monstruos, cuánto descansan y cuánto avisan. Al caer tres veces en ocho minutos el juego avisa que existe Fácil; no cambia nada solo. Medido con el robot, sin curas (caídas contra el Bruto, el Rey Hongo y el Yeti): Fácil 0, 1 y 1; Normal 1, 1 y 1; Difícil 2, 3 y 6.
+- **Sonido de pelea** (`combate.js`, `SON`): golpes en capas que crecen con el daño, una voz por monstruo (`garganta`), pisadas de los grandes. `SON.en(monstruo).golpe()` suena desde donde está: lado y distancia.
+- **Motores** (`sonido.js`): una fila de explosiones que se acelera con las vueltas; la moto y los autos tienen la suya, también los del tráfico y Los Cuervos. La moto petardea al soltar el acelerador.
+- **Volúmenes:** ⚙️ tiene una barra para golpes y pasos, motores, ambiente y radio. Un tope evita que sature con muchos sonidos juntos.
+- **Fluidez:** cada persona del pueblo pasó de 12 dibujos a 1 (`HP.juntarPersona`); lo que no se ve no recalcula su posición (`rendimiento.js`); los monstruos se preparan en la pantalla de carga y en el remolino del portal (`combate.precalentar`); con placa integrada arranca con el suavizado de bordes liviano. Antes → después: casa 43 → 63, pueblo 44 → 57, granja 52 → 57, bosque 39 → 46.
+- **Arreglos:** récord del cañón 0:26, mandados en 30 s, el auto negro sigue estacionado al volver a abrir el juego, la estatua parece un perro, la plaza no se quema al sol y la fuente tiene agua.
+- **Pruebas:** `dificultad.txt`, `fluidez.txt`, `perfil.txt`, `sonido.txt` y `tiempos.txt` en `herramientas/pruebas/`, todas con `?paso=fin`.
+- **Sin probar:** un celular de verdad y el sonido escuchado por una persona (se midió que suena, el lado, la distancia y que no satura).

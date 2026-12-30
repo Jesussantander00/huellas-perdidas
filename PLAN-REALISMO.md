@@ -89,23 +89,23 @@ Cada fase se hace en pasos chicos: después de cada paso te mando el juego para 
 
 ## Ajustes para el final (los vamos anotando y los hacemos todos juntos al terminar las fases)
 
-- **Carrera del cañón:** con la física nueva (menos agarre en tierra, frenada real) hay que volver a medir el récord del sobrino de Don Ramón (hoy 0:21).
-- **Tirón al ver un monstruo por primera vez:** se traba unos 0,3 segundos (carga sus texturas); prepararlo durante el remolino del portal.
+- ✅ (0:26, fase 9) **Carrera del cañón:** con la física nueva (menos agarre en tierra, frenada real) hay que volver a medir el récord del sobrino de Don Ramón (hoy 0:21).
+- ✅ (fase 9) **Tirón al ver un monstruo por primera vez:** se traba unos 0,3 segundos (carga sus texturas); prepararlo durante el remolino del portal.
 - **Entrada de las ruinas:** es el lugar más pesado de las zonas (entre 48 y 71 imágenes por segundo); ya se bajó el pasto.
 - **Persecución de Los Cuervos:** la dificultad se ajustó con un piloto automático; volver a medirla cuando la juegue Jesús.
 - **Vista desde adentro:** los relojes del tablero casi no se ven; la camioneta es maciza por dentro (no tiene hueco de cabina), así que la vista es desde arriba del tablero.
 - **Abolladuras:** se ven poco desde atrás; quizás marcarlas más.
-- **Estatua del perro en la plaza:** de espaldas parece un muñeco de nieve; darle más forma de perro.
+- ✅ (fase 9) **Estatua del perro en la plaza:** de espaldas parece un muñeco de nieve; darle más forma de perro.
 - **Peatones:** todavía hay solo dos modelos (el granjero y Michelle).
 - **Calle mojada de noche:** los reflejos de los faroles y los faros se notan poco con la cámara alta; hacerlos más marcados.
 - **Sombras:** siguen como antes; en la fase 5 no se tocaron (se pueden hacer más suaves y largas al atardecer).
-- **Escuchar el sonido de verdad:** desde acá solo se puede medir qué capas suenan, no oírlas; ajustar volúmenes después de que lo escuches con auriculares.
+- (hay una barra de volumen por cada parte, fase 9) **Escuchar el sonido de verdad:** desde acá solo se puede medir qué capas suenan, no oírlas; ajustar volúmenes después de que lo escuches con auriculares.
 - **Murmullo de gente:** está hecho con ruido filtrado; puede sonar más a viento que a voces.
-- **Mandados:** el tiempo (55 s) está pensado sin haberlo corrido de verdad; ajustarlo cuando lo juegues.
+- ✅ (30 s, fase 9) **Mandados:** el tiempo (55 s) está pensado sin haberlo corrido de verdad; ajustarlo cuando lo juegues.
 - **Bicicleta:** el plan decía carreras de reparto en bici; se hicieron a pie o en auto. Si querés bici, es un vehículo nuevo.
-- **El auto negro estacionado** frente al taller desaparece al recargar el juego.
+- ✅ (fase 9) **El auto negro estacionado** frente al taller desaparece al recargar el juego.
 - **Distancia de dibujo:** si en el celular se nota que los autos o la gente aparecen de golpe a 70 m, se puede estirar (cuesta un poco de fluidez).
-- **Fluidez real:** medir en tu computadora y en tu celular (desde acá no hay tarjeta gráfica).
+- **Fluidez real:** ✅ medida en la computadora (fase 9); falta el celular.
 
 ## Paisaje más natural (29 de diciembre de 2026) — ✅ primera versión hecha
 - Hecho: pasto tupido, suelo con relieve y manchones, piedra con grano y musgo, copas con luz de volumen, árboles lejanos con fotos, árboles del valle también en el pueblo, nubes con sombra y noches de luna que se ven. También la ropa del chico (estaba puesta al revés y por eso se veía negro) y las rayas de Brasa (no salían).

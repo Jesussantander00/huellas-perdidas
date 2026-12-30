@@ -155,19 +155,20 @@
       terreno.actualizar(jugador.pos, 999); streaming.actualizar(0, jugador.pos, true);
       actualizarZona();
     }
-    function viajar(destino, inmediato) {
+    function viajar(destino, inmediato, espera) {
       if (viajando) return false;
       if (HP.sonido && HP.sonido.portal) HP.sonido.portal();
       if (inmediato) { destino(); return true; }
       viajando = true; velo.classList.add('activo'); combate.J.inv = 3;
-      setTimeout(() => { try { destino(); } finally { setTimeout(() => { velo.classList.remove('activo'); viajando = false; }, 300); } }, 450);
+      const tope = new Promise((ok) => setTimeout(ok, 2500));
+      setTimeout(() => { Promise.race([espera || Promise.resolve(), tope]).then(() => { combate.J.inv = 3; try { destino(); } finally { setTimeout(() => { velo.classList.remove('activo'); viajando = false; }, 300); } }); }, 450);
       return true;
     }
     function entrar(i, inmediato = false) {
       const Z = M.ZONAS[i]; if (!Z) return false;
       const d = datosDe(Z), s0 = sinFin(i);
-      for (const t of new Set([...d.guardias.flat(), ...d.sueltos, d.jefe.tipo, ...(s0 && s0.otro ? [s0.otro.tipo] : [])])) combate.modelo(t).catch(() => {}); // así no se traba al aparecer
-      return viajar(() => llevar(Z.entrada.x, Z.entrada.z, Math.PI, 0), inmediato);
+      const listos = combate.precalentar([...d.guardias.flat(), ...d.sueltos, d.jefe.tipo, ...(s0 && s0.otro ? [s0.otro.tipo] : [])]); // así no se traba al aparecer
+      return viajar(() => llevar(Z.entrada.x, Z.entrada.z, Math.PI, 0), inmediato, listos);
     }
     function volver(inmediato = false) {
       if (!est) return false;

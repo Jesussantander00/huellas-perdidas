@@ -305,7 +305,7 @@
         o.castShadow = true; o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false;
         (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => { mt.metalness = 0; mt.roughness = Math.max(mt.roughness, 0.75); });
       });
-      m.scale.setScalar(1.02); ramon.g.add(m);
+      HP.juntarPersona(m); m.scale.setScalar(1.02); ramon.g.add(m);
       ramon.mixer = new THREE.AnimationMixer(m);
       const clip = gltf.animations.find((a) => a.name === 'Idle') || gltf.animations[0];
       if (clip) ramon.mixer.clipAction(clip).play();
@@ -352,7 +352,7 @@
         });
         if (o.material.length === 1) o.material = o.material[0];
       });
-      m.scale.setScalar(0.97); tomas.g.add(m);
+      HP.juntarPersona(m); m.scale.setScalar(0.97); tomas.g.add(m);
       tomas.mixer = new THREE.AnimationMixer(m);
       const clip = gltf.animations.find((a) => a.name === 'Idle') || gltf.animations[0];
       if (clip) tomas.mixer.clipAction(clip).play();
@@ -502,7 +502,7 @@
     const AROS = [];
     for (let s = s0 + 25; s < sFin; s += 45) AROS.push(puntoEn(s));
     AROS.push(puntoEn(sFin));
-    const LARGO = sFin - s0 - 25, RECORD_SOBRINO = 21; // medido: piloto automático a fondo 17,6 s, manejando con cuidado 20 a 23 s
+    const LARGO = sFin - s0 - 25, RECORD_SOBRINO = 26; // medido con la física de ahora: piloto automático a fondo 23,1 s, normal 26,9 s, con cuidado 31,9 s
     const geoAro = new THREE.TorusGeometry(4.6, 0.22, 8, 40);
     const matAro = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.85, fog: false });
     const matAro2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, fog: false });

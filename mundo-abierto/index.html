@@ -38,6 +38,7 @@
   #mensaje.visible { opacity: 1; }
   .b-hud { position: fixed; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(20, 28, 20, .5); color: #fff; font-size: 21px; cursor: pointer; }
   .fila-aj { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; } .fila-aj b { min-width: 120px; }
+  .fila-aj input[type=range] { flex: 1; min-width: 140px; height: 32px; accent-color: #ffd36b; } #panel-ajustes { max-height: 88vh; overflow-y: auto; }
   .fila-aj button { margin: 2px; padding: 6px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
   .fila-aj button.activo { background: #ffd36b; color: #222; border-color: #ffd36b; font-weight: bold; } #aj-estado { font-size: 13px; opacity: .85; white-space: pre-line; }
   #b-mapa { top: 60px; left: 12px; } #b-inv { top: 112px; left: 12px; } #b-sonido { top: 164px; left: 12px; font-size: 18px; } #b-ajustes { top: 216px; left: 12px; font-size: 18px; }
@@ -102,6 +103,11 @@
 <div id="panel-mapa" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2 id="titulo-mapa">Valle del Despertar</h2><canvas id="lienzo-mapa" width="560" height="560"></canvas><p><span>⭐ objetivo · 🦴 huesos · 🔧 piezas · 🛻 vehículos · 🌀 portales · 🧑‍🌾 Tomás · 👨‍🌾 Don Ramón · <b id="cuenta-regiones"></b></span><button id="b-reiniciar">Empezar de nuevo</button></p></div>
 <div id="panel-inv" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Mochila</h2><ul id="lista-inv"></ul><p>🦴 Huesos: <b id="inv-huesos"></b></p></div>
 <div id="panel-ajustes" class="panel" hidden><button class="cerrar-panel" aria-label="Cerrar">✕</button><h2>Ajustes</h2>
+  <div class="fila-aj"><b>Dificultad</b><span data-aj="dificultad"><button data-v="facil">Fácil</button><button data-v="normal">Normal</button><button data-v="dificil">Difícil</button></span></div>
+  <div class="fila-aj"><b>Golpes y pasos</b><input type="range" min="0" max="1.5" step="0.05" data-vol="efectos" aria-label="Volumen de golpes y pasos"></div>
+  <div class="fila-aj"><b>Motores</b><input type="range" min="0" max="1.5" step="0.05" data-vol="motores" aria-label="Volumen de motores"></div>
+  <div class="fila-aj"><b>Ambiente</b><input type="range" min="0" max="1.5" step="0.05" data-vol="ambiente" aria-label="Volumen del ambiente"></div>
+  <div class="fila-aj"><b>Radio</b><input type="range" min="0" max="1.5" step="0.05" data-vol="musica" aria-label="Volumen de la radio"></div>
   <div class="fila-aj"><b>Calidad</b><span data-aj="calidad"><button data-v="auto">Automática</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="baja">Baja</button></span></div>
   <div class="fila-aj"><b>Brillo y color</b><span data-aj="efectos"><button data-v="auto">Automático</button><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
   <div class="fila-aj"><b>Menos movimiento</b><label class="caja-aj"><input type="checkbox" data-ajuste="menosMovimiento"> la cámara no gira sola y nada se anima en pantalla</label></div>

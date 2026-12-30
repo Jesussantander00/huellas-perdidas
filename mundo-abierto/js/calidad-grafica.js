@@ -18,6 +18,9 @@
   HP.ajustes = AJ;
   // menos movimiento: lo que eligió el jugador o, si nunca eligió, lo que pide la computadora
   HP.menosMovimiento = typeof AJ.menosMovimiento === 'boolean' ? AJ.menosMovimiento : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // dificultad: cuánto pegan los monstruos, cuánto descansan entre golpes y cuánto avisan antes de pegar
+  const DIF = { facil: { dano: 0.5, enfriar: 1.5, aviso: 1.25, inv: 1.5 }, normal: { dano: 1, enfriar: 1, aviso: 1, inv: 1 }, dificil: { dano: 1.5, enfriar: 0.75, aviso: 0.9, inv: 0.8 } };
+  HP.dificultad = () => DIF[AJ.dificultad] || DIF.normal;
   HP.guardarAjustes = () => { try { localStorage.setItem('hp_ajustes_mundo', JSON.stringify(AJ)); } catch (e) {} };
   const pedida = new URLSearchParams(location.search).get('calidad') || (PRESETS[AJ.calidad] ? AJ.calidad : null);
   const inicial = PRESETS[pedida] ? pedida : (esTactil ? 'media' : 'alta');
@@ -30,6 +33,11 @@
   // En celular arranca apagado (se puede prender en ⚙️); ?post=0|1|2 lo fija.
   const postPedido = new URLSearchParams(location.search).get('post');
   HP.calidad.post = postPedido != null ? +postPedido : AJ.efectos === 'no' ? 0 : AJ.efectos === 'si' ? (inicial === 'baja' ? 1 : 2) : esTactil ? 0 : { alta: 2, media: 1, baja: 0 }[inicial];
+
+  // placa integrada (la que viene dentro del procesador): el suavizado ×4 le cuesta casi un tercio del tiempo; arranca con el liviano
+  HP.placa = (() => { try { const gl = document.createElement('canvas').getContext('webgl'), x = gl.getExtension('WEBGL_debug_renderer_info'), n = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; const f = gl.getExtension('WEBGL_lose_context'); if (f) f.loseContext(); return n; } catch (e) { return ''; } })();
+  HP.placaIntegrada = /Radeon\(TM\) (Vega \d+ )?Graphics|Intel.*(HD|UHD|Iris)|Vega \d+ Graphics/i.test(HP.placa);
+  if (HP.placaIntegrada && postPedido == null && AJ.efectos !== 'si' && HP.calidad.post === 2) HP.calidad.post = 1;
 
   // Gobernador: mide 3 s seguidos; si el promedio queda bajo la meta, baja nitidez
   // primero, después acerca el detalle de la vegetación y achica las sombras.

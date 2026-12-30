@@ -37,7 +37,7 @@
         const gltf = await HP.cargarGLB('GRANJERO_GLB', '../modelos/granjero.glb'), m = gltf.scene, h = (j.huesos = {});
         const ropa = { Red: [0.022, 0.022, 0.026], LightBlue: [0.03, 0.035, 0.05], Beige: [0.03, 0.03, 0.03], Brown: [0.02, 0.018, 0.016], Brown2: [0.02, 0.018, 0.016], Skin: [0.02, 0.02, 0.022] };
         m.traverse((o) => { if (o.isBone) h[o.name] = o; if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const v = [].concat(o.material).map((mt) => { const c = mt.clone(); c.metalness = 0; c.roughness = 0.6; c.envMapIntensity = 0.45; if (ropa[mt.name]) c.color.setRGB(...ropa[mt.name]); return c; }); o.material = v.length === 1 ? v[0] : v; });
-        g.add(m); j.mixer = new THREE.AnimationMixer(m); for (const c of gltf.animations) j.acc[c.name] = j.mixer.clipAction(c);
+        HP.juntarPersona(m); g.add(m); j.mixer = new THREE.AnimationMixer(m); for (const c of gltf.animations) j.acc[c.name] = j.mixer.clipAction(c);
         j.casco = HP.crearCasco(n.jefe ? 0x5a0d0d : 0x0b0c0e, true, 0.17); j.cascoPos = [0, 0.13, 0.02];
       }
       const H = j.huesos.Head, s = new V3(); g.updateMatrixWorld(true); H.getWorldScale(s); H.add(j.casco); j.casco.scale.setScalar(1 / s.x); j.casco.position.set(...j.cascoPos.map((v) => v / s.x)); j.casco.rotation.y = Math.PI;

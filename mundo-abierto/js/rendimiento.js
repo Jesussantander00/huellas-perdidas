@@ -52,6 +52,17 @@
         if (lejos) escondidos++;
       }
     }
+    // cada cuadro three.js recalcula la posición de miles de piezas, también de las escondidas: lo que no se ve
+    // (oculto o lejos) se calcula una sola vez y se vuelve a calcular recién cuando aparece
+    escena.updateMatrixWorld = function (fuerza) {
+      if (this.matrixAutoUpdate) this.updateMatrix();
+      if (this.matrixWorldNeedsUpdate || fuerza) { this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; }
+      for (const o of this.children) {
+        const u = o.userData, dormido = !o.visible || u.lejos;
+        if (dormido && u.matLista && !fuerza) continue;
+        u.matLista = dormido; o.updateMatrixWorld(fuerza);
+      }
+    };
     // el jugador, el perro y lo que maneja la cámara (cielo, lluvia) nunca se esconden
     function excluir(...objs) { for (const o of objs) if (o) excluidos.add(o); }
 

@@ -37,7 +37,7 @@
       HP.cargarGLB('GRANJERO_GLB', '../modelos/granjero.glb').then((gltf) => {
         const m = gltf.scene, h = {}, ropa = { Red: [0.018, 0.02, 0.028], LightBlue: [0.02, 0.02, 0.026], Beige: [0.014, 0.013, 0.014], Brown: [0.05, 0.05, 0.055], Brown2: [0.012, 0.01, 0.01] };
         m.traverse((o) => { if (o.isBone) h[o.name] = o; if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const l = [].concat(o.material).map((mt) => { const c = mt.clone(); c.metalness = 0; c.roughness = 0.8; if (ropa[mt.name]) c.color.setRGB(...ropa[mt.name]); return c; }); o.material = l.length === 1 ? l[0] : l; });
-        m.scale.setScalar(1.06); colec.g.add(m); colec.g.updateMatrixWorld(true);
+        HP.juntarPersona(m); m.scale.setScalar(1.06); colec.g.add(m); colec.g.updateMatrixWorld(true);
         const tela = new THREE.MeshStandardMaterial({ color: 0x0a0b0e, roughness: 1, envMapIntensity: 0.12, side: THREE.DoubleSide }), s = new V3();
         const pegar = (hueso, geo, y, z = 0) => { if (!hueso) return; hueso.getWorldScale(s); const o = new THREE.Mesh(geo, tela); o.scale.setScalar(1 / s.x); o.position.set(0, y / s.x, z / s.x); o.castShadow = true; hueso.add(o); };
         // el sobretodo: faldón abierto adelante, pecho, cuello levantado y mangas largas

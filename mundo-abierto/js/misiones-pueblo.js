@@ -123,7 +123,7 @@
       { x: 24, z: -39.4, nombre: 'el Servicentro El Valle' },
       { x: -2.5, z: -50.6, nombre: 'la Comisaría' },
     ];
-    const TIEMPO_MANDADOS = 55;
+    const TIEMPO_MANDADOS = 30; // medido: corriendo sin equivocarse, 12 s
     let mandado = null; // { i, t }
     function hablarPepe() {
       if (mandado) { decir('Don Pepe, el almacenero', '¡Dale que se enfría! Te quedan ' + Math.ceil(mandado.t) + ' segundos.'); return true; }
@@ -162,7 +162,7 @@
     const enNegro = (s) => { const i = Math.max(0, Math.min(PN.length - 2, Math.floor(s))), f = s - i, a = PN[i], b = PN[i + 1]; return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, tx: a.tx + (b.tx - a.tx) * f, tz: a.tz + (b.tz - a.tz) * f }; };
     // cuánto dobla más adelante (para frenar en las esquinas)
     const giroAdelante = (s) => { const a = enNegro(s), b = enNegro(Math.min(PN.length - 1, s + 8)); return Math.abs(Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz)); };
-    let seg = null; // la persecución en curso
+    let seg = null, parado = null; // la persecución en curso y el auto ya estacionado
     function crearNegro() {
       const fab = trafico && trafico.crearAuto;
       const a = fab ? fab('furgon', 0x0d0e10) : { g: new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 4.4), new THREE.MeshStandardMaterial({ color: 0x0d0e10 })), ruedas: [], T: { largo: 4.4, ancho: 1.8 } };
@@ -219,6 +219,9 @@
     HP.puntos.push({ extra: true, x: INICIO_NEGRO.x, z: INICIO_NEGRO.z, r: 3.2, aviso: 'Esperar al auto negro',
       activo: () => E.negro.fase === 1 && !seg && historiaTerminada(), al: empezarNegro });
     function actualizarNegro(dt) {
+      // después de seguirlo queda estacionado frente al taller (también al volver a abrir el juego), hasta que la historia se lo lleva
+      if (!seg && !parado && E.negro.fase === 3 && historiaTerminada()) { seg = { auto: crearNegro(), s: PN.length - 1, v: 0, fin: 'quieto' }; colocarNegro(); parado = seg.auto; seg = null; }
+      if (parado && !historiaTerminada()) { escena.remove(parado.g); parado = null; }
       if (!seg) return;
       const a = seg.auto, pv = HP.vehiculos && HP.vehiculos.conduciendo, jx = pv ? pv.x : jugador.pos.x, jz = pv ? pv.z : jugador.pos.z;
       const d = Math.hypot(jx - a.x, jz - a.z);
@@ -263,7 +266,7 @@
     // =====================================================================
     const api = {
       hablar(quien) { if (cine.activa) return true; if (quien === 'martin') return hablarMartin(); if (quien === 'pepe') return hablarPepe(); return false; },
-      estado: E, SITIOS_CARTEL, ENTREGAS, INICIO_NEGRO, get seguimiento() { return seg; }, get mandado() { return mandado; }, empezarNegro,
+      estado: E, SITIOS_CARTEL, ENTREGAS, INICIO_NEGRO, get seguimiento() { return seg; }, get parado() { return parado; }, get mandado() { return mandado; }, empezarNegro,
     };
 
     // ---------- el teléfono conoce estas misiones ----------
@@ -331,7 +334,7 @@
         if (mandado.t <= 0) { mandado = null; HP.sonido && HP.sonido.fallo && HP.sonido.fallo(); misiones.mensaje('⏰ Se terminó el tiempo. Hablá con Don Pepe para intentar de nuevo.'); }
       }
       actualizarNegro(dt);
-      if (seg && seg.fin === 'quieto') { const q = seg; seg = null; const k = HP.obstaculosTrafico.indexOf(q.auto); if (k >= 0) HP.obstaculosTrafico.splice(k, 1); q.auto.estacionado = true; /* queda estacionado frente al taller */ }
+      if (seg && seg.fin === 'quieto') { const q = seg; seg = null; const k = HP.obstaculosTrafico.indexOf(q.auto); if (k >= 0) HP.obstaculosTrafico.splice(k, 1); parado = q.auto; /* queda estacionado frente al taller */ }
       // señales
       const sube = 0.15 * Math.sin(t * 2.5);
       if (sMartin) { sMartin.visible = !cine.activa && (E.carteles.fase === 0 || E.carteles.fase === 2); sMartin.position.y = YV(martin) + 5.4 + sube; }

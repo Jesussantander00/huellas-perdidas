@@ -32,33 +32,74 @@
       const t = c.currentTime + t0, src = c.createBufferSource(); src.buffer = bufRuido;
       const f = c.createBiquadFilter(); f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
       const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      src.connect(f).connect(g).connect(S.salida()); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+      g.gain.value = 0; src.connect(f).connect(g); salir(c, g); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
     }
     function tono(f0, f1, dur, vol, tipo = 'sine', t0 = 0) {
       const c = ctxA(); if (!c) return;
       const t = c.currentTime + t0, o = c.createOscillator(), g = c.createGain(); o.type = tipo;
       o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g).connect(S.salida()); o.start(t); o.stop(t + dur + 0.05);
+      o.connect(g); salir(c, g); o.start(t); o.stop(t + dur + 0.05);
+    }
+    // de dónde viene: más bajo y más apagado cuanto más lejos, y del lado que corresponde
+    let lado = 0, fuerza = 1;
+    function salir(c, n) {
+      if (fuerza < 0.98) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700 + 15000 * fuerza * fuerza; const g = c.createGain(); g.gain.value = fuerza; n.connect(f).connect(g); n = g; }
+      if (lado && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = lado; n.connect(p); n = p; }
+      n.connect(S.salida());
+    }
+    // la garganta de un monstruo: dos cuerdas desafinadas que vibran (raspa) y pasan por la forma de la boca,
+    // más el aire. k: qué tan aguda (jefes 0,6 · brujas 1,8)
+    const BOCA = { zombi: [430, 900, 17], parasito: [900, 2300, 46], esqueleto: [1200, 2900, 34], calabaza: [380, 760, 21], mutante: [560, 1250, 38], nightshade: [1000, 2600, 24], vampiro: [700, 1700, 30], warrok: [340, 780, 26], maw: [260, 620, 19] };
+    function garganta(k, dur, vol, tipo, sube = 1.15, baja = 0.55) {
+      const c = ctxA(); if (!c) return;
+      const t = c.currentTime, [b1, b2, rasp] = BOCA[tipo] || BOCA.mutante, f0 = 105 * k * (0.93 + Math.random() * 0.14), sal = c.createGain();
+      sal.gain.setValueAtTime(0.0001, t); sal.gain.linearRampToValueAtTime(vol, t + dur * 0.18); sal.gain.setValueAtTime(vol, t + dur * 0.45); sal.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      const trem = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(); trem.gain.value = 0.6; lfo.type = 'triangle'; lfo.frequency.setValueAtTime(rasp * 1.15, t); lfo.frequency.linearRampToValueAtTime(rasp * 0.7, t + dur); lg.gain.value = 0.42; lfo.connect(lg).connect(trem.gain);
+      const boca = [[b1, 3.2, 1], [b2, 4.5, 0.55]].map(([f, q, g]) => { const n = c.createBiquadFilter(), gg = c.createGain(); n.type = 'bandpass'; n.Q.value = q; n.frequency.setValueAtTime(f * 0.75, t); n.frequency.linearRampToValueAtTime(f * 1.15, t + dur * 0.3); n.frequency.linearRampToValueAtTime(f * 0.65, t + dur); gg.gain.value = g * 3.6; n.connect(gg).connect(trem); return n; });
+      const pecho = c.createBiquadFilter(), pg = c.createGain(); pecho.type = 'lowpass'; pecho.frequency.value = 230; pg.gain.value = 0.55; pecho.connect(pg).connect(trem);
+      for (const [d, g] of [[1, 0.5], [1.013, 0.45], [0.5, 0.35]]) { const o = c.createOscillator(), og = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * d, t); o.frequency.linearRampToValueAtTime(f0 * d * sube, t + dur * 0.25); o.frequency.exponentialRampToValueAtTime(Math.max(28, f0 * d * baja), t + dur); og.gain.value = g; o.connect(og); og.connect(pecho); for (const b of boca) og.connect(b); o.start(t); o.stop(t + dur + 0.05); }
+      ruido(0.001, 500, 500, 1, 0.0001); const aire = c.createBufferSource(), ag = c.createGain(); aire.buffer = bufRuido; aire.loop = true; ag.gain.value = 0.3; aire.connect(ag); for (const b of boca) ag.connect(b); aire.start(t); aire.stop(t + dur + 0.05);
+      trem.connect(sal); salir(c, sal); lfo.start(t); lfo.stop(t + dur + 0.05);
     }
     const SON = {
       zumbido: (k = 1) => ruido(0.2, 700 * k, 2400 * k, 1.1, 0.13),
-      golpe: () => { tono(170, 55, 0.15, 0.3, 'triangle'); ruido(0.09, 1600, 500, 0.8, 0.18); },
-      grunido: (k = 1) => { tono(150 * k, 62 * k, 0.34, 0.09, 'sawtooth'); ruido(0.3, 520 * k, 180, 1.4, 0.12, 'lowpass'); },
-      rugido: (k = 1) => { tono(190 * k, 48 * k, 1.1, 0.16, 'sawtooth'); tono(133 * k, 40, 1.2, 0.12, 'square', 0.04); ruido(1.1, 900 * k, 160, 0.8, 0.2, 'lowpass'); },
-      duele: () => { tono(460, 250, 0.18, 0.13, 'square'); ruido(0.1, 800, 300, 1, 0.1, 'lowpass'); },
-      bloqueo: () => { tono(880, 640, 0.14, 0.12, 'triangle'); ruido(0.07, 3200, 2000, 3, 0.1); },
+      // el palo contra el cuerpo: chasquido de madera, golpe sordo y un grave que crece con el daño; duro: suena a hueso y coraza
+      golpe: (dano = 1, duro = false) => {
+        const p = Math.min(1, 0.45 + dano * 0.16), v = 0.92 + Math.random() * 0.16;
+        ruido(0.025, 4200 * v, 1800, 0.7, 0.3 * p); tono(620 * v, 240, 0.05, 0.16 * p, 'triangle'); ruido(0.13, 900 * v, 160, 0.7, 0.42 * p, 'lowpass'); tono(150 * v, 42, 0.2, 0.42 * p);
+        if (duro) { tono(1150 * v, 880, 0.06, 0.09, 'square'); ruido(0.09, 2600, 1100, 3, 0.16); }
+        if (dano >= 3) { tono(85, 32, 0.34, 0.38); ruido(0.28, 420, 90, 0.8, 0.26, 'lowpass', 0.02); }
+      },
+      grunido: (k = 1, tipo) => garganta(k, 0.55, 0.2, tipo),
+      ataque: (k = 1, tipo) => garganta(k * 1.2, 0.38, 0.26, tipo, 1.35, 0.7),
+      quejido: (k = 1, tipo) => garganta(k * 1.3, 0.24, 0.17, tipo, 0.95, 0.7),
+      muere: (k = 1, tipo) => { garganta(k, 0.95, 0.26, tipo, 1.05, 0.35); tono(90, 34, 0.28, 0.3, 'sine', 0.55); ruido(0.2, 500, 110, 0.7, 0.22, 'lowpass', 0.55); },
+      rugido: (k = 1, tipo) => { garganta(k, 1.5, 0.42, tipo, 1.4, 0.5); garganta(k * 0.52, 1.6, 0.3, 'maw', 1.2, 0.6); tono(62, 30, 1.3, 0.22); ruido(1.2, 1100 * k, 160, 0.6, 0.16, 'lowpass'); },
+      pisada: () => { tono(72, 30, 0.2, 0.3); ruido(0.12, 260, 80, 0.8, 0.2, 'lowpass'); },
+      humo: () => ruido(0.45, 300, 2200, 1.2, 0.16),
+      duele: (dano = 1) => { ruido(0.12, 700, 180, 0.8, 0.3, 'lowpass'); tono(135, 50, 0.16, 0.3); tono(390 + Math.random() * 40, 250, 0.17, 0.09, 'triangle', 0.03); if (dano >= 3) tono(60, 30, 0.35, 0.3); },
+      bloqueo: () => { tono(740, 520, 0.09, 0.2, 'triangle'); tono(1190, 900, 0.06, 0.1, 'triangle'); ruido(0.03, 3600, 1800, 1, 0.25); tono(150, 70, 0.12, 0.2); },
       contra: () => { tono(1320, 1320, 0.28, 0.1); tono(1980, 1980, 0.34, 0.07, 'sine', 0.05); },
       esquive: () => ruido(0.24, 450, 1500, 0.9, 0.11),
       perfecto: () => { tono(220, 110, 0.7, 0.1); ruido(0.5, 3000, 400, 0.7, 0.05); },
       puf: () => { ruido(0.32, 1300, 180, 0.7, 0.14, 'lowpass'); tono(660, 990, 0.12, 0.07, 'triangle', 0.08); },
       gema: () => [1047, 1319, 1568].forEach((f, i) => tono(f, f, 0.12, 0.07, 'triangle', i * 0.06)),
-      aviso: () => tono(240, 320, 0.28, 0.07, 'sawtooth'),
+      aviso: (k = 1) => { tono(240, 330, 0.28, 0.05, 'triangle'); ruido(0.3, 500 * k, 1300 * k, 2, 0.08); },
       honda: () => ruido(0.16, 1500, 3800, 1.5, 0.09),
       fogata: () => { ruido(0.6, 600, 300, 0.5, 0.06, 'lowpass'); [523, 659, 784].forEach((f, i) => tono(f, f, 0.3, 0.05, 'sine', i * 0.1)); },
       desmayo: () => { tono(392, 196, 0.9, 0.12, 'triangle'); tono(294, 147, 1.1, 0.1, 'triangle', 0.25); },
       oleada: () => [392, 523, 659, 784].forEach((f, i) => tono(f, f, 0.22, 0.07, 'square', i * 0.09)),
     };
+    // SON.en(monstruo).golpe(…): lo mismo, pero sonando desde donde está
+    const lejano = {}; let deDonde = null;
+    for (const n of Object.keys(SON)) lejano[n] = (...a) => {
+      const dx = deDonde.x - jugador.pos.x, dz = deDonde.z - jugador.pos.z, d = Math.hypot(dx, dz), ang = Math.atan2(dx, dz) - (camaraTP.yaw + Math.PI);
+      fuerza = 1 / (1 + Math.max(0, d - 2.5) * 0.11); lado = d < 0.6 ? 0 : -Math.sin(ang) * Math.min(0.75, d * 0.14);
+      try { SON[n](...a); } finally { fuerza = 1; lado = 0; }
+    };
+    SON.en = (e) => { deDonde = e; return lejano; };
+    HP.sonidosPelea = SON;
 
     // =====================================================================
     // pantalla: corazones, aguante, gemas, avisos y botones del celular
@@ -282,7 +323,15 @@
       mat.customProgramCacheKey = () => 'monstruo-brillo';
       return u.value;
     }
-    const enemigos = [];
+    const enemigos = [], listos = {};
+    function precalentar(tipos) {
+      return Promise.all([...new Set(tipos)].map((t) => FAMILIAS[t] && FAMILIAS[t].glb).filter(Boolean).map((glb) => listos[glb] || (listos[glb] = modelo(glb).then((gltf) => new Promise((ok) => {
+        // una copia diminuta frente a la cámara durante dos cuadros: la placa de video ya queda con todo cargado
+        const m = copiar(gltf.scene), g = new THREE.Group(); m.traverse((n) => { if (!n.isMesh) return; n.frustumCulled = false; n.castShadow = true; const v = [].concat(n.material).map((mt) => { const cm = mt.clone(); cm.metalness = 0; conBrillo(cm); return cm; }); n.material = v.length === 1 ? v[0] : v; });
+        m.scale.multiplyScalar(0.001); g.add(m); g.position.copy(camara.position).addScaledVector(camara.getWorldDirection(new V3()), 1); escena.add(g);
+        let n = 0; const f = () => { if (++n < 4) return requestAnimationFrame(f); escena.remove(g); ok(); }; requestAnimationFrame(f);
+      })).catch(() => {}))));
+    }
     const barraCanvas = () => { const c = document.createElement('canvas'); c.width = 64; c.height = 10; return c; };
     function pintarBarra(e) {
       const x = e.barra.c.getContext('2d'); x.clearRect(0, 0, 64, 10); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, 0, 64, 10);
@@ -294,7 +343,7 @@
       const e = { tipo, T: F, esencia, ES, x, z, y: M.alturaEn(x, z), h: Math.random() * 6.28, vidaMax: F.vida * ES.vida, estado: 'aparece', t: 0, vx: 0, vz: 0, hop: 0,
         tAtaque: 1 + Math.random(), g: new THREE.Group(), mats: [], acc: {}, anim: {}, actual: null, base: { x, z }, flash: 0, oleada: !!opciones.oleada, noche: !!opciones.noche, zona: !!opciones.zona, pego: false,
         alto: F.alto, brillos: [], mallas: [], turno: true, rugio: false, racha: 0, tRacha: 0, vueloActual: F.vuela || 0, angRodeo: Math.random() * 6.28, tSombra: 2 + Math.random() * 3, invisible: false, cerebro: opciones.cerebro || null, blanco: opciones.blanco || null };
-      e.vida = e.vidaMax;
+      e.vida = e.vidaMax; { const D = HP.dificultad(); F.enfriar *= D.enfriar; F.aviso *= D.aviso; }
       e.nombre = F.nombre + (ES.nombre ? ' ' + ES.nombre : '');
       e.g.position.set(x, e.y, z); e.g.scale.setScalar(0.01); escena.add(e.g);
       const c = barraCanvas(); e.barra = { c, t: new THREE.CanvasTexture(c) };
@@ -336,7 +385,7 @@
       e.actual = nombre;
     }
     // caminar o correr según la velocidad, sin que patinen los pies (las zancadas crecen con la altura)
-    function andar(e, v) { const k = e.T.alto / 1.8; if (v > 1.5) jugar(e, 'run', 0.2, false, Math.min(1.9, Math.max(0.5, v / (PASO_CORRER * k)))); else jugar(e, 'walk', 0.25, false, Math.min(2.6, v / (PASO_CAMINAR * k))); }
+    function andar(e, v) { if (e.T.alto >= 2.3 && !e.sale) { const n = Math.floor((e.t * Math.max(1, v)) / 1.35); if (n !== e.nPaso) { e.nPaso = n; if (Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < 22) SON.en(e).pisada(); } } const k = e.T.alto / 1.8; if (v > 1.5) jugar(e, 'run', 0.2, false, Math.min(1.9, Math.max(0.5, v / (PASO_CORRER * k)))); else jugar(e, 'walk', 0.25, false, Math.min(2.6, v / (PASO_CAMINAR * k))); }
     const PASO_CAMINAR = 0.5, PASO_CORRER = 2.1; // metros por segundo de las animaciones de Mixamo en un cuerpo de 1,80 m
     function quitarEnemigo(e) {
       e.quitado = true; escena.remove(e.g); escena.remove(e.barra.s);
@@ -348,14 +397,14 @@
     function danarEnemigo(e, dano, dirX, dirZ, empuje, rompe = false) {
       if (e.estado === 'muere' || e.estado === 'aparece') return;
       if (e.filtro) dano = e.filtro(dano, rompe || J.contra > 0); // el escudo de los jefes de las grietas sin fin
-      if (e.estado === 'aturdido' && !dano) { pintarBarra(e); SON.golpe(); return; }
+      if (e.estado === 'aturdido' && !dano) { pintarBarra(e); SON.en(e).golpe(1, true); return; }
       e.vida -= dano; e.flash = 0.18; pintarBarra(e); if (e.alGolpe) e.alGolpe(dano); e.barra.s.visible = true;
       const aguanta = e.T.aguanta && !rompe && !(J.contra > 0);
       if (!aguanta) { e.vx = dirX * empuje; e.vz = dirZ * empuje; }
       particulas(6, 'estrella', e.x, e.y + e.vueloActual + e.alto * 0.5, e.z, 3);
-      SON.golpe(); if (Math.random() < 0.6) SON.grunido(e.T.voz);
+      SON.en(e).golpe(dano, e.T.aguanta); if (e.vida > 0 && Math.random() < 0.6) SON.en(e).quejido(e.T.voz, e.tipo);
       J.hitstop = 0.07; J.sacudon = Math.max(J.sacudon, 0.12);
-      if (e.vida <= 0) { e.estado = 'muere'; e.t = 0; e.hop = 0; jugar(e, 'death', 0.12, true, 2.3); SON.grunido(e.T.voz * 0.7); e.barra.s.visible = false; if (J.fijado === e) J.fijado = null; return; }
+      if (e.vida <= 0) { e.estado = 'muere'; e.t = 0; e.hop = 0; jugar(e, 'death', 0.12, true, 2.3); SON.en(e).muere(e.T.voz, e.tipo); e.barra.s.visible = false; if (J.fijado === e) J.fijado = null; return; }
       const seguido = !rompe && !(J.contra > 0) && e.vidaMax >= 4 && e.estado !== 'aturdido';
       e.racha = seguido && e.tRacha > 0 ? e.racha + 1 : 1; e.tRacha = 1.4;
       if (seguido && e.racha > 2) { if (e.racha > 3) e.racha = 0; e.vx *= 0.3; e.vz *= 0.3; if (e.estado === 'golpeado') { e.estado = 'persigue'; e.t = 0; } if (e.estado === 'persigue') e.tAtaque = 0; return; }
@@ -389,8 +438,8 @@
           jugar(e, 'idle');
           if ((B || !J.muerto) && d < T.detecta && (e.blanco || !aSalvo(e, p))) {
             e.t = 0;
-            if (T.ruge && !e.rugio) { e.rugio = true; e.estado = 'ruge'; jugar(e, 'roar', 0.2, true, 1.9); SON.rugido(T.voz); if (d < 14) J.sacudon = Math.max(J.sacudon, 0.16); }
-            else { e.estado = 'persigue'; if (d < 20) SON.grunido(T.voz); }
+            if (T.ruge && !e.rugio) { e.rugio = true; e.estado = 'ruge'; jugar(e, 'roar', 0.2, true, 1.9); SON.en(e).rugido(T.voz, e.tipo); if (d < 14) J.sacudon = Math.max(J.sacudon, 0.16); }
+            else { e.estado = 'persigue'; if (d < 24) SON.en(e).grunido(T.voz, e.tipo); }
           }
           break;
         case 'ruge': girarA = Math.atan2(dx, dz); if (e.t > 1.45) { e.estado = 'persigue'; e.t = 0; } break;
@@ -413,10 +462,10 @@
               v1.set(nx, 0, nz); M.colisiones.resolver(v1, T.radio, null);
               if (M.dentro(v1.x, v1.z) && Math.hypot(v1.x - p.x, v1.z - p.z) < 2.4) {
                 particulas(10, 'humo', e.x, e.y + e.alto * 0.5, e.z, 1.6); e.x = v1.x; e.z = v1.z; e.y = M.alturaEn(e.x, e.z);
-                e.h = Math.atan2(p.x - e.x, p.z - e.z); particulas(10, 'humo', e.x, e.y + e.alto * 0.5, e.z, 1.6); SON.esquive();
+                e.h = Math.atan2(p.x - e.x, p.z - e.z); particulas(10, 'humo', e.x, e.y + e.alto * 0.5, e.z, 1.6); SON.en(e).humo();
               } else if (d > T.radio + 1.9) break;
             }
-            e.estado = 'aviso'; e.t = 0; if (d < 20) SON.aviso();
+            e.estado = 'aviso'; e.t = 0; if (d < 20) SON.en(e).aviso(T.voz);
             // el ataque empieza a verse durante el aviso y llega justo cuando pega
             jugar(e, 'attack', 0.15, true, PEGA_EN[e.anim.attack] / (T.aviso + IMPACTO[T.ataque]));
           }
@@ -424,7 +473,7 @@
         }
         case 'aviso': // brilla rojo y toma impulso: ¡va a atacar!
           girarA = Math.atan2(dx, dz);
-          if (e.t >= T.aviso) { e.estado = 'ataca'; e.t = 0; e.pego = false; e.dir = Math.atan2(dx, dz); if (d < 20) SON.grunido(T.voz * 1.15); }
+          if (e.t >= T.aviso) { e.estado = 'ataca'; e.t = 0; e.pego = false; e.dir = Math.atan2(dx, dz); if (d < 20) SON.en(e).ataque(T.voz, e.tipo); }
           break;
         case 'ataca': {
           let dur = 0.5, ventana = [0.1, 0.38], alcance = T.radio + 0.85, fin = false;
@@ -462,7 +511,7 @@
           if (e.t > 1.75) {
             C.derrotados = (C.derrotados || 0) + 1;
             if (HP.tigre && HP.tigre.ganarExp) HP.tigre.ganarExp(T.jefe ? 4 : 1);
-            particulas(14, 'humo', e.x, e.y + 0.4, e.z, 2.2); particulas(8, 'estrella', e.x, e.y + 0.4, e.z, 3); SON.puf();
+            particulas(14, 'humo', e.x, e.y + 0.4, e.z, 2.2); particulas(8, 'estrella', e.x, e.y + 0.4, e.z, 3); SON.en(e).puf();
             if (T.alMorir === 'esporas' || e.esencia === 'veneno') zona('veneno', e.x, e.z, 2.0, 3.5);
             if (e.esencia === 'fuego') zona('fuego', e.x, e.z, 1.4, 3);
             soltarGemas(e.x, e.z, Math.round(T.gemas * e.ES.gemas)); quitarEnemigo(e); return;
@@ -580,6 +629,7 @@
       let pool = Object.entries(DESBLOQUEO).filter(([k, n]) => der >= n && !(k === 'warrok' && Math.random() > 0.35) && !(k === 'maw' && Math.random() > 0.06)).map(([k]) => k);
       if (enBosque) pool = pool.concat(pool.filter((k) => k === 'mutante' || k === 'calabaza'));
       const tipo = pool[Math.floor(Math.random() * pool.length)];
+      if (!listos[FAMILIAS[tipo].glb]) { precalentar([tipo]); return; } // uno nuevo: primero se prepara y sale en la próxima vuelta
       const lugar = lugarSpawn(); if (!lugar) return;
       const grupo = tipo === 'mutante' || tipo === 'zombi' ? 2 : 1;
       const salen = [], [gx, gz] = lugar, dl = Math.hypot(p.x - gx, p.z - gz) || 1, ux = (p.x - gx) / dl, uz = (p.z - gz) / dl; // caminan hacia tu lado
@@ -691,10 +741,11 @@
         if (J.aguante <= 0) { J.aguante = 0; J.bloqueando = false; mensaje('¡Guardia rota!', 1, '#ff8a65'); J.accion = { tipo: 'golpeado', t: 0, dur: 0.7 }; }
         return 'bloqueado';
       }
-      J.vida = Math.max(0, J.vida - dano); J.inv = 0.9; J.cargando = -1; J.bloqueando = false;
+      const D = HP.dificultad(); if (dano > 0) dano = Math.max(1, D.dano > 1 ? Math.ceil(dano * D.dano) : Math.round(dano * D.dano)); // (siempre medio corazón o más)
+      J.vida = Math.max(0, J.vida - dano); J.inv = 0.9 * D.inv; J.cargando = -1; J.bloqueando = false;
       J.accion = { tipo: 'golpeado', t: 0, dur: 0.32 };
       jugador.empuje.set(-Math.sin(haciaEl) * 6, 0, -Math.cos(haciaEl) * 6);
-      SON.duele(); J.sacudon = 0.25; dolor.style.opacity = '1'; setTimeout(() => { dolor.style.opacity = '0'; }, 160);
+      SON.duele(dano); J.sacudon = 0.25; dolor.style.opacity = '1'; setTimeout(() => { dolor.style.opacity = '0'; }, 160);
       tHudVisible = 6;
       if (J.vida <= 0 && !(HP.sinFin && HP.sinFin.revivir())) morir();
       return 'dano';
@@ -703,9 +754,12 @@
     // =====================================================================
     // perder y reaparecer en una fogata
     // =====================================================================
+    const caidas = [];
     function morir() {
       J.muerto = true; J.tMuerto = 0; J.accion = null; J.fijado = null; J.bloqueando = false;
       desmayo.style.opacity = '1'; desmayo.style.pointerEvents = 'auto'; SON.desmayo();
+      caidas.push(performance.now()); if (caidas.length > 3) caidas.shift(); // tres caídas en ocho minutos: se ofrece la ayuda, sin cambiar nada solo
+      if (caidas.length === 3 && caidas[2] - caidas[0] < 480000 && HP.ajustes.dificultad !== 'facil') { caidas.length = 0; setTimeout(() => mensaje('¿Muy bravo? En ⚙️ Ajustes podés poner Fácil', 5, '#ffd36b'), 4200); }
       if (document.pointerLockElement) document.exitPointerLock();
     }
     function reaparecer() {
@@ -976,7 +1030,7 @@
     }
 
     const api = {
-      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, crearFogata, mudarFogata, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, pintarBarra, particulas, zonas, EF, spawnNoche, alcanzable, modelo, elegirEsencia, quitar: quitarEnemigo, soltarGemas, zona, sonidoGema: SON.gema, mensaje, texBrillo: texAura,
+      actualizar, antes, despuesCamara, recibir, crearEnemigo, enemigos, fogatas, crearFogata, mudarFogata, CLARO, TIPOS, FAMILIAS, ESENCIAS, ATAQUES, palo, danar: danarEnemigo, aturdir, pintarBarra, particulas, zonas, EF, spawnNoche, alcanzable, modelo, precalentar, posibles: () => Object.keys(DESBLOQUEO).filter((k) => (C.derrotados || 0) >= DESBLOQUEO[k]), elegirEsencia, quitar: quitarEnemigo, soltarGemas, zona, sonidoGema: SON.gema, mensaje, texBrillo: texAura,
       golpe: pedirGolpe, fuerte: golpeFuerte, esquivar, bloquear: apretarBloqueo, fijar, honda, empezarOleada, terminarOleada, descansar,
       get J() { return J; }, get oleada() { return oleada; }, get gemas() { return C.gemas; }, get enPelea() { return enPelea; },
     };

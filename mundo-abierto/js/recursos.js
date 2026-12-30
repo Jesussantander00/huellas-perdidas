@@ -86,4 +86,38 @@
     }
     return quitadas; // cuántos dibujos menos
   };
+
+  // una persona hecha de muchas piezas de color liso (el granjero: 12) pasa a ser una sola pieza con
+  // los colores pintados en los vértices: 12 dibujos menos 11, y lo mismo en las sombras.
+  // Hay que llamarla después de elegir los colores de la ropa.
+  HP.juntarPersona = function (m) {
+    const l = []; m.traverse((o) => { if (o.isSkinnedMesh && !Array.isArray(o.material) && !o.material.map && !o.material.transparent) l.push(o); });
+    if (l.length < 2) return 0;
+    const base = l[0], hs = base.skeleton.bones;
+    const igual = (o) => o.skeleton === base.skeleton || (o.skeleton.bones.length === hs.length && o.skeleton.bones.every((b, i) => b === hs[i] && o.skeleton.boneInverses[i].elements.every((v, k) => Math.abs(v - base.skeleton.boneInverses[i].elements[k]) < 1e-5)));
+    const van = l.filter((o) => igual(o) && o.bindMatrix.equals(base.bindMatrix)); if (van.length < 2) return 0;
+    let nv = 0, ni = 0; for (const o of van) { nv += o.geometry.attributes.position.count; ni += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; }
+    const A = { position: new Float32Array(nv * 3), normal: new Float32Array(nv * 3), color: new Float32Array(nv * 3), skinIndex: new Uint16Array(nv * 4), skinWeight: new Float32Array(nv * 4) }, idx = new Uint32Array(ni);
+    let v = 0, k = 0;
+    for (const o of van) {
+      const g = o.geometry, a = g.attributes, c = o.material.color, n = a.position.count, pl = Math.max(1e-6, a.skinWeight.getX(0) + a.skinWeight.getY(0) + a.skinWeight.getZ(0) + a.skinWeight.getW(0));
+      for (let i = 0; i < n; i++) {
+        const q = (v + i) * 3, w = (v + i) * 4;
+        A.position[q] = a.position.getX(i); A.position[q + 1] = a.position.getY(i); A.position[q + 2] = a.position.getZ(i);
+        if (a.normal) { A.normal[q] = a.normal.getX(i); A.normal[q + 1] = a.normal.getY(i); A.normal[q + 2] = a.normal.getZ(i); }
+        A.color[q] = c.r; A.color[q + 1] = c.g; A.color[q + 2] = c.b;
+        A.skinIndex[w] = a.skinIndex.getX(i); A.skinIndex[w + 1] = a.skinIndex.getY(i); A.skinIndex[w + 2] = a.skinIndex.getZ(i); A.skinIndex[w + 3] = a.skinIndex.getW(i);
+        A.skinWeight[w] = a.skinWeight.getX(i) / pl; A.skinWeight[w + 1] = a.skinWeight.getY(i) / pl; A.skinWeight[w + 2] = a.skinWeight.getZ(i) / pl; A.skinWeight[w + 3] = a.skinWeight.getW(i) / pl;
+      }
+      if (g.index) for (let i = 0; i < g.index.count; i++) idx[k++] = g.index.getX(i) + v; else for (let i = 0; i < n; i++) idx[k++] = v + i;
+      v += n;
+    }
+    const geo = new THREE.BufferGeometry(); for (const [n, arr] of Object.entries(A)) geo.setAttribute(n, new THREE.BufferAttribute(arr, n.startsWith('skin') ? 4 : 3));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const mat = base.material.clone(); mat.color.setRGB(1, 1, 1); mat.vertexColors = true; mat.name = 'persona';
+    const s = new THREE.SkinnedMesh(geo, mat); s.name = 'persona'; s.castShadow = base.castShadow; s.receiveShadow = base.receiveShadow; s.frustumCulled = base.frustumCulled;
+    s.position.copy(base.position); s.quaternion.copy(base.quaternion); s.scale.copy(base.scale); base.parent.add(s); s.bind(base.skeleton, base.bindMatrix); s.normalizeSkinWeights();
+    for (const o of van) { o.parent.remove(o); o.geometry.dispose(); }
+    return van.length - 1;
+  };
 })();

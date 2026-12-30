@@ -17,7 +17,7 @@
   function pelear(lista, max = 150, corte = () => false) {
     let t = 0, n = 0;
     while (lista().length && t < max && !K.J.muerto && !corte()) {
-      if (K.J.vida < 5) { K.J.vida = K.J.vidaMax; B.curas++; } // acá se prueba que se pueda terminar, no la dificultad
+      if (K.J.vida < 5 && !B.sinCura) { K.J.vida = K.J.vidaMax; B.curas++; } // acá se prueba que se pueda terminar, no la dificultad
       const v = K.enemigos.filter((e) => e.estado !== 'muere' && e.estado !== 'aparece'); if (!v.length) { av(0.2); t += 0.2; continue; }
       const l = lista().filter((e) => e.estado !== 'aparece'), c = v.reduce((a, b) => (dist(b) < dist(a) ? b : a)), e = dist(c) < 4 || !l.length ? c : l.reduce((a, b) => (dist(b) < dist(a) ? b : a));
       const am = v.find((q) => q.estado === 'aviso' && dist(q) < 3.5 && q.t > q.T.aviso - 0.2);
