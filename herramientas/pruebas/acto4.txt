@@ -1,0 +1,68 @@
+C.activa && C.terminar(); await cargar('esqueleto', 'zombi', 'calabaza', 'parasito', 'mutante', 'nightshade', 'warrok', ...G.DATOS[3].guardias.flat()); const q = Mi.PLAZA; J.teletransportar(q.x + 20, q.z - 19, 0); av(2); const c = caminar({ x: q.x, z: q.z - 7 }, 5, 40); av(0.5); const a = C.activa; await real(3); return [c, a, est(), P2.buscarBocas()];
+// foto a4-noche1
+// ---
+escena(); av(5.5); await real(2.5); return [est(), $('mision-hud').textContent, P2.noche && P2.noche.lista.length];
+// foto a4-noche2
+// ---
+const r = []; let t = 0; while (HP.historia.id === 'noche' && !C.activa && t < 400) { const n = P2.noche; if (!n) { av(1); t++; continue; } const o = n.ola, d = pelear(() => (P2.noche ? P2.noche.lista.filter((e) => !e.quitado && e.vida > 0) : []), 60); av(1); t += d + 1; if (d > 1) r.push([o, d, Math.round(n.vida)]); if (r.length === 2 && !window.__f) { window.__f = 1; break; } } return [r, t, est()];
+// ---
+await real(3); return $('mision-hud').textContent;
+// foto a4-noche3
+// ---
+const r = []; let t = 0; while (HP.historia.id === 'noche' && !C.activa && t < 400) { const n = P2.noche; if (!n) { av(1); t++; continue; } const o = n.ola, d = pelear(() => (P2.noche ? P2.noche.lista.filter((e) => !e.quitado && e.vida > 0) : []), 60); av(1); t += d + 1; if (d > 1) r.push([o, d, Math.round(n.vida)]); } return [r, t, est(), C.activa];
+// ---
+await real(7); return 1;
+// foto a4-noche4
+// ---
+escena(); av(2); return [est(), await portal(3), est()];
+// ---
+await real(1); return [focos(), est(), G.estado.fase];
+// ---
+const Z = M.ZONAS[3]; const c = caminar(Z, 20, 120); av(1); const a = C.activa; await real(3); return [c, a, est()];
+// foto a4-drag1
+// ---
+await real(7.5); return est();
+// foto a4-drag2
+// ---
+escena(); await real(0.5); return [est(), HP.dragon.e && HP.dragon.e.vida];
+// ---
+window.__pd = (hasta) => { const D = HP.dragon; let t = 0, r = {}, golpes = 0; while (D.e && D.e.vida > hasta && t < 420 && !C.activa) {
+  if (K.J.vida < 5) { K.J.vida = K.J.vidaMax; B.curas++; } const e = D.e, s = e.d.est; r[s] = (r[s] || 0) + 1; const d = dist(e), a = Math.atan2(e.x - J.pos.x, e.z - J.pos.z);
+  if (s === 'vuela') { quieto(); J.fijarRumbo && J.fijarRumbo(a); K.J.fijado = e; K.honda ? K.honda() : K.tirar && K.tirar(); av(0.5); t += 0.5; continue; }
+  if (s === 'fuego' && d > 4) { ir(a + 1.35); av(0.2); t += 0.2; continue; }
+  if ((s === 'garra' || s === 'cola') && e.d.t > 0.5 && !K.J.accion && Math.random() < 0.4) { ir(a + 3.14); K.esquivar(); av(0.5); quieto(); t += 0.5; continue; }
+  if (d > 1.6 + e.T.radio) { ir(a); av(0.15); t += 0.15; continue; }
+  quieto(); K.J.fijado = e; J.fijarRumbo && J.fijarRumbo(a); K.golpe(); golpes++; av(0.3); t += 0.3; } quieto(); return [Math.round(t), golpes, r, D.e && D.e.vida]; };
+return [Object.keys(K).join(' '), __pd(60), est()];
+// ---
+await real(2.5); return [HP.dragon.e && HP.dragon.e.d.est, $('mision-hud').textContent];
+// foto a4-drag3
+// ---
+return [__pd(0), est(), C.activa];
+// ---
+let t = 0; while (!C.activa && t < 12) { av(0.2); t += 0.2; } await real(3); return [t, est()];
+// foto a4-fin1
+// ---
+await real(7.5); return est();
+// foto a4-fin2
+// ---
+await real(5.6); return est();
+// foto a4-fin3
+// ---
+await real(4); return est();
+// foto a4-fin4
+// ---
+escena(); av(0.6); await real(3); return [est(), C.activa];
+// foto a4-ep1
+// ---
+await real(5); return 1;
+// foto a4-ep2
+// ---
+await real(5.5); return 1;
+// foto a4-ep3
+// ---
+await real(5); return 1;
+// foto a4-ep4
+// ---
+escena(); av(1); await real(1); return [est(), HP.guardado.datos.inventario, R.niveles];
+// foto a4-final

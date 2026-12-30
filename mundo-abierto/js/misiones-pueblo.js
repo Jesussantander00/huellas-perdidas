@@ -20,7 +20,7 @@
     E.mandados = E.mandados || { veces: 0, mejor: null };
     E.negro = E.negro || { fase: 0 };                       // 0 cerrada · 1 disponible · 2 en curso · 3 hecha
     const guardar = () => HP.guardado.guardar();
-    const historiaTerminada = () => misiones.estado.paso >= misiones.FIN;
+    const historiaTerminada = () => HP.historia.desde('carrera') && !HP.historia.desde('rapto'); // después el auto negro ya no anda por acá
     const decir = (q, t, s) => (vivo && vivo.decir ? vivo.decir(q, t, s || 6) : misiones.mensaje(q + ': ' + t));
     const vec = (nombre) => pueblo.vecinos.find((v) => v.nombre.includes(nombre));
     const pepe = vec('Pepe'), martin = vec('Martín');
@@ -217,7 +217,7 @@
       seg = null;
     }
     HP.puntos.push({ extra: true, x: INICIO_NEGRO.x, z: INICIO_NEGRO.z, r: 3.2, aviso: 'Esperar al auto negro',
-      activo: () => E.negro.fase === 1 && !seg, al: empezarNegro });
+      activo: () => E.negro.fase === 1 && !seg && historiaTerminada(), al: empezarNegro });
     function actualizarNegro(dt) {
       if (!seg) return;
       const a = seg.auto, pv = HP.vehiculos && HP.vehiculos.conduciendo, jx = pv ? pv.x : jugador.pos.x, jz = pv ? pv.z : jugador.pos.z;
@@ -278,7 +278,7 @@
       l.push({ id: 'mandados', icono: '📦', nombre: 'Mandados de Don Pepe', hecha: false, activa: !!mandado, extra: '',
         objetivo: mandado ? 'Llevá el pedido a ' + ENTREGAS[mandado.i].nombre + ' (' + Math.ceil(mandado.t) + ' s)' : K.veces ? 'Récord: ' + K.mejor.toFixed(1) + ' s · hablá con Don Pepe para repetir' : 'Hablá con Don Pepe en el almacén',
         x: mandado ? ENTREGAS[mandado.i].x : pepe ? pepe.x : null, z: mandado ? ENTREGAS[mandado.i].z : pepe ? pepe.z : null });
-      if (E.negro.fase >= 1) l.push({ id: 'negro', icono: '🚗', nombre: 'Seguí al auto negro', hecha: E.negro.fase === 3, activa: E.negro.fase === 2,
+      if (E.negro.fase >= 1 && (E.negro.fase === 3 || historiaTerminada())) l.push({ id: 'negro', icono: '🚗', nombre: 'Seguí al auto negro', hecha: E.negro.fase === 3, activa: E.negro.fase === 2,
         objetivo: seg ? 'Seguilo sin que te vea' : 'Esperalo en la entrada oeste del pueblo', x: seg ? seg.auto.x : INICIO_NEGRO.x, z: seg ? seg.auto.z : INICIO_NEGRO.z });
       return l;
     });
@@ -292,7 +292,7 @@
       if (E.carteles.fase === 2 && martin) l.push({ x: martin.x, z: martin.z, icono: '❗' });
       if (pepe && !mandado) l.push({ x: pepe.x, z: pepe.z, icono: '📦' });
       if (mandado) l.push({ x: ENTREGAS[mandado.i].x, z: ENTREGAS[mandado.i].z, icono: '📦' });
-      if (E.negro.fase === 1 && !seg) l.push({ x: INICIO_NEGRO.x, z: INICIO_NEGRO.z, icono: '🚗' });
+      if (E.negro.fase === 1 && !seg && historiaTerminada()) l.push({ x: INICIO_NEGRO.x, z: INICIO_NEGRO.z, icono: '🚗' });
       if (seg) l.push({ x: seg.auto.x, z: seg.auto.z, icono: '🚗' });
       return l;
     };
@@ -336,7 +336,7 @@
       const sube = 0.15 * Math.sin(t * 2.5);
       if (sMartin) { sMartin.visible = !cine.activa && (E.carteles.fase === 0 || E.carteles.fase === 2); sMartin.position.y = YV(martin) + 5.4 + sube; }
       if (sPepe) { sPepe.visible = !mandado && !cine.activa; sPepe.position.y = YV(pepe) + 5.4 + sube; }
-      sNegro.visible = E.negro.fase === 1 && !seg;
+      sNegro.visible = E.negro.fase === 1 && !seg && historiaTerminada();
       // aro donde hay que ir (cartel o entrega)
       let dest = null;
       if (mandado) dest = ENTREGAS[mandado.i];

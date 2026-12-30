@@ -33,7 +33,7 @@
   #aviso[hidden] { display: none; }
   #velocimetro { bottom: 28px; right: 28px; padding: 8px 14px; border-radius: 14px; background: rgba(20,24,30,.6); font: 700 22px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   #velocimetro[hidden] { display: none; }
-  body.tactil #velocimetro { bottom: auto; top: 64px; right: 16px; font-size: 18px; }
+  body.tactil #velocimetro { bottom: auto; top: 48px; right: 70px; font-size: 18px; }
   #mensaje { top: 92px; left: 50%; transform: translateX(-50%); max-width: min(560px, 86vw); text-align: center; font-size: 19px; line-height: 1.4; padding: 12px 20px; border-radius: 14px; background: rgba(20, 28, 20, .55); opacity: 0; transition: opacity .6s; }
   #mensaje.visible { opacity: 1; }
   .b-hud { position: fixed; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(20, 28, 20, .5); color: #fff; font-size: 21px; cursor: pointer; }
@@ -42,7 +42,7 @@
   .fila-aj button.activo { background: #ffd36b; color: #222; border-color: #ffd36b; font-weight: bold; } #aj-estado { font-size: 13px; opacity: .85; white-space: pre-line; }
   #b-mapa { top: 60px; left: 12px; } #b-inv { top: 112px; left: 12px; } #b-sonido { top: 164px; left: 12px; font-size: 18px; } #b-ajustes { top: 216px; left: 12px; font-size: 18px; }
   #b-vista { bottom: 90px; right: 28px; font-size: 18px; } #b-radio { bottom: 90px; right: 82px; font-size: 18px; } #b-vista[hidden], #b-radio[hidden] { display: none; }
-  body.tactil #b-vista { bottom: auto; top: 112px; right: 16px; width: 44px; height: 44px; } body.tactil #b-radio { bottom: auto; top: 112px; right: 68px; width: 44px; height: 44px; }
+  body.tactil #b-vista { bottom: auto; top: 108px; right: 72px; width: 44px; height: 44px; } body.tactil #b-radio { bottom: auto; top: 108px; right: 124px; width: 44px; height: 44px; }
   #velocimetro small { font-size: 14px; opacity: .8; margin-left: 4px; }
   #b-accion { right: 30px; bottom: 140px; width: 72px; height: 72px; font-size: 30px; background: rgba(255, 211, 107, .85); }
   #b-accion[hidden] { display: none; }
@@ -108,7 +108,7 @@
   <div class="fila-aj"><b>Mostrar fps</b><span data-aj="fps"><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
   <p id="aj-estado"></p><p><small>La calidad se aplica al recargar el mundo (se guarda la partida antes). Si los fps bajan de 50 (30 en celular), el juego baja solo: primero el brillo y color, después la nitidez, la vegetación y las sombras.</small></p>
   <p><small>Autos: «Kiri 86», «Ukrainer 79», «Fairheaven SW 84», «Shvan 92» y «Conquer 89», de Daniel Zhabotinsky (sketchfab.com/DanielZhabotinsky), licencia CC BY 4.0, achicados y con otra pintura y patente. Plantas y materiales: Poly Haven (CC0).</small></p></div>
-<div id="final" class="panel" hidden><h2>Fin del acto 1 🐯</h2><p>Encontraste a Brasa, arreglaste la moto del abuelo y cerraste el primer sello. Quedan tres… y Los Cuervos ya saben quién sos.</p><ul id="final-niveles" style="list-style:none;padding:0;line-height:1.8"></ul><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small>Brasa ya sabe rugir (R o 🐯). También podés usar el buggy y correrle a Mica.</small></p><button id="b-seguir">Seguir explorando</button></div>
+<div id="final" class="panel" hidden><h2 id="final-titulo"></h2><p id="final-texto"></p><ul id="final-niveles" style="list-style:none;padding:0;line-height:1.8"></ul><p>Huesos encontrados: <b id="final-huesos"></b></p><p><small id="final-nota"></small></p><button id="b-seguir">Seguir</button></div>
 
 <div id="tactil" hidden>
   <div id="palanca"><i></i></div>
@@ -160,6 +160,8 @@
 <script src="js/grietas.js"></script>
 <script src="js/trampas.js"></script>
 <script src="js/tigre.js"></script>
+<script src="js/dragon.js"></script>
+<script src="js/historia-2.js"></script>
 <script src="js/historia.js"></script>
 <script src="js/agua.js"></script>
 <script src="js/posprocesado.js"></script>

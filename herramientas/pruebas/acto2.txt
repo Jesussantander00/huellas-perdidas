@@ -1,0 +1,29 @@
+C.activa && C.terminar(); av(1); HP.diaNoche.hora = 11; return est();
+// ---
+// nivel 4: correrle a Mica
+const Cu = W.cuervos, m = V.porId('moto'), q = Cu.lugar(Cu.SALIDA - 5, 1.8); V.poner(m, q.x, q.z, q.h); J.teletransportar(q.x - q.tz * 2, q.z + q.tx * 2, q.h); av(1.5);
+caminar(Cu.sEspera, 2.5, 20); W.misiones.usar ? Mi.usar() : 0; av(0.5); return [est(), !!Cu.carrera, C.activa, HP.puntos.filter((p) => p.extra && Math.hypot(p.x - J.pos.x, p.z - J.pos.z) < 8).map((p) => typeof p.aviso === 'function' ? p.aviso() : p.aviso)];
+// ---
+const Cu = W.cuervos; escena(); let t = 0, r = []; while (Cu.carrera && t < 400) { if (!V.conduciendo) { V.subir(V.porId('moto')); av(0.5); t += 0.5; if (!V.conduciendo) break; continue; } seguir(Cu.PISTA, cerca(Cu.PISTA, V.conduciendo), 1.2, 27); av(1 / 30); t += 1 / 30; if (t / 20 > r.length) r.push([t | 0, cerca(Cu.PISTA, V.conduciendo), V.conduciendo.v | 0]); }
+quieto(); av(1); escena(); av(3); return [t | 0, r, Cu.estado.carrera, est()];
+// ---
+// si el robot perdió, se la damos por ganada para seguir
+if (HP.historia.id === 'carrera') { W.cuervos.estado.carrera.ganadas = 1; av(1); } return est();
+// ---
+await cargar('esqueleto', 'zombi', 'calabaza', 'parasito', 'mutante', 'nightshade', 'warrok', ...G.DATOS[1].guardias.flat()); return [await portal(1), est()];
+// foto a2-mina
+// ---
+return [focos(), est(), G.estado.fase];
+// ---
+await real(1.5); const s = G.estado.sellos[0]; J.teletransportar(s.x + 5, s.z + 3, 0); av(1); await real(1); return est();
+// foto a2-cristal
+// ---
+return [cosas(), est(), R.sellos];
+// ---
+const r = jefe(1); r.push(C.activa); return [r, est()];
+// ---
+await real(3.5); return est();
+// foto a2-brasa
+// ---
+escena(); av(1); await real(0.5); return est();
+// foto a2-final

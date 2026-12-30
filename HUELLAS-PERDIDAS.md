@@ -156,10 +156,27 @@ Una flecha dorada y una columna de luz marcan cada objetivo y muestran la distan
 | **2 · Cañón de las Trampas I** | Se despierta el **portal 1**. Adentro, tres focos con monstruos y trampas tranquilas |
 | **3 · Cañón de las Trampas II** | El templo cambia: trampas más bravas y rápidas. Juntás **tres sellos** ✴️ en las puntas de los senderos y se abre el centro: **El Bruto**. Al vencerlo se cierra el primer sello y **Brasa aprende a rugir** |
 
-- Al terminar el acto se abren el **buggy**, la **carrera de Mica**, el portal 2 y la misión del auto negro.
+- Al terminar el acto se abren el **buggy**, la **carrera de Mica** (que ya es el nivel 4) y la misión del auto negro (hasta el nivel 7).
 - **Partidas de antes:** conservan a Brasa como estaba, las gemas, los portales y lo del pueblo, y empiezan la historia nueva desde la tormenta.
 - **Si perdés**, volvés a la fogata y seguís en el mismo paso. Si cerrás el juego, sigue donde estabas (los sellos juntados quedan).
-- **Código:** la lista de pasos está en `misiones.js` y lo que pasa en cada uno, en `historia.js`.
+- **Código:** la lista de pasos está en `misiones.js` y lo que pasa en cada uno, en `historia.js` (prólogo y acto 1) e `historia-2.js` (los demás).
+
+### Actos 2, 3 y 4 (niveles 4 a 12)
+
+| Nivel | Qué pasa | Premio |
+|---|---|---|
+| 4 · La carrera de Mica | Hay que ganarle. Cada vez que perdés, Mica y los Cuervos aflojan un poco | Los guantes |
+| 5 y 6 · La mina abandonada | Portal 2: tres focos; después cambia de forma, juntás tres cristales grises 💎 y peleás con el **Rey Hongo** | Brasa crece y aprende a **rastrear** |
+| 7 · El rescate de Brasa | El Coleccionista se la lleva en el auto negro. Lo perseguís en moto y lo chocás cuatro veces; Mica cambia de bando y te ayuda con dos Cuervos. Si se escapa, se empieza de nuevo desde la salida | Mica es tu amiga |
+| 8 y 9 · Las ruinas de la isla | Portal 3: tres focos, tres páginas del diario del Coleccionista 📖 y el **Yeti del lago** | Brasa ya es grande y **se monta** |
+| 10 · La noche de San Huellas | Tres oleadas van por la fuente de la plaza. Tomás, Don Ramón y Mica tiran piedras. Si la fuente cae, se repite esa oleada | |
+| 11 · El cráter | Portal 4: tres focos | |
+| 12 · El Dragón | Fuego, zarpazo y coletazo, todo marcado antes en el piso; cuando descansa, se le pega. Dos veces sale a volar: con 4 piedras de la honda se cae. Llama monstruos | La grieta grande sellada y el collar de Trueno |
+
+- **El final:** Brasa y el espíritu de Trueno, el tigre perdido del Coleccionista, rugen juntos y cierran la grieta. El Coleccionista se queda arreglando motos en el taller Ruedas.
+- **Volver a jugar:** teléfono → ⭐ Niveles. Se guarda la mejor vez de cada nivel. Al terminar o al tocar «Dejar de repetir», todo vuelve a como estaba.
+- **El Dragón** (`dragon.js`) está hecho por código: cuerpo con huesos, alas, escamas y grietas de fuego. No usa modelos de afuera, así que no suma peso ni créditos.
+- **De noche** la luna alumbra menos y el cielo más: antes quemaba las paredes claras.
 
 Además hay **12 huesos escondidos** por el valle, con contador arriba a la derecha.
 
@@ -541,7 +558,7 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 
 ### Portales: las cuatro grietas de la Hondonada
 
-- **Cuatro portales** (los sellos de los guardianes, ver `HISTORIA.md`): en la pradera, el bosque, el camino del oeste y la colina. Cada uno se abre al sellar la grieta anterior.
+- **Cuatro portales** (los sellos de los guardianes, ver `HISTORIA.md`): en la pradera, el bosque, el camino del oeste y la colina. Los va abriendo la historia.
 - **Se entra caminando** por el remolino y se llega a **otra zona abierta de este mismo mundo**: ya no se cambia de juego ni se recarga nada. Adentro siempre hay buena luz, aunque en el valle sea de noche o llueva; cada zona tiene su cielo, con la gran grieta abierta hacia el norte.
 - **Zonas:** Cañón de las Trampas (jefe: El Bruto), La mina abandonada (El Rey Podrido), Ruinas de la isla (El Yeti de las ruinas) y Cráter de la grieta (Maw, el devorador). Son valles redondos de unos 260 m de lado a lado, cerrados por paredes de roca.
 - **Qué se hace:** hay **3 focos** (rajaduras con un rayo de luz que se ve de lejos), cada uno con sus guardianes. Con los tres cerrados se abre la grieta grande del centro y sale el **jefe**. Al ganarle, la grieta queda sellada: gemas y portal siguiente abierto.
@@ -572,7 +589,7 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 ### Vehículos
 
 - **La camioneta** está estacionada en la granja, junto al camino. Se puede manejar desde que Don Ramón te la presta (nivel 1). Es azul, con cabina cerrada y caja de carga atrás. Llega a unos 94 km/h.
-- **El buggy** es el coche de la carrera, abierto y con jaula. Está a la entrada del desierto, al bajar del paso, y llega a unos 119 km/h. El niño se ve al volante. Tiene candado hasta que terminás el acto 1.
+- **El buggy** es el coche de la carrera, abierto y con jaula. Está a la entrada del desierto, al bajar del paso, y llega a unos 119 km/h. El niño se ve al volante. Tiene candado hasta que terminás el acto 1 (paso `carrera`).
 - **La moto del abuelo** está en la vereda del taller Ruedas, sin una rueda: anda cuando le llevás las cuatro piezas (nivel 1). Se inclina en las curvas, hace caballito, salta y llega a unos 111 km/h. Si chocás fuerte de frente te caés: la levantás y seguís. El perro viaja en el cajón de atrás.
 - **Los autos estacionados del pueblo** (sedán, compacto, familiar y furgón) se pueden manejar todos. No se guardan: si los dejás lejos, vuelven a su lugar.
 - **El auto negro** es el del secuestrador: camioneta negra con una jaula en la caja. Lo maneja un piloto automático que sigue el camino. No se puede manejar.
@@ -603,7 +620,7 @@ Archivos: `mundo-abierto/js/combate.js` (cómo pelean) y `mundo-abierto/js/monst
 | `?clima=despejado`, `nublado`, `lluvia` o `tormenta` | Fija el tiempo |
 | `?nuevo` | Empieza la misión de cero, sin el guardado |
 | `?x=…&z=…&rumbo=…` | Empieza en otra posición (por ejemplo `x=330&z=-176` es el paso y `x=640&z=-243` el cañón) |
-| `?paso=piezas` | Empieza en ese paso de la historia: `rayo`, `golpe`, `leyenda`, `piezas`, `taller`, `cuervos`, `portal`, `canon1`, `canon2` o `fin` |
+| `?paso=piezas` | Empieza en ese paso de la historia: `rayo`, `golpe`, `leyenda`, `piezas`, `taller`, `cuervos`, `portal`, `canon1`, `canon2`, `carrera`, `mina0`, `mina1`, `mina2`, `rapto`, `rescate`, `islas0`, `islas1`, `islas2`, `noche0`, `noche`, `crater0`, `crater1`, `dragon` o `fin` |
 | `?hora=21` | Fija la hora del día (de 0 a 24) |
 | `?post=0`, `1` o `2` | Brillo y color: apagado, FXAA + brillo, o antialias ×4 + brillo |
 
@@ -642,6 +659,8 @@ Ejemplo: `http://localhost:8055/mundo-abierto/index.html?clima=lluvia&nuevo`. Si
 | `camara-3d.js` | Cámara en tercera persona |
 | `misiones.js` | Pasos de la historia, objetivo, huesos, mochila y mapa |
 | `historia.js` | Prólogo y acto 1: escenas, monstruos, piezas de la moto, sellos y estrellas |
+| `historia-2.js` | Actos 2, 3 y 4: rapto y persecución, noche del pueblo, Dragón, final y repetir niveles |
+| `dragon.js` | El Dragón: cuerpo, piel y cómo pelea |
 | `sonido.js` | Ambiente y efectos de sonido |
 | `main.js` | Arranque, pantalla de carga, interfaz y bucle principal |
 

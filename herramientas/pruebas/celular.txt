@@ -1,0 +1,24 @@
+// MOVIL=1 ?paso=fin · cómo se ven los momentos importantes en una pantalla de celular
+C.activa && C.terminar(); await cargar('esqueleto', 'zombi', 'calabaza', 'parasito', 'mutante'); await real(1.5); return [HP.esTactil, innerWidth, innerHeight, est()];
+// foto m-valle
+// ---
+document.getElementById('b-telefono') && $('b-telefono').click(); const b = [...document.querySelectorAll('button')].find((q) => /📱|teléfono/i.test(q.textContent + q.title)); if (b && $('telefono') && $('telefono').hidden) b.click(); await real(0.3); document.querySelector('[data-p="niveles"]').click(); await real(0.5); return 1;
+// foto m-niveles
+// ---
+document.querySelector('[data-p="cerrar"]').click(); P2.repetir(2); av(2); await real(3); return est();
+// foto m-canon
+// ---
+P2.dejar(); av(1); P2.repetir(7); av(2); R.paso = Mi.idx('rescate'); H.preparar(); P2.empezarPersecucion(); av(3); await real(4); return est();
+// foto m-caza
+// ---
+P2.dejar(); av(1); P2.repetir(10); av(1); caminar({ x: Mi.PLAZA.x, z: Mi.PLAZA.z - 7 }, 5, 60); av(1); await real(1); const a = C.activa; escena(); av(8); await real(2.5); return [a, est()];
+// foto m-noche
+// ---
+P2.dejar(); av(1); P2.repetir(12); av(3); const Z = M.ZONAS[3]; J.teletransportar(Z.x + 14, Z.z + 12, 0); av(2); await real(10); return est();
+// foto m-dragon1
+// ---
+escena(); av(2.5); await real(2); return [est(), HP.dragon.e && HP.dragon.e.d.est];
+// foto m-dragon2
+// ---
+P2.dejar(); av(1); P2.acto(4); await real(0.5); return est();
+// foto m-final

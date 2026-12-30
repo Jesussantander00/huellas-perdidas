@@ -1,9 +1,9 @@
 // ============================================================
 // Mundo abierto · misiones, pistas, coleccionables, inventario, mapa y guardado
 // ============================================================
-// La historia (prólogo y acto 1): la tormenta abre una grieta, encontrás a Brasa, arreglás la
-// moto del abuelo y cerrás el primer sello en el Cañón de las Trampas. Acá están la lista de
-// pasos y la pantalla; lo que pasa en cada paso está en historia.js. Además hay 12 huesos
+// La historia: prólogo y cuatro actos (12 niveles), de la noche de la tormenta al Dragón. Acá están la
+// lista de pasos y la pantalla; lo que pasa en cada paso está en historia.js (prólogo y acto 1) y en
+// historia-2.js (actos 2, 3 y 4, y volver a jugar un nivel). Además hay 12 huesos
 // escondidos por el valle. El progreso se guarda en guardado.js.
 (function () {
   const HP = window.HP = window.HP || {};
@@ -25,10 +25,15 @@
       propina: { icono: '🪙', nombre: 'Propina de Don Pepe', texto: 'Por hacer los tres repartos del almacén a tiempo.' },
       patente: { icono: '🔖', nombre: 'Patente del auto negro', texto: 'HP 482 SH. Lo seguiste hasta el Taller Mecánico Ruedas.' },
       cristal: { icono: '💎', nombre: 'Cristal gris', texto: 'Lo llevaban Los Cuervos. Está frío y atrae a los monstruos.' },
+      diario: { icono: '📖', nombre: 'Diario del Coleccionista', texto: 'De chico fue guardián. Una noche la Hondonada se llevó a su tigre, Trueno.' },
+      collar: { icono: '📿', nombre: 'Collar de Trueno', texto: 'Era del tigre perdido del Coleccionista. Te lo regaló para Brasa.' },
       guantes: { icono: '🧤', nombre: 'Guantes de Mica', texto: 'Te los dio por ganarle la carrera del paso.' },
     };
     const V = () => HP.vehiculos, portal1 = { x: 14, z: 26 };
-    const enCanon = () => !!(HP.zonaActual && HP.zonaActual.i === 0);
+    const enZona = (i) => !!(HP.zonaActual && HP.zonaActual.i === i), enCanon = () => enZona(0);
+    const portal = (i) => { const q = HP.vivo && HP.vivo.portales && HP.vivo.portales[i]; return q ? { x: q.x, z: q.z } : [portal1, { x: 134, z: -28 }, { x: -128, z: -66 }, { x: -28, z: -186 }][i]; };
+    const PLAZA = M.PUEBLO ? { x: (M.PUEBLO.plaza[0] + M.PUEBLO.plaza[2]) / 2, z: (M.PUEBLO.plaza[1] + M.PUEBLO.plaza[3]) / 2 } : { x: -20, z: -24 };
+    const afuera = (i) => (enZona(i) ? null : portal(i));
     // tipo: usar (E) · llegar (acercarse) · evento (lo decide historia.js). nivel: a cuál pertenece
     const PASOS = [
       { id: 'rayo', nivel: 0, objetivo: 'Corré a las ruinas del cerro, donde cayó el rayo', donde: L.ruinas, tipo: 'llegar', radio: 8 },
@@ -43,14 +48,31 @@
       { id: 'portal', nivel: 2, objetivo: 'Cruzá el portal 1, cerca de tu casa', donde: portal1, tipo: 'evento' },
       { id: 'canon1', nivel: 2, objetivo: 'Volvé al portal 1 y cerrá los tres focos', get donde() { return enCanon() ? null : portal1; }, tipo: 'evento' },
       { id: 'canon2', nivel: 3, objetivo: 'Volvé al portal 1 y vencé a El Bruto', get donde() { return enCanon() ? null : portal1; }, tipo: 'evento' },
-      { id: 'fin', nivel: null, objetivo: 'Acto 1 terminado · explorá el valle con Brasa', donde: null },
+      // ---------- acto 2: Los Cuervos ----------
+      { id: 'carrera', nivel: 4, objetivo: 'Ganale la carrera a Mica, en la salida de la granja', get donde() { const c = HP.cuervos; return !c || !c.sEspera ? null : c.carrera ? c.PISTA.en(c.META) : { x: c.sEspera.x, z: c.sEspera.z }; }, tipo: 'evento' },
+      { id: 'mina0', nivel: 5, objetivo: 'Cruzá el portal 2, en el bosque', get donde() { return portal(1); }, tipo: 'evento' },
+      { id: 'mina1', nivel: 5, objetivo: 'Volvé al portal 2 y cerrá los tres focos', get donde() { return afuera(1); }, tipo: 'evento' },
+      { id: 'mina2', nivel: 6, objetivo: 'Volvé al portal 2 y vencé al Rey Hongo', get donde() { return afuera(1); }, tipo: 'evento' },
+      // ---------- acto 3: el santuario de los tigres ----------
+      { id: 'rapto', nivel: 7, objetivo: 'Contale a Don Ramón lo de los cristales', get donde() { return HP.vivo ? HP.vivo.RAMON : { x: 84, z: -146 }; }, tipo: 'usar', aviso: 'Hablar con Don Ramón' },
+      { id: 'rescate', nivel: 7, objetivo: '¡Rescatá a Brasa! Alcanzá al auto negro', get donde() { return HP.historia.rescate ? HP.historia.rescate() : null; }, tipo: 'evento' },
+      { id: 'islas0', nivel: 8, objetivo: 'Cruzá el portal 3, al oeste', get donde() { return portal(2); }, tipo: 'evento' },
+      { id: 'islas1', nivel: 8, objetivo: 'Volvé al portal 3 y cerrá los tres focos', get donde() { return afuera(2); }, tipo: 'evento' },
+      { id: 'islas2', nivel: 9, objetivo: 'Volvé al portal 3 y vencé al Yeti del lago', get donde() { return afuera(2); }, tipo: 'evento' },
+      // ---------- acto 4: la grieta grande ----------
+      { id: 'noche0', nivel: 10, objetivo: 'Corré a la plaza de San Huellas', donde: { x: PLAZA.x, z: PLAZA.z - 7 }, tipo: 'llegar', radio: 9 },
+      { id: 'noche', nivel: 10, objetivo: 'Defendé la fuente de la plaza', get donde() { return Math.hypot(jugador.pos.x - PLAZA.x, jugador.pos.z - PLAZA.z) > 32 ? PLAZA : null; }, tipo: 'evento' },
+      { id: 'crater0', nivel: 11, objetivo: 'Cruzá el portal 4, montando a Brasa', get donde() { return portal(3); }, tipo: 'evento' },
+      { id: 'crater1', nivel: 11, objetivo: 'Volvé al portal 4 y cerrá los tres focos', get donde() { return afuera(3); }, tipo: 'evento' },
+      { id: 'dragon', nivel: 12, objetivo: 'Volvé al portal 4 y enfrentá al Dragón', get donde() { return afuera(3); }, tipo: 'evento' },
+      { id: 'fin', nivel: null, objetivo: 'El rugido volvió al valle · explorá con Brasa', donde: null },
     ];
     const FIN = PASOS.length - 1, idx = (id) => PASOS.findIndex((p) => p.id === id);
 
     // ---------- estado guardado ----------
     const D = HP.guardado.datos, R = D.misiones.rugido;
     R.piezas = R.piezas || []; R.sellos = R.sellos || []; R.niveles = R.niveles || {};
-    { const q = new URLSearchParams(location.search).get('paso'); if (q && idx(q) >= 0) R.paso = idx(q); } // ?paso=piezas empieza ahí (para probar)
+    { const q = new URLSearchParams(location.search).get('paso'); if (q && idx(q) >= 0) { R.paso = idx(q); delete R.rep; delete R.cur; } } // ?paso=piezas empieza ahí (para probar)
     for (let i = D.inventario.length - 1; i >= 0; i--) if (!ITEMS[D.inventario[i]]) D.inventario.splice(i, 1); // cosas de la búsqueda del perro
     const estado = {
       get paso() { return R.paso; }, set paso(v) { R.paso = v; },
@@ -62,7 +84,7 @@
     // lo que el resto del juego le pregunta a la historia (historia.js le suma lo que pasa en cada paso)
     HP.historia = {
       desde: (id) => R.paso >= idx(id),
-      disponible(id) { const h = HP.historia; return id === 'negro' ? false : id === 'camioneta' ? h.desde('piezas') : id === 'buggy' ? h.desde('fin') : id === 'moto' ? h.desde('cuervos') : h.desde('leyenda'); },
+      disponible(id) { const h = HP.historia; return id === 'negro' ? false : id === 'camioneta' ? h.desde('piezas') : id === 'buggy' ? h.desde('carrera') : id === 'moto' ? h.desde('cuervos') : h.desde('leyenda'); },
       motivo(id) {
         if (id === 'camioneta') return 'Es la camioneta de Don Ramón. Primero hablá con él.';
         if (id === 'buggy') return 'Un buggy de carreras con candado. Quizás cuando cierres el primer sello…';
@@ -142,7 +164,7 @@
     }
     function avanzar() {
       estado.paso = Math.min(PASOS.length - 1, estado.paso + 1);
-      if (HP.historia.alEntrar) HP.historia.alEntrar();
+      if (HP.historia.alEntrar) HP.historia.alEntrar(); // (si estabas repitiendo un nivel y terminó, acá se vuelve a donde ibas)
       pintarObjetivo(); guardar();
     }
     function irA(id) { estado.paso = idx(id) - 1; avanzar(); } // para las pruebas
@@ -153,7 +175,8 @@
     }
 
     // ---------- final de la misión ----------
-    function final(niveles = []) {
+    function final(niveles = [], titulo = 'Fin del acto 1 🐯', texto = '', nota = '') {
+      $('final-titulo').textContent = titulo; $('final-texto').textContent = texto; $('final-nota').textContent = nota;
       $('final-niveles').innerHTML = niveles.map((t) => '<li>' + t + '</li>').join('');
       $('final').hidden = false; HP.sonido && HP.sonido.final();
       $('final-huesos').textContent = estado.huesos.length + ' / ' + HUESOS.length;
@@ -275,6 +298,7 @@
     }
 
     pintarObjetivo(); pintarInventario();
+    const LIBRE = idx('carrera'); // desde acá se abren los pedidos y desafíos del valle
     let textoAntes = '';
 
     // ---------- cada cuadro ----------
@@ -324,6 +348,6 @@
       if (!$('panel-mapa').hidden && (Math.floor(t * 4) % 2 === 0)) pintarMapa();
       if ((tGuardar -= dt) <= 0) { tGuardar = 5; guardar(); }
     }
-    return { actualizar, estado, PASOS, FIN, usar, guardar, mensaje, dar, avanzar, irA, final, get terminada() { return estado.paso >= FIN; } };
+    return { actualizar, estado, PASOS, FIN, LIBRE, PLAZA, idx, pintarObjetivo, usar, guardar, mensaje, dar, avanzar, irA, final, get terminada() { return estado.paso >= LIBRE; }, get completa() { return estado.paso >= FIN; } };
   };
 })();

@@ -71,13 +71,13 @@ Cada fase se prueba jugando (con pruebas automáticas que ganan y pierden) y se 
 | **4 · Motos y autos** ✅ | La moto (se inclina en las curvas, hace caballito y salta) con la física de los autos; subirse a cualquier auto estacionado; Los Cuervos en moto; carreras y persecuciones | Se gana una carrera y una persecución |
 | **5 · Zonas por piezas** ✅ | Obstáculos y trampas que se arman en tramos (sirven para los niveles y para el bucle), fogatas para guardar, portales que te llevan a esas zonas dentro del mundo. Cada vez que sellás una grieta, la próxima se arma distinta | Se arma una zona distinta con cada semilla y siempre se puede terminar |
 | **6 · Historia: prólogo y acto 1** ✅ | Niveles 0 a 3, con escenas, el Orco Bruto y la moto del abuelo | Se juega del 0 al 3 de punta a punta |
-| **7 · Actos 2, 3 y 4** | Niveles 4 a 12, Mica, la mina, las islas, la defensa del pueblo, el cráter y el dragón | Se juega toda la historia en una prueba automática |
+| **7 · Actos 2, 3 y 4** ✅ | Niveles 4 a 12, Mica, la mina, las islas, la defensa del pueblo, el cráter y el dragón | Se juega toda la historia en una prueba automática |
 | **8 · El bucle sin fin** | Grietas semanales con rango, jefes armados al azar, modificadores, premios, pieles de Brasa, mejoras en el taller y la herrería, récords | Una prueba juega 10 grietas seguidas y la dificultad sube bien |
 | **9 · Pulido** | Equilibrio de dificultad, sonido de peleas y motos, fluidez en tu compu y tu celular, y los ajustes que quedaron pendientes | Lo jugás vos y decís «sí» |
 
 **Qué pasa con lo de ahora:** la búsqueda del perro ya se reemplazó (fase 6). Cada fase suma cosas sin romper lo que ya está.
 
-**Falta de los niveles:** ya se anotan el tiempo y las estrellas de cada uno, pero todavía no se pueden volver a jugar desde el teléfono. Va con la fase 7, cuando estén los 12.
+**Los niveles se pueden volver a jugar** desde el teléfono (⭐ Niveles), con estrellas y mejor tiempo (fase 7).
 
 ## 5. Recursos libres que vamos a usar
 

@@ -42,8 +42,8 @@
       entorno.SOL_DIR.copy(sol);
       entorno.LUZ_DIR.copy(deDia ? sol : luna);
       if (deDia) { dn.colorLuz.copy(LUZ_DIA).lerp(LUZ_ORO, dn.atardecer); dn.intensidad = 2.4 * suave(-0.02, 0.22, sol.y); }
-      else { dn.colorLuz.copy(LUZ_LUNA); dn.intensidad = 1.5 * suave(-0.02, -0.2, sol.y); }
-      dn.ambiente = 1.5 - 0.5 * dn.dia; // de noche el cielo aclara las sombras (noche de luna, no a oscuras)
+      else { dn.colorLuz.copy(LUZ_LUNA); dn.intensidad = 0.8 * suave(-0.02, -0.2, sol.y); } // más fuerte, la luna quemaba las paredes claras
+      dn.ambiente = 1.95 - 0.95 * dn.dia; // de noche el cielo aclara las sombras (noche de luna, no a oscuras)
       dn.exposicion = 1.12 - 0.12 * dn.dia;
       const U = entorno.cielo.material.uniforms;
       U.uDia.value = dn.dia; U.uAtardecer.value = dn.atardecer; U.uLuna.value.copy(luna);

@@ -118,6 +118,6 @@
       if (o) { if (obj === jugador) distPie = dist; obj = o; dist = o.dist || dist; pitch = Math.max(pitch, 0.22); }
       else { obj = jugador; dist = distPie; }
     }
-    return { actualizar, seguir, get objetivo() { return obj; }, mirarHacia(y, seg) { guia = { yaw: y, t: seg }; }, get yaw() { return yaw; }, get yawMov() { return yawMov != null ? yawMov : yaw; } };
+    return { actualizar, seguir, camara, get objetivo() { return obj; }, mirarHacia(y, seg) { guia = { yaw: y, t: seg }; }, get yaw() { return yaw; }, get yawMov() { return yawMov != null ? yawMov : yaw; } };
   };
 })();

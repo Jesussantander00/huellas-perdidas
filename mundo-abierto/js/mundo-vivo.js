@@ -361,17 +361,18 @@
     C.circulo(TOMAS.x, TOMAS.z, 0.45, 1.9);
     let charlaT = 0;
     function hablarTomas() {
-      const p = misiones.estado.paso, F = misiones.FIN;
+      const p = misiones.estado.paso, F = misiones.LIBRE;
       let t;
       if (!HP.historia.desde('leyenda')) t = '¡Qué tormenta! ¿Viste el rayo? Cayó en las ruinas del cerro, para el oeste. Tené cuidado.';
       else if (!HP.historia.desde('piezas')) t = '¿Eso es… un tigre? ¡Es hermoso! Don Ramón te espera en la granja, al norte. Seguí el camino de tierra.';
       else if (!HP.historia.desde('taller')) t = '¿Piezas de moto? Vi una rueda en el campamento abandonado, al oeste. Y algo brillaba al pie del mirador.';
       else if (!HP.historia.desde('portal')) t = 'El taller Ruedas está en el pueblo, al norte de la plaza. Ojo con unos motoqueros de campera negra que andan por ahí.';
       else if (p < F) t = 'El portal de piedra empezó a brillar. Está acá nomás, al norte de tu casa. ¡Vos podés!';
+      else if (HP.historia.charlaDe && HP.historia.charlaDe('tomas')) t = HP.historia.charlaDe('tomas');
       else if (atenderPedido()) return;
       else {
         const frases = [
-          '¿Un tigre de verdad? ¡Y chiquito! Don Ramón te anda buscando, pasá por la granja.',
+          'Ese tigre tuyo ya es famoso en todo el valle.',
           '¿Viste la laguna, acá nomás al este? Con este calor da gusto mojarse los pies.',
           'Dicen que hay piedras con huellas por todo el valle. Hay una acá cerquita, junto al camino.',
           'De noche salen las luciérnagas por la pradera. Linda cosa.',
@@ -380,7 +381,7 @@
       }
       decir('Tomás, el vecino', t);
     }
-    HP.puntos.push({ extra: true, x: TOMAS.x, z: TOMAS.z, r: 2.8, aviso: () => pedido && pedido.tiene ? 'Devolverle ' + pedido.cosa.nombre + ' a Tomás' : 'Hablar con Tomás', al: hablarTomas });
+    HP.puntos.push({ extra: true, x: TOMAS.x, z: TOMAS.z, r: 2.8, activo: () => !tomas.lugar, aviso: () => pedido && pedido.tiene ? 'Devolverle ' + pedido.cosa.nombre + ' a Tomás' : 'Hablar con Tomás', al: hablarTomas });
 
     // ---------- el pedido del día: terminada la historia, Tomás pierde algo cada día ----------
     // Cada día de juego hay un pedido nuevo. Lo encontrás (⭐ en el mapa), se lo llevás y suma un favor.
@@ -456,9 +457,11 @@
       if (objPedido.visible) { const b = objPedido.getObjectByName('brillo'); if (b) b.material.opacity = 0.3 + Math.sin(t * 3) * 0.2; objPedido.rotation.y += dt * 0.6; }
     }
     marcas.push(() => [{ x: TOMAS.x, z: TOMAS.z, icono: '🧑‍🌾' }]);
+    let charlaR = false;
     function hablarRamon() {
       if (!misiones.terminada) { decir('Don Ramón', !HP.historia.desde('taller') ? 'Bujía, cadena, faro y rueda. Te las marqué en el mapa con 🔧. Llevate la camioneta, no seas tímido.' : !HP.historia.desde('portal') ? 'La moto está en el taller Ruedas, en el pueblo. Mi abuelo la quería más que a mí.' : 'El primer sello está en el portal de piedra, cerca de tu casa. Mirá bien las trampas antes de pasar.'); return; }
-      const noche = HP.diaNoche && HP.diaNoche.esNoche;
+      const noche = HP.diaNoche && HP.diaNoche.esNoche, cuento = HP.historia.charlaDe && HP.historia.charlaDe('ramon');
+      if (cuento && (charlaR = !charlaR)) { decir('Don Ramón', cuento, 8); return; } // primero la historia; la próxima vez, sus cosas
       if (!SEC.saludo) {
         SEC.saludo = true;
         decir('Don Ramón', '¡Cerraste el primer sello! Mi abuelo estaría orgulloso. Quedan tres, y cada vez va a ser más difícil.', 8);
@@ -547,7 +550,7 @@
       const ve = V() && V().conduciendo;
       if (carrera.estado === 'nada') {
         linea2.hidden = true;
-        if (ve && carreraLista() && Math.hypot(ve.x - BANDERA.x, ve.z - BANDERA.z) < 14 && (avisoBandera -= dt) <= 0) {
+        if (ve && carreraLista() && !HP.historia.sinMica && !(HP.cuervos && HP.cuervos.carrera) && Math.hypot(ve.x - BANDERA.x, ve.z - BANDERA.z) < 14 && (avisoBandera -= dt) <= 0) {
           avisoBandera = 30; empezarCarrera();
         }
         return;
@@ -577,7 +580,7 @@
     const LUGARES_PORTAL = [[14, 26], [134, -28], [-128, -66], [-28, -186]].map(([x, z]) => lugar(x, z, 1.4));
     const GR = (D.grietas = D.grietas || { selladas: [], rango: [0, 0, 0, 0] });
     const hecho = (i) => GR.selladas.includes(i);
-    const abierto = (i) => hecho(i) || (i === 0 ? HP.historia.desde('portal') : hecho(i - 1));
+    const abierto = (i) => hecho(i) || HP.historia.desde(['portal', 'mina0', 'islas0', 'crater0'][i]); // los abre la historia
     function cartelDesafio(i) {
       const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
       const ok = hecho(i), ab = abierto(i);
@@ -652,7 +655,7 @@
     refrescarPortales();
     let ladoEntrada = 1, bloqueoPortal = -1; // por dónde entraste, y el portal recién usado (no vuelve a tragarte al salir)
     function entrarPortal(i) {
-      if (!abierto(i)) { mensaje(i ? '🔒 Portal ' + (i + 1) + ' cerrado: primero sellá la grieta del portal ' + i + '.' : '🔒 El portal está dormido. Todavía no es el momento.'); return false; }
+      if (!abierto(i)) { mensaje(i ? '🔒 El portal ' + (i + 1) + ' todavía está cerrado: se abre más adelante en la historia.' : '🔒 El portal está dormido. Todavía no es el momento.'); return false; }
       const d = portales[i]; ladoEntrada = Math.sign((jugador.pos.x - d.x) * d.nx + (jugador.pos.z - d.z) * d.nz) || 1;
       bloqueoPortal = i; GR.lado = ladoEntrada;
       return HP.grietas.entrar(i);
@@ -664,7 +667,7 @@
     }
     portales.forEach((d) => HP.puntos.push({
       extra: true, x: d.x, z: d.z, r: 2.6,
-      aviso: () => 'Portal ' + (d.i + 1) + (abierto(d.i) ? ' · ' + M.ZONAS[d.i].nombre + (hecho(d.i) ? ' · sellada ✔ (volver a entrar)' : '') : d.i ? ' · 🔒 primero el ' + d.i : ' · 🔒 dormido'),
+      aviso: () => 'Portal ' + (d.i + 1) + (abierto(d.i) ? ' · ' + M.ZONAS[d.i].nombre + (hecho(d.i) ? ' · sellada ✔ (volver a entrar)' : '') : ' · 🔒 dormido'),
       al: () => entrarPortal(d.i),
     }));
     marcas.push(() => portales.map((d) => ({ x: d.x, z: d.z, icono: hecho(d.i) ? '🏆' : abierto(d.i) ? '🌀' : '🔒' })));
@@ -709,14 +712,16 @@
       const L = luciernagas.material.uniforms; L.uT.value = t; L.uCentro.value.copy(jugador.pos); L.uFuerza.value = Math.max(0, 1 - dia * 2.2) * (1 - (HP.clima ? HP.clima.actual.lluvia : 0)) * (jugador.pos.x < 300 ? 1 : 0);
       luciernagas.visible = L.uFuerza.value > 0.01;
       // Don Ramón: mira al jugador cuando está cerca
-      if (tomas.mixer && cerca(TOMAS.x, TOMAS.z, 60)) {
+      const Tm = tomas.lugar || TOMAS; // la historia lo puede llevar a la plaza
+      if (tomas.g.position.x !== Tm.x || tomas.g.position.z !== Tm.z) { tomas.g.position.set(Tm.x, M.alturaEn(Tm.x, Tm.z) + (M.enManzana(Tm.x, Tm.z) ? 0.15 : 0), Tm.z); if (Tm.h != null) tomas.h = Tm.h; }
+      if (tomas.mixer && cerca(Tm.x, Tm.z, 60)) {
         tomas.mixer.update(dt);
-        const dx = jugador.pos.x - TOMAS.x, dz = jugador.pos.z - TOMAS.z;
-        const meta = Math.hypot(dx, dz) < 10 ? Math.atan2(dx, dz) : Math.PI;
+        const dx = jugador.pos.x - Tm.x, dz = jugador.pos.z - Tm.z;
+        const meta = Tm.h != null ? Tm.h : Math.hypot(dx, dz) < 10 ? Math.atan2(dx, dz) : Math.PI;
         tomas.h += angulo(meta - tomas.h) * Math.min(1, dt * 3); tomas.g.rotation.y = tomas.h;
       }
       const Rm = ramon.lugar || RAMON; ramon.g.visible = !!ramon.lugar || presente();
-      if (ramon.g.position.x !== Rm.x || ramon.g.position.z !== Rm.z) { ramon.g.position.set(Rm.x, M.alturaEn(Rm.x, Rm.z), Rm.z); if (Rm.h != null) ramon.h = Rm.h; }
+      if (ramon.g.position.x !== Rm.x || ramon.g.position.z !== Rm.z) { ramon.g.position.set(Rm.x, M.alturaEn(Rm.x, Rm.z) + (M.enManzana && M.enManzana(Rm.x, Rm.z) ? 0.15 : 0), Rm.z); if (Rm.h != null) ramon.h = Rm.h; }
       if (ramon.g.visible && ramon.mixer && cerca(Rm.x, Rm.z, 60)) {
         ramon.mixer.update(dt);
         const dx = jugador.pos.x - Rm.x, dz = jugador.pos.z - Rm.z;

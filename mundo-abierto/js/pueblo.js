@@ -555,7 +555,7 @@
       vecinos.push(o); return o;
     }
     const decir = (q, t) => vivo && vivo.decir ? vivo.decir(q, t, 6) : misiones.mensaje(q + ': ' + t);
-    const paso = () => misiones.estado.paso, FIN = () => misiones.FIN;
+    const paso = () => misiones.estado.paso, FIN = () => misiones.LIBRE;
     let charlaPepe = 0, charlaVet = 0;
     vecino(almacen, 0.6, 2.2, { Red: [0.55, 0.08, 0.06], LightBlue: [0.05, 0.05, 0.08], Beige: [0.9, 0.9, 0.88] }, 'Don Pepe', () => {
       if (HP.misionesPueblo && HP.misionesPueblo.hablar('pepe')) return;
@@ -580,7 +580,7 @@
         luzAntes = luz;
         MAT.vidrio.emissiveIntensity = luz * 1.4;
         MAT.foco.emissiveIntensity = 0.1 + luz * 4;
-        matCharco.opacity = luz * 0.32; matHalo.opacity = luz * 0.85; charcos.visible = halos.visible = luz > 0.02;
+        matCharco.opacity = luz * 0.17; matHalo.opacity = luz * 0.85; charcos.visible = halos.visible = luz > 0.02;
         for (const c of carteles) if (c.material.emissiveMap) c.material.emissiveIntensity = 0.05 + luz * 0.5;
       }
       const dx = jugador.pos.x - P.x, dz = jugador.pos.z - P.z, d = Math.hypot(dx, dz);

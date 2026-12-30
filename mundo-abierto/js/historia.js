@@ -1,12 +1,12 @@
 // ============================================================
-// Mundo abierto · la historia: prólogo y acto 1 (plan del juego, fase 6)
+// Mundo abierto · la historia: prólogo y acto 1 (los actos 2, 3 y 4 están en historia-2.js)
 // ============================================================
 // Los pasos (PASOS) y la pantalla están en misiones.js; acá está lo que pasa en cada uno:
 // · Nivel 0, la tormenta: el rayo, las ruinas, Brasa atrapado, Don Ramón y los primeros golpes.
 // · Nivel 1, la moto del abuelo: la leyenda, las cuatro piezas, el taller y Los Cuervos (cuervos.js).
 // · Nivel 2, Cañón de las Trampas I: los tres focos, con trampas tranquilas.
 // · Nivel 3, Cañón de las Trampas II: el templo cambia, tres sellos, El Bruto y el Rugido.
-// Cada nivel anota tiempo y caídas (3 estrellas sin caerte). Se guarda en D.misiones.rugido.
+// Cada nivel anota tiempo y caídas (3 estrellas sin caerte) y queda la mejor vez. Se guarda en D.misiones.rugido.
 (function () {
   const HP = (window.HP = window.HP || {});
 
@@ -17,7 +17,7 @@
     const yEn = (x, z) => M.alturaEn(x, z), son = (n, ...a) => HP.sonido && HP.sonido[n] && HP.sonido[n](...a);
     const decir = (q, t, s = 6) => vivo.decir(q, t, s);
     // quien ya jugaba antes de esta historia no pierde el rugido
-    if (tigre.datos.rugido === undefined) tigre.datos.rugido = R.paso === 0 && !!(D.combate && D.combate.derrotados) || R.paso >= misiones.FIN;
+    if (tigre.datos.rugido === undefined) tigre.datos.rugido = R.paso === 0 && !!(D.combate && D.combate.derrotados) || H.desde('carrera');
 
     // cosas que pasan un rato después (con el reloj del juego)
     const cola = []; const luego = (s, fn) => cola.push({ s, fn });
@@ -132,14 +132,23 @@
     // =====================================================================
     const SUAVES = ['pinchos', 'pendulos', 'roca', 'charco', 'gas'], BRAVAS = ['prensa', 'giro', 'lava', 'puente', 'pendulos', 'roca', 'caen'];
     const receta = (l) => Array.from({ length: 15 }, (_, i) => l[(i + Math.floor(i / l.length)) % l.length]);
-    const RECETAS = { canon1: { tipos: receta(SUAVES), vel: 0.85 }, canon2: { tipos: receta(BRAVAS), vel: 1.12 } };
+    const RECETAS = { canon1: { tipos: receta(SUAVES), vel: 0.85 }, canon2: { tipos: receta(BRAVAS), vel: 1.12 } }; RECETAS.portal = RECETAS.canon1;
 
     // =====================================================================
     // qué se ve y quién está en cada paso (se llama al empezar cada paso y al cargar la partida)
     // =====================================================================
     let tPausa = 0, nGolpe = 0, tut = null, tuerto = false, avisoPaso = -1;
-    const NIVELES = ['La tormenta', 'La moto del abuelo', 'Cañón de las Trampas I', 'Cañón de las Trampas II'];
+    const NIVELES = ['La tormenta', 'La moto del abuelo', 'Cañón de las Trampas I', 'Cañón de las Trampas II', 'La carrera de Mica', 'La mina abandonada I', 'La mina abandonada II', 'El rescate de Brasa', 'Las ruinas de la isla I', 'Las ruinas de la isla II', 'La noche de San Huellas', 'El cráter', 'El Dragón de la Hondonada'];
+    const puntos = (q) => (q.caidas ? (q.caidas < 3 ? 2 : 1) : 3), mejor = (a, b) => !b || puntos(a) > puntos(b) || (puntos(a) === puntos(b) && a.t < b.t);
+    // el nivel en curso se cuenta aparte; al terminarlo se guarda si es la mejor vez
+    function cerrarNivel() {
+      const n = P[R.paso].nivel; if (R.cur && R.cur.n === n) return;
+      if (R.cur && mejor(R.cur, R.niveles[R.cur.n])) R.niveles[R.cur.n] = { t: R.cur.t, caidas: R.cur.caidas };
+      R.cur = n == null ? null : { n, t: 0, caidas: 0 };
+    }
+    if (!R.cur && P[R.paso].nivel != null && R.niveles[P[R.paso].nivel]) { const n = P[R.paso].nivel; R.cur = Object.assign({ n }, R.niveles[n]); delete R.niveles[n]; } // partidas de antes
     function preparar() {
+      cerrarNivel(); parte2.repeticion();
       const k = id(), en = (...l) => l.includes(k), prologo = !H.desde('leyenda');
       clima.forzar(prologo ? 'tormenta' : null);
       HP.sinPalo = !H.desde('golpe'); document.body.classList.toggle('sin-palo', HP.sinPalo);
@@ -151,15 +160,16 @@
       for (const q of PIEZAS) q.g.visible = k === 'piezas' && !R.piezas.includes(q.id);
       motoRota(!H.desde('cuervos'));
       if (!H.desde('cuervos') && moto()) vehiculos.poner(moto(), 26.5, -50.6, 1.2); // esperando en la vereda del taller
-      const negro = vehiculos.porId('negro'); if (negro) vehiculos.ocultar(negro, true); // vuelve en el acto 3
-      M.ZONAS[0].receta = RECETAS[k] || null;
+      const negro = vehiculos.porId('negro'); if (negro) vehiculos.ocultar(negro, true); // el de verdad lo maneja historia-2.js
+      M.ZONAS.forEach((Z, i) => { Z.receta = H.parte(i) ? RECETAS[k] || null : null; });
+      parte2.preparar(k);
       vivo.refrescarPortales(); tut = null; nGolpe = 0;
       if (R.nivelVisto !== P[R.paso].nivel && P[R.paso].nivel != null && k !== 'rayo') { R.nivelVisto = P[R.paso].nivel; luego(1.2, cartelNivel); }
     }
     function cartelNivel() { const n = R.nivelVisto; if (HP.mostrarCartel) HP.mostrarCartel({ nombre: NIVELES[n], aviso: 'Nivel ' + n }); }
     H.alEntrar = preparar;
-    const estrellas = (n) => { const q = R.niveles[n]; return q ? '★★★'.slice(0, q.caidas ? (q.caidas < 3 ? 2 : 1) : 3).padEnd(3, '☆') : ''; };
-    H.resumen = () => NIVELES.map((nombre, n) => { const q = R.niveles[n] || { t: 0 }; return nombre + ' · ' + estrellas(n) + ' · ' + Math.floor(q.t / 60) + ':' + String(Math.floor(q.t % 60)).padStart(2, '0'); });
+    const estrellas = (n) => { const q = R.niveles[n]; return q ? '★★★'.slice(0, puntos(q)).padEnd(3, '☆') : ''; }, reloj = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    H.resumen = (a = 0, b = 3) => NIVELES.map((nombre, n) => n + '. ' + nombre + ' · ' + estrellas(n) + ' · ' + reloj((R.niveles[n] || { t: 0 }).t)).slice(a, b + 1);
 
     // =====================================================================
     // lo que se hace en cada paso (devuelve false si todavía no se avanza)
@@ -199,7 +209,7 @@
           alTerminar: () => { son('exito'); misiones.mensaje('¡La moto es tuya! Acercate y subite (' + (tactil ? '✋' : 'E') + ').'); telefono.recibir('Tomás', 'Hay tres motoqueros de campera negra en la avenida. Andan preguntando por un tigre… ¡Cuidalo a Brasa!', 'tomas-cuervos'); } });
       },
     };
-    H.al = (k) => (AL[k] ? AL[k]() : undefined);
+    H.al = (k) => (AL[k] ? AL[k]() : parte2.AL[k] ? parte2.AL[k]() : undefined);
 
     // ---------- el final del prólogo ----------
     function finPrologo() {
@@ -214,7 +224,7 @@
         alTerminar: () => {
           duerme = false; HP.diaNoche.hora = 8.2; misiones.avanzar(); // a la mañana siguiente, en tu casa
           jugador.teletransportar(-4, 66, Math.PI); camaraTP.mirarHacia(0, 0.6); J.vida = J.vidaMax;
-          luego(6, () => misiones.mensaje('A la mañana siguiente… Don Ramón te espera en la granja.'));
+          luego(6, () => id() === 'leyenda' && misiones.mensaje('A la mañana siguiente… Don Ramón te espera en la granja.'));
         } });
     }
 
@@ -223,8 +233,8 @@
     // =====================================================================
     // cerraste los tres focos: en la historia el templo cambia de forma antes del jefe
     H.trasFocos = (est) => {
-      if (est.i !== 0 || id() !== 'canon1') return false;
-      R.sellos = []; misiones.avanzar(); J.sacudon = 0.5; son('grieta', 1); J.inv = 4;
+      if (est.i !== 0 || id() !== 'canon1') return parte2.trasFocos(est);
+      R.sellos = []; misiones.avanzar(); if (parte2.termino) return true; J.sacudon = 0.5; son('grieta', 1); J.inv = 4;
       const f = grietas.grupos[0].refugio, y = yEn(M.ZONAS[0].x, M.ZONAS[0].z), Z = M.ZONAS[0];
       cine.reproducir({ tomas: [{ de: [Z.x + 26, y + 15, Z.z + 26], a: [Z.x + 20, y + 11, Z.z + 30], mira: [Z.x, y + 2, Z.z], seg: 6.4 }],
         lineas: [['Vos', '¡El templo se mueve! Las trampas cambiaron de lugar.', 3.2], ['Vos', 'Hay tres sellos de los guardianes. Los necesito para abrir el centro.', 3.2]],
@@ -232,16 +242,18 @@
       return true;
     };
     H.sellosListos = () => misiones.guardar();
-    H.enCanon2 = (i) => i === 0 && id() === 'canon2';
+    // ¿la historia está en esta zona? 1: los focos · 2: la segunda visita, con el jefe · 0: juego libre
+    const PARTES = [['portal', 'canon1', 'canon2'], ['mina0', 'mina1', 'mina2'], ['islas0', 'islas1', 'islas2'], ['crater0', 'crater1', 'dragon']];
+    H.parte = (i) => { const n = PARTES[i].indexOf(id()); return n < 0 ? 0 : n === 2 ? 2 : 1; };
     H.alSellar = (i) => {
-      if (i !== 0 || id() !== 'canon2') return false;
+      if (i !== 0 || id() !== 'canon2') return parte2.alSellar(i);
       luego(2.6, () => {
         const B = tigre.B, y = yEn(B.x, B.z), d = Math.hypot(p.x - B.x, p.z - B.z) || 1, h = Math.atan2(p.x - B.x, p.z - B.z);
         tigre.escena = { ver: true, x: B.x, z: B.z, h, anim: 'Idle' };
-        luego(3.6, () => { tigre.escena.anim = 'Attack'; tigre.sonar(1); tigre.onda(9); J.sacudon = 0.35; combate.particulas(20, 'estrella', B.x, y + 1, B.z, 7); });
+        luego(3.6, () => { if (!tigre.escena) return; tigre.escena.anim = 'Attack'; tigre.sonar(1); tigre.onda(9); J.sacudon = 0.35; combate.particulas(20, 'estrella', B.x, y + 1, B.z, 7); });
         cine.reproducir({ tomas: [{ de: [B.x + Math.sin(h + 0.7) * 3.4, y + 1.0, B.z + Math.cos(h + 0.7) * 3.4], a: [B.x + Math.sin(h + 0.4) * 2.5, y + 0.6, B.z + Math.cos(h + 0.4) * 2.5], mira: [B.x, y + 0.5, B.z], seg: 9 }],
           lineas: [['Vos', '¡Lo logramos! El primer sello está cerrado.', 3], ['Brasa', '¡¡GROAAAR!!', 2.4], ['Vos', '¡Brasa aprendió a rugir!', 2.8]],
-          alTerminar: () => { tigre.escena = null; tigre.datos.rugido = true; misiones.avanzar(); misiones.final(H.resumen()); telefono.recibir('Mica', 'Me contaron que cerraste el portal del cañón. Los Cuervos están furiosos. Si querés saber dónde se esconden, primero ganame una carrera.', 'mica-acto1'); } });
+          alTerminar: () => { tigre.escena = null; tigre.datos.rugido = true; misiones.avanzar(); parte2.acto(1); telefono.recibir('Mica', 'Me contaron que cerraste el portal del cañón. Los Cuervos están furiosos. Si querés saber dónde se esconden, primero ganame una carrera.', 'mica-acto1'); } });
         void d;
       });
       return true;
@@ -252,11 +264,12 @@
     // =====================================================================
     const hud = (html) => { telefono.hud.innerHTML = html; telefono.hud.hidden = false; };
     let tEntrada = 0.6;
+    const parte2 = HP.crearHistoria2({ escena, jugador, misiones, combate, tigre, grietas, vivo, telefono, cine, clima, cuervos, camaraTP, vehiculos, id, luego, charla, salenDe, hud, receta, RECETAS, estrellas, reloj, NIVELES, cartelNivel, empezar() { tEntrada = 0.6; } });
     preparar();
     function actualizar(dt, t) {
       const k = id(), nv = P[R.paso].nivel;
       for (let i = cola.length - 1; i >= 0; i--) if ((cola[i].s -= dt) <= 0) cola.splice(i, 1)[0].fn();
-      if (nv != null && !cine.activa) { const q = (R.niveles[nv] = R.niveles[nv] || { t: 0, caidas: 0 }); q.t += dt; if (J.muerto && !tuerto) q.caidas++; } tuerto = J.muerto;
+      if (R.cur && !cine.activa) { R.cur.t += dt; if (J.muerto && !tuerto) R.cur.caidas++; } tuerto = J.muerto;
       // el rayo titila; la grieta de las ruinas se abre y se cierra
       if (tRayo > 0) { tRayo -= dt; rayo.visible = tRayo > 0 && Math.sin(tRayo * 60) > -0.4; }
       if (tajo.g.visible) { kTajo += ((tut && tut.fin ? 0 : 1) - kTajo) * Math.min(1, dt * (tut && tut.fin ? 1.4 : 0.9)); tajo.poner(kTajo * (0.95 + Math.sin(t * 2.4) * 0.05)); tajo.g.rotation.y = cine.activa ? Math.atan2(RU.x + 8 - TAJO.x, RU.z + 8 - TAJO.z) : camaraTP.yaw; }
@@ -264,6 +277,7 @@
       zzz.visible = duerme; if (duerme) zzz.position.set(CACHORRO.x + 0.3, yEn(CACHORRO.x, CACHORRO.z) + 0.9 + (t % 2) * 0.25, CACHORRO.z);
       if (!H.desde('leyenda')) HP.diaNoche.hora = 21.4;
       if (k === 'rayo' && !R.empezo && (tEntrada -= dt) <= 0) empezar();
+      parte2.siempre(dt, t);
       if (cine.activa) { J.inv = Math.max(J.inv, 0.6); return; } // en las escenas nadie te lastima
       if ((tPausa -= dt) > 0) return;
       if (k === 'golpe') {
@@ -285,14 +299,16 @@
       } else if (k === 'piezas') actualizarPiezas(dt, t);
       else if (k === 'cuervos') { if (cuervos.estado.cuervos === 2) { misiones.avanzar(); luego(7, () => telefono.recibir('Don Ramón', 'Ese cristal gris sale de la Hondonada. El primer sello está cerca de tu casa, en el portal de piedra. Descansá en las fogatas y llevá a Brasa.', 'ramon-portal')); } }
       else if (k === 'portal') { if (HP.zonaActual && HP.zonaActual.i === 0) misiones.avanzar(); }
-      void avisoPaso;
+      else parte2.actualizar(k, dt, t);
+      void avisoPaso, nv;
     }
 
     const antes = HP.marcasMapa || (() => []);
     HP.marcasMapa = () => (id() === 'piezas' && !HP.zonaActual ? antes().concat(faltan().map((q) => ({ x: q.x, z: q.z, icono: '🔧' }))) : antes());
-    telefono.nivel = () => { const n = P[R.paso].nivel; return n == null ? 'Acto 1 terminado' : 'Nivel ' + n + ': ' + NIVELES[n]; };
+    telefono.nivel = () => { const n = P[R.paso].nivel; return n == null ? 'Historia terminada' : (R.rep ? '↻ ' : '') + 'Nivel ' + n + ': ' + NIVELES[n]; };
 
-    const api = { actualizar, PIEZAS, RECETAS, estrellas, preparar, NIVELES, CACHORRO, TAJO, get lista() { return lista; } };
+    H.charlaDe = parte2.charlaDe;
+    const api = { actualizar, parte2, limpiar, PIEZAS, RECETAS, estrellas, preparar, NIVELES, CACHORRO, TAJO, get lista() { return lista; } };
     HP.actos = api;
     return api;
   };

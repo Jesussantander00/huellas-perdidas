@@ -1,5 +1,5 @@
 # Junta todo el juego (menú, niveles clásicos y mundo abierto) en un solo archivo.
-import re, base64, json, os, subprocess
+import re, base64, json, os, subprocess, gzip
 ESB = 'herramientas/node_modules/esbuild/bin/esbuild'
 TMP_CARRERA = 'capturas/carrera-bundle.js'
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); os.makedirs('capturas', exist_ok=True)
@@ -22,25 +22,32 @@ def js(m):
 h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
 k = h.index('GLTFLoader.js"></script>') + len('GLTFLoader.js"></script>')
 h = h[:k] + '\n' + pre + h[k:]
-# va como texto (en base64 ocuparía un tercio más); se cortan las marcas que cerrarían el <script>
-mundo_txt = json.dumps(h, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '<\\!--')
+# va comprimido (gzip) y en base64: se abre recién al entrar al mundo, y así queda lugar para el resto del juego
+def comprimir(t): return json.dumps(base64.b64encode(gzip.compress(t.encode('utf-8'), 9, mtime=0)).decode())
+ABRIR = '''<script>window.__abrirPaquete = async function (clave) {
+  const u = '__url' + clave; if (window[u]) return window[u];
+  const b = atob(window[clave]), n = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) n[i] = b.charCodeAt(i);
+  const t = await new Response(new Blob([n]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  window[clave] = null; return (window[u] = URL.createObjectURL(new Blob([t], { type: 'text/html' })));
+};</script>\n'''
+mundo_txt = comprimir(h)
 # 2) el juego principal, con graficos.js adentro y el mundo como Blob
 g = open('index.html', encoding='utf-8').read()
 g = g.replace('<script src="graficos.js"></script>', '<script>\n' + open('graficos.js', encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>')
 a = "marco.src = 'mundo-abierto/index.html';"
 assert g.count(a) == 1
-g = g.replace(a, "marco.src = window.__urlMundo || (window.__urlMundo = URL.createObjectURL(new Blob([window.__MUNDO_HTML], { type: 'text/html' })));")
-k = g.index('<script'); g = g[:k] + '<script>window.__MUNDO_HTML=' + mundo_txt + ';</script>\n' + g[k:]
+g = g.replace(a, "window.__abrirPaquete('__MUNDO_HTML').then((u) => { marco.src = u; });")
+k = g.index('<script'); g = g[:k] + ABRIR + '<script>window.__MUNDO_HTML=' + mundo_txt + ';</script>\n' + g[k:]
 # 3) el mundo extra viejo (Cañón del desierto): sus módulos juntos en uno solo (esbuild) y como Blob
 subprocess.run(['node', ESB, 'carrera/js/main.js', '--bundle', '--format=esm', '--external:three', '--external:three/addons/*', '--minify-whitespace', '--charset=utf8', '--outfile=' + TMP_CARRERA, '--log-level=warning'], check=True)
 c = open('carrera/index.html', encoding='utf-8').read()
 a2 = '<script type="module" src="js/main.js"></script>'
 assert c.count(a2) == 1
 c = c.replace(a2, '<script type="module">\n' + open(TMP_CARRERA, encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>')
-carrera_txt = json.dumps(c, ensure_ascii=False).replace('</', '<\\/').replace('<!--', '<\\!--')
+carrera_txt = comprimir(c)
 a3 = "marco.src = 'carrera/index.html';"
 assert g.count(a3) == 1
-g = g.replace(a3, "marco.src = window.__urlCarrera || (window.__urlCarrera = URL.createObjectURL(new Blob([window.__CARRERA_HTML], { type: 'text/html' })));")
+g = g.replace(a3, "window.__abrirPaquete('__CARRERA_HTML').then((u) => { marco.src = u; });")
 k = g.index('<script'); g = g[:k] + '<script>window.__CARRERA_HTML=' + carrera_txt + ';</script>\n' + g[k:]
 open('capturas/huellas-perdidas.html', 'w', encoding='utf-8').write(g)
 print(os.path.getsize('capturas/huellas-perdidas.html') // 1024, 'KB')

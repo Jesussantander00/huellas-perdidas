@@ -22,13 +22,13 @@
       esencias: [], jefe: { tipo: 'warrok', nombre: 'El Bruto', T: { vida: 36, jefe: true, gemas: 12 } } },
     { hora: 9.5, cielo: 0x8d78c8, bruma: 0xb3a6d2, niebla: 2.0, aviso: 'Los cristales grises atraen a los monstruos.',
       guardias: [['calabaza', 'calabaza', 'zombi'], ['esqueleto', 'zombi', 'zombi'], ['esqueleto', 'calabaza', 'parasito']], sueltos: ['zombi', 'calabaza', 'parasito'],
-      esencias: ['veneno'], jefe: { tipo: 'calabaza', nombre: 'El Rey Podrido', esencia: 'veneno', T: { alto: 2.7, vida: 22, dano: 2, radio: 0.9, alcanceAt: 2.5, jefe: true, aguanta: true, ruge: true, gemas: 16, voz: 0.6 } } },
+      esencias: ['veneno'], jefe: { tipo: 'calabaza', nombre: 'El Rey Hongo', esencia: 'veneno', T: { alto: 2.7, vida: 34, dano: 2, radio: 0.9, alcanceAt: 2.5, jefe: true, aguanta: true, ruge: true, gemas: 16, voz: 0.6 } } },
     { hora: 10.5, cielo: 0x62b6c4, bruma: 0xb4dcd6, niebla: 1.5, aviso: 'El santuario de los tigres.',
       guardias: [['mutante', 'mutante', 'esqueleto'], ['nightshade', 'esqueleto', 'esqueleto'], ['nightshade', 'mutante', 'zombi']], sueltos: ['mutante', 'esqueleto', 'zombi'],
-      esencias: ['hielo'], jefe: { tipo: 'mutante', nombre: 'El Yeti de las ruinas', esencia: 'hielo', T: { alto: 2.6, vida: 24, dano: 2, radio: 0.95, huye: false, jefe: true, aguanta: true, ruge: true, gemas: 20, voz: 0.6 } } },
+      esencias: ['hielo'], jefe: { tipo: 'mutante', nombre: 'El Yeti del lago', esencia: 'hielo', T: { alto: 2.6, vida: 42, dano: 2, radio: 0.95, huye: false, jefe: true, aguanta: true, ruge: true, gemas: 20, voz: 0.6 } } },
     { hora: 16.8, cielo: 0xb4503c, bruma: 0xcf8e78, niebla: 1.8, aviso: 'Donde nació todo.',
       guardias: [['vampiro', 'esqueleto', 'esqueleto'], ['warrok', 'nightshade'], ['vampiro', 'nightshade', 'mutante']], sueltos: ['esqueleto', 'nightshade', 'vampiro'],
-      esencias: ['fuego', 'sombra'], jefe: { tipo: 'maw', nombre: 'Maw, el devorador', esencia: 'fuego', T: { vida: 28, gemas: 30 } } },
+      esencias: ['fuego', 'sombra'], jefe: { tipo: 'maw', nombre: 'Maw, el devorador', esencia: 'fuego', T: { vida: 48, gemas: 30 } } },
   ];
 
   HP.crearGrietas = function (escena, jugador, camaraTP, { combate, vivo, misiones, terreno, streaming, tigre }) {
@@ -129,9 +129,11 @@
     // =====================================================================
     if (!GR.base) GR.base = 1 + Math.floor(Math.random() * 1e6);
     HP.dados = (s) => { let a = (s * 2654435761) >>> 0; const r = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; r.mezclar = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; return r; };
-    function sortear(Z, semilla = GR.base + Z.i * 1013 + (GR.rango[Z.i] || 0) * 7919) {
+    const parte = (i) => (HP.historia && HP.historia.parte ? HP.historia.parte(i) : 0); // 1 o 2 si la historia está en esta zona
+    const rangoDe = (Z) => (parte(Z.i) ? 0 : GR.rango[Z.i] || 0);
+    function sortear(Z, semilla = GR.base + Z.i * 1013 + rangoDe(Z) * 7919) {
       if (Z.semilla === semilla) return; Z.semilla = semilla;
-      const r = HP.dados(semilla), G = grupos[Z.i], P = r.mezclar(Z.puntas), d = DATOS[Z.i], rango = GR.rango[Z.i] || 0;
+      const r = HP.dados(semilla), G = grupos[Z.i], P = r.mezclar(Z.puntas), d = DATOS[Z.i], rango = rangoDe(Z);
       Z.focos = P.slice(0, 3); Z.refugio = P[3]; Z.cofres = P.slice(4);
       G.focos.forEach((f, k) => { const p = Z.focos[k]; f.x = p.x; f.z = p.z; f.y = M.alturaEn(p.x, p.z); f.g.position.set(f.x, f.y, f.z); });
       combate.mudarFogata(G.refugio, Z.refugio.x, Z.refugio.z);
@@ -183,9 +185,9 @@
       quitarSellos(); if (!Z) { est = null; return; }
       sortear(Z); combate.J.refugio = null;
       const G = grupos[Z.i];
-      est = { i: Z.i, Z, datos: DATOS[Z.i], rango: GR.rango[Z.i] || 0, G, focos: G.focos.map((f) => ({ f, lista: [], activo: false, cerrado: false })), fase: 'focos', jefe: null, tSuelto: 7 };
+      est = { i: Z.i, Z, datos: DATOS[Z.i], rango: rangoDe(Z), G, focos: G.focos.map((f) => ({ f, lista: [], activo: false, cerrado: false })), fase: 'focos', jefe: null, tSuelto: 7 };
       for (const f of G.focos) { f.k = 1; f.g.visible = true; f.cierra = false; } G.centro.g.visible = false; G.centro.k = 1; G.centro.cierra = false;
-      if (HP.historia && HP.historia.enCanon2 && HP.historia.enCanon2(Z.i)) { ponerSellos(); for (const f of G.focos) f.g.visible = false; }
+      if (parte(Z.i) === 2) { segundaMitad(); for (const f of G.focos) f.g.visible = false; }
       if (HP.mostrarCartel) HP.mostrarCartel({ nombre: Z.nombre, aviso: est.rango ? 'Rango ' + (est.rango + 1) + ' · la grieta cambió de forma' : Z.aviso });
     }
     // esencias: las propias de la zona, cada vez más seguido con el rango
@@ -207,13 +209,29 @@
       q.cerrado = true; q.f.cierra = true;
       const n = est.focos.filter((o) => o.cerrado).length; combate.soltarGemas(q.f.x, q.f.z, 3 + est.rango);
       combate.particulas(16, 'estrella', q.f.x, q.f.y + 2, q.f.z, 6); if (HP.sonido && HP.sonido.portal) HP.sonido.portal();
-      if (n === 3 && HP.historia && HP.historia.trasFocos && HP.historia.trasFocos(est)) ponerSellos();
+      if (n === 3 && HP.historia && HP.historia.trasFocos && HP.historia.trasFocos(est)) segundaMitad();
       else if (n === 3) abrirCentro();
       else combate.mensaje('Foco cerrado · ' + n + ' de 3', 2, '#9ee6ff');
     }
+    // la segunda visita de la historia: tres cosas para juntar y el jefe; en el cráter, el Dragón (historia-2.js)
+    function segundaMitad() {
+      if (est.i !== 3) return ponerSellos();
+      est.fase = 'dragon'; for (const f of est.G.focos) f.cierra = true; for (const q of est.focos) q.cerrado = q.activo = true;
+      est.G.centro.g.visible = true; est.G.centro.k = 0.02;
+    }
     function abrirCentro() { est.fase = 'jefe'; est.G.centro.g.visible = true; est.G.centro.k = 0.02; combate.mensaje('¡La grieta grande se abre en el centro!', 2.4, '#ffd36b'); }
-    // ---------- los tres sellos (solo en la historia, Cañón de las Trampas II) ----------
-    const RS = D.misiones.rugido, GUARDA_SELLO = [['zombi', 'parasito'], ['parasito', 'parasito', 'parasito'], ['zombi', 'zombi']];
+    // ---------- las tres cosas para juntar en la segunda visita: sellos, cristales o páginas del diario ----------
+    const RS = D.misiones.rugido, GUARDAS = [
+      [['zombi', 'parasito'], ['parasito', 'parasito', 'parasito'], ['zombi', 'zombi']],
+      [['esqueleto', 'zombi'], ['calabaza', 'calabaza'], ['zombi', 'zombi', 'parasito']],
+      [['esqueleto', 'esqueleto'], ['nightshade', 'zombi'], ['mutante', 'mutante']]];
+    const COSAS = [{ una: 'Sello', todas: 'Juntá los sellos de los guardianes', icono: '✴️', color: 0xffc860 }, { una: 'Cristal gris', todas: 'Juntá los cristales grises', icono: '💎', color: 0xbfd0e4 }, { una: 'Página', todas: 'Encontrá las páginas del diario', icono: '📖', color: 0xffe2a8 }];
+    const matGris = new THREE.MeshStandardMaterial({ color: 0x9fb0c4, emissive: 0x5a6c86, emissiveIntensity: 0.6, roughness: 0.15, metalness: 0.2, flatShading: true }), matTapa = new THREE.MeshStandardMaterial({ color: 0x5a1f1a, roughness: 0.8 }), matHoja = new THREE.MeshStandardMaterial({ color: 0xf0e4c4, emissive: 0x6a5a34, emissiveIntensity: 0.5, roughness: 0.9 });
+    function cosa(i) {
+      if (i === 1) { const g = new THREE.Group(); for (const [x, s, a] of [[0, 1.1, 0], [0.22, 0.7, -0.5], [-0.2, 0.62, 0.5]]) { const m = new THREE.Mesh(geoCristal, matGris); m.scale.set(0.42 * s, s, 0.42 * s); m.position.set(x, -0.35, 0); m.rotation.z = a; m.castShadow = true; g.add(m); } return g; }
+      if (i === 2) { const g = new THREE.Group(); for (const [w, h, d, z, mt] of [[0.62, 0.82, 0.03, -0.06, matTapa], [0.56, 0.76, 0.1, 0, matHoja], [0.62, 0.82, 0.03, 0.06, matTapa]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); m.position.z = z; m.castShadow = true; g.add(m); } g.rotation.x = 0.25; return g; }
+      const m = new THREE.Mesh(geoSello, matSello); m.castShadow = true; return m;
+    }
     const matSello = new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0xff9a2a, emissiveIntensity: 0.7, roughness: 0.35, metalness: 0.4 });
     const geoSello = new THREE.CylinderGeometry(0.42, 0.42, 0.12, 6); geoSello.rotateX(Math.PI / 2);
     function ponerSellos() {
@@ -221,8 +239,8 @@
       for (const f of est.G.focos) f.cierra = true; for (const q of est.focos) { q.cerrado = q.activo = true; }
       est.sellos = [...Z.cofres, Z.refugio].map((c, i) => {
         const a = Math.atan2(c.x - Z.x, c.z - Z.z) + Math.PI / 2, v = new V3(c.x + Math.sin(a) * 5, 0, c.z + Math.cos(a) * 5); M.colisiones.resolver(v, 1, null);
-        const g = new THREE.Group(), m = new THREE.Mesh(geoSello, matSello), haz = new THREE.Mesh(geoHaz, new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-        m.position.y = 1.1; m.castShadow = true; haz.scale.set(0.8, 40, 0.8); g.add(m, haz); g.position.set(v.x, M.alturaEn(v.x, v.z), v.z); g.visible = !RS.sellos.includes(i); est.G.g.add(g);
+        const g = new THREE.Group(), m = cosa(Z.i), haz = new THREE.Mesh(geoHaz, new THREE.MeshBasicMaterial({ color: COSAS[Z.i].color, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+        m.position.y = 1.1; haz.scale.set(0.8, 40, 0.8); g.add(m, haz); g.position.set(v.x, M.alturaEn(v.x, v.z), v.z); g.visible = !RS.sellos.includes(i); est.G.g.add(g);
         return { i, x: v.x, z: v.z, g, m, lista: [], activo: false, listo: false };
       });
       sellosPuestos = est.sellos;
@@ -236,12 +254,13 @@
         if (RS.sellos.includes(s.i)) continue;
         s.m.rotation.y = t * 1.4; s.m.position.y = 1.1 + Math.sin(t * 2 + s.i) * 0.1;
         const d = Math.hypot(s.x - p.x, s.z - p.z);
-        if (!s.activo && d < 22 && !combate.J.muerto && !(HP.cine && HP.cine.activa)) { s.activo = true; s.lista = GUARDA_SELLO[s.i].map((tipo, k, l) => { const a = k / l.length * 6.283, e = crear(tipo, s.x + Math.cos(a) * 3.5, s.z + Math.sin(a) * 3.5); return HP.rajaduras.salir(e, s.x, s.z, 0.3 + k * 0.7) || e; }); }
+        if (!s.activo && d < 22 && !combate.J.muerto && !(HP.cine && HP.cine.activa)) { s.activo = true; s.lista = GUARDAS[est.i][s.i].map((tipo, k, l) => { const a = k / l.length * 6.283, e = crear(tipo, s.x + Math.cos(a) * 3.5, s.z + Math.sin(a) * 3.5); return HP.rajaduras.salir(e, s.x, s.z, 0.3 + k * 0.7) || e; }); }
         else if (s.activo && !s.listo && s.lista.every((e) => e.quitado)) { if (vencidos(s.lista)) s.listo = true; else { s.activo = false; s.lista = []; } }
         if (s.listo && d < 1.9 && !combate.J.muerto) {
           RS.sellos.push(s.i); s.g.visible = false; combate.particulas(18, 'estrella', s.x, s.g.position.y + 1.2, s.z, 6); if (HP.sonido && HP.sonido.exito) HP.sonido.exito(); HP.guardado.guardar();
+          if (HP.historia.alJuntar) HP.historia.alJuntar(est.i, RS.sellos.length);
           if (RS.sellos.length >= 3) { abrirCentro(); return; }
-          combate.mensaje('Sello ' + RS.sellos.length + ' de 3', 2, '#ffd36b');
+          combate.mensaje(COSAS[est.i].una + ' ' + RS.sellos.length + ' de 3', 2, '#ffd36b');
         }
       }
     }
@@ -252,14 +271,14 @@
       est.jefe.nombre = J.nombre; combate.mensaje(J.nombre, 2.4, '#ffb300'); combate.J.sacudon = 0.3;
     }
     function sellar() {
-      const i = est.i, nueva = !GR.selladas.includes(i), premio = 10 + i * 5 + est.rango * 5;
+      const i = est.i, nueva = !GR.selladas.includes(i), cuento = parte(i) > 0, premio = 10 + i * 5 + est.rango * 5;
       est.fase = 'libre'; est.G.centro.cierra = true; est.jefe = null;
       if (nueva) GR.selladas.push(i);
-      GR.rango[i] = est.rango + 1; combate.soltarGemas(est.Z.x, est.Z.z, premio);
+      GR.rango[i] = cuento ? Math.max(1, GR.rango[i] || 0) : est.rango + 1; // en la historia el rango no sube combate.soltarGemas(est.Z.x, est.Z.z, premio);
       combate.particulas(24, 'estrella', est.Z.x, est.G.centro.y + 3, est.Z.z, 9);
       vivo.refrescarPortales(); HP.guardado.guardar();
       combate.mensaje('¡Grieta sellada!', 3, '#9ee6ff');
-      if (!(HP.historia && HP.historia.alSellar && HP.historia.alSellar(i))) misiones.mensaje((nueva && i < 3 ? 'Se abrió el portal ' + (i + 2) + ': ' + M.ZONAS[i + 1].nombre + '. ' : nueva ? 'Sellaste las cuatro grietas del valle. ' : '') + 'Podés seguir peleando acá o volver por el portal.');
+      if (!(HP.historia && HP.historia.alSellar && HP.historia.alSellar(i))) misiones.mensaje('Podés seguir peleando acá o volver por el portal.');
     }
     // monstruos sueltos: van llegando mientras recorrés la zona
     const MAX_SUELTOS = HP.esTactil ? 2 : 3, vL = new V3();
@@ -308,7 +327,7 @@
       }
       // sueltos (en la pelea con el jefe no llegan más); los que quedaron muy lejos se van
       for (const e of [...combate.enemigos]) if (e.suelto && e.estado !== 'muere' && Math.hypot(e.x - p.x, e.z - p.z) > 60) combate.quitar(e);
-      if (!est.jefe && !combate.J.muerto && (est.tSuelto -= dt) <= 0) {
+      if (!est.jefe && est.fase !== 'dragon' && !combate.J.muerto && (est.tSuelto -= dt) <= 0) {
         est.tSuelto = est.fase === 'libre' ? 3 + Math.random() * 3 : 7 + Math.random() * 6;
         if (combate.enemigos.filter((e) => e.suelto).length < MAX_SUELTOS + (est.fase === 'libre' ? 1 : 0)) soltarUno();
       }
@@ -319,8 +338,9 @@
           const ab = est.focos.filter((q) => !q.cerrado); o = ab.map((q) => q.f).reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b));
           txt = 'Derrotá a los guardianes de los focos · ' + (3 - ab.length) + '/3';
         } else if (est.fase === 'sellos') {
-          const f = est.sellos.filter((s) => !RS.sellos.includes(s.i)); o = f.reduce((a, b) => (!a || Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a), null); txt = 'Juntá los sellos de los guardianes · ' + (3 - f.length) + '/3';
+          const f = est.sellos.filter((s) => !RS.sellos.includes(s.i)); o = f.reduce((a, b) => (!a || Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a), null); txt = COSAS[est.i].todas + ' · ' + (3 - f.length) + '/3';
         } else if (est.fase === 'jefe') { o = est.jefe || Z; txt = est.jefe ? ('Derrotá a ' + est.jefe.nombre).replace('a El ', 'al ') : 'Andá a la grieta grande, en el centro'; }
+        else if (est.fase === 'dragon') { o = (HP.dragon && HP.dragon.e) || Z; txt = HP.dragon && HP.dragon.e ? 'Vencé al Dragón de la Hondonada' : 'Andá a la grieta grande, en el centro'; }
         else txt = 'Grieta sellada · seguí peleando o volvé por el portal 🏡';
         if (oTexto.textContent !== txt) oTexto.textContent = txt;
         const m = o || G.portal, dx = m.x - p.x, dz = m.z - p.z, cy = Math.cos(camaraTP.yaw), sy = Math.sin(camaraTP.yaw);
@@ -328,9 +348,11 @@
       }
     }
     const antes = HP.marcasMapa || (() => []);
-    HP.marcasMapa = () => (est ? [{ x: est.G.portal.x, z: est.G.portal.z, icono: '🚪' }, { x: est.Z.refugio.x, z: est.Z.refugio.z, icono: '🔥' }, ...est.focos.filter((q) => !q.cerrado).map((q) => ({ x: q.f.x, z: q.f.z, icono: '🌀' })), ...(est.fase === 'sellos' ? est.sellos.filter((s) => !RS.sellos.includes(s.i)).map((s) => ({ x: s.x, z: s.z, icono: '✴️' })) : []), ...(est.fase === 'jefe' ? [{ x: est.Z.x, z: est.Z.z, icono: '👹' }] : [])] : antes());
+    HP.marcasMapa = () => (est ? [{ x: est.G.portal.x, z: est.G.portal.z, icono: '🚪' }, { x: est.Z.refugio.x, z: est.Z.refugio.z, icono: '🔥' }, ...est.focos.filter((q) => !q.cerrado).map((q) => ({ x: q.f.x, z: q.f.z, icono: '🌀' })), ...(est.fase === 'sellos' ? est.sellos.filter((s) => !RS.sellos.includes(s.i)).map((s) => ({ x: s.x, z: s.z, icono: COSAS[est.i].icono })) : []), ...(est.fase === 'jefe' || est.fase === 'dragon' ? [{ x: est.Z.x, z: est.Z.z, icono: est.fase === 'dragon' ? '🐉' : '👹' }] : [])] : antes());
 
-    const api = { sortear, entrar, volver, actualizar, soltarUno, DATOS, grupos, get estado() { return est; }, get viajando() { return viajando; } };
+    // vuelve a armar la zona en la que estás (al empezar o dejar de repetir un nivel)
+    function rehacer() { HP.zonaActual = {}; actualizarZona(); }
+    const api = { sortear, entrar, volver, llevar, rehacer, sellar, actualizar, soltarUno, DATOS, grupos, get estado() { return est; }, get viajando() { return viajando; } };
     HP.grietas = api;
     return api;
   };

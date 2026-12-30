@@ -120,6 +120,7 @@
   const tigre = HP.crearTigre(escena, jugador, camaraTP, combate);
   const grietas = HP.crearGrietas(escena, jugador, camaraTP, { combate, vivo, misiones, terreno, streaming, tigre });
   const trampas = HP.crearTrampas(escena, jugador, { combate, grietas, misiones });
+  const dragon = HP.crearDragon(escena, jugador, { combate, cine });
   const historia = HP.crearHistoria(escena, jugador, { misiones, combate, tigre, grietas, vivo, telefono, cine, clima, cuervos, camaraTP, vehiculos });
   // en calidad baja, lo chico (menos de 35 cm) no proyecta sombra: casi no se nota y cada sombra es un dibujo más
   if (Q.nombre === 'baja') {
@@ -231,7 +232,7 @@
     combate.actualizar(dt); rajaduras.actualizar(dt, ahora / 1000);
     tigre.actualizar(dt, E);
     grietas.actualizar(dt, ahora / 1000);
-    trampas.actualizar(dt, ahora / 1000);
+    trampas.actualizar(dt, ahora / 1000); dragon.actualizar(dt);
     misiones.actualizar(dt, ahora / 1000);
     vehiculos.actualizar(dt, E);
     vivo.actualizar(dt, ahora / 1000);

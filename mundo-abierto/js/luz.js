@@ -109,7 +109,7 @@
       // reflejos de luces: solo de noche, con la calle mojada y cerca del pueblo
       const luces = mojado * Math.min(1, Math.max(0, (noche - 0.25) / 0.45));
       const activos = cerca && luces > 0.03;
-      for (const m of Object.values(reflejos)) { m.visible = activos; m.material.opacity = Math.min(1, luces * 1.25); }
+      for (const m of Object.values(reflejos)) { m.visible = activos; m.material.opacity = Math.min(1, luces) * (m === reflejos.blanca ? 0.3 : 0.6); } // más fuerte, los faros quedaban como manchas blancas
       if (!activos) return;
       let n = 0;
       for (const [fx, fz] of (pueblo.faroles || [])) { if (n >= reflejos.calida.instanceMatrix.count) break; ponerReflejo(reflejos.calida, n++, fx, fz, 1.8, 13); }

@@ -50,7 +50,7 @@
     boton.innerHTML = '📱<span class="globo" hidden></span>'; document.body.appendChild(boton);
     const panel = document.createElement('div'); panel.id = 'panel-tel'; panel.className = 'panel'; panel.hidden = true;
     panel.innerHTML = '<div id="tel-barra"><span id="tel-hora"></span><span>📶 🔋</span></div><div id="tel-titulo"></div><div id="tel-cont"></div>' +
-      '<div id="tel-tabs"><button data-p="mensajes"><span>💬</span>Mensajes</button><button data-p="misiones"><span>📋</span>Misiones</button><button data-p="gps"><span>🗺️</span>GPS</button><button data-p="cerrar"><span>✕</span>Cerrar</button></div>';
+      '<div id="tel-tabs"><button data-p="mensajes"><span>💬</span>Mensajes</button><button data-p="misiones"><span>📋</span>Misiones</button><button data-p="niveles"><span>⭐</span>Niveles</button><button data-p="gps"><span>🗺️</span>GPS</button><button data-p="cerrar"><span>✕</span>Cerrar</button></div>';
     document.body.appendChild(panel);
     const aviso = document.createElement('div'); aviso.id = 'tel-aviso'; aviso.innerHTML = '<b></b><span></span>'; document.body.appendChild(aviso);
     const hud = document.createElement('div'); hud.id = 'mision-hud'; hud.hidden = true; document.body.appendChild(hud);
@@ -77,6 +77,14 @@
         c.innerHTML = lista.map((m) => `<button class="tel-mis${m.id === seguida() ? ' sigue' : ''}${m.hecha ? ' hecha' : ''}" data-id="${m.id}"><b>${m.icono} ${m.nombre}</b><small>${m.hecha ? '✔ Terminada' + (m.extra ? ' · ' + m.extra : '') : m.objetivo}</small></button>`).join('') +
           '<p style="color:#7d8d97;font-size:12px">Tocá una misión para que el GPS la siga.</p>';
         for (const b of c.querySelectorAll('.tel-mis')) b.addEventListener('click', () => { T.sigue = b.dataset.id; HP.guardado.guardar(); mostrar('misiones'); recalcular(true); });
+      } else if (p === 'niveles') {
+        $('tel-titulo').textContent = 'Niveles';
+        const A = HP.actos.parte2, l = A.listaNiveles();
+        c.innerHTML = (A.repite ? '<button class="tel-mis sigue" id="tel-dejar"><b>↩ Dejar de repetir</b><small>Volvés a donde ibas en la historia.</small></button>' : '') +
+          l.map((q) => `<button class="tel-mis${q.ahora ? ' sigue' : ''}" data-n="${q.n}"${q.hecho && !q.ahora ? '' : ' disabled'}><b>${q.hecho || q.ahora ? q.n + '. ' + q.nombre : '🔒 Nivel ' + q.n}</b><small>${q.ahora ? 'Estás acá' : q.hecho ? (q.estrellas || '☆☆☆') + (q.t ? ' · mejor tiempo ' + q.t : '') + ' · tocá para jugarlo otra vez' : 'Todavía no llegaste'}</small></button>`).join('') +
+          '<p style="color:#7d8d97;font-size:12px">Tres estrellas: sin caerte ninguna vez. Repetir un nivel no cambia tu historia.</p>';
+        const dejar = c.querySelector('#tel-dejar'); if (dejar) dejar.addEventListener('click', () => { cerrar(); A.dejar(); });
+        for (const b of c.querySelectorAll('[data-n]')) b.addEventListener('click', () => { cerrar(); A.repetir(+b.dataset.n); });
       } else if (p === 'gps') {
         $('tel-titulo').textContent = 'GPS';
         const o = objetivo();
@@ -110,7 +118,7 @@
     const fuentes = [];
     function listaMisiones() {
       const p = misiones.PASOS[misiones.estado.paso], fin = misiones.estado.paso >= misiones.FIN;
-      const l = [{ id: 'historia', icono: '🐯', nombre: 'Rugido del valle' + (api.nivel ? ' · ' + api.nivel() : ''), objetivo: p.objetivo, extra: HP.actos ? HP.actos.NIVELES.map((n, i) => HP.actos.estrellas(i)).join(' ') : '', hecha: fin, x: p.donde ? p.donde.x : null, z: p.donde ? p.donde.z : null }];
+      const l = [{ id: 'historia', icono: '🐯', nombre: 'Rugido del valle' + (api.nivel ? ' · ' + api.nivel() : ''), objetivo: p.objetivo, extra: 'mirá tus estrellas en Niveles', hecha: fin, x: p.donde ? p.donde.x : null, z: p.donde ? p.donde.z : null }];
       for (const f of fuentes) l.push(...f());
       return l;
     }

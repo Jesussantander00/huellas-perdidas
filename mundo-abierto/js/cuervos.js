@@ -147,7 +147,7 @@
         const q = VUELTA.en(n.s + 8 + n.v * 0.7), pueblo = M.pesoPueblo(n.x, n.z) > 0.9;
         let v = Math.min(pueblo ? 14.5 : 19.5, Math.sqrt(8.5 / Math.max(0.004, Math.abs(q.k)))) * (1 - n.golpes * 0.05);
         if (!mio && !c.arranco) { if (n.s > 62) v = 0; } // te esperan un poco: todavía no te subiste
-        else { c.arranco = true; v *= d > 75 ? 0.5 : d > 40 ? 0.72 : d > 22 ? 0.88 : 1; }
+        else { c.arranco = true; v *= d > 110 ? 0.22 : d > 75 ? 0.5 : d > 40 ? 0.72 : d > 22 ? 0.88 : 1; }
         for (const o of banda) if (o !== n && o.estado === 'huye' && o.s > n.s && o.s - n.s < 5 && Math.abs(o.lat - n.lat) < 1) v = Math.min(v, o.v * 0.9);
         if (n.tGolpe > -1.2 && n.golpes) v *= 0.6; // tambalea: es el momento de darle otro
         esquivar(n, n.carril + (d < 14 && c.arranco ? Math.sin(c.t * 1.5 + i * 2) * 1.1 : 0)); n.latObj = lim(n.latObj, -3.2, 3.4);
@@ -197,7 +197,7 @@
       tela.castShadow = true; g.add(tela, dorso); g.position.set(p.x, y, p.z); g.rotation.y = Math.atan2(p.tx, p.tz); escena.add(g); return g;
     }
     const arcos = [arco(SALIDA + 3, 'CARRERA DEL PASO'), arco(META, 'LLEGADA')];
-    const libre = () => !caza && HP.historia.desde('portal'); // después de Los Cuervos
+    const libre = () => !caza && HP.historia.desde('portal') && !HP.historia.sinMica; // después de Los Cuervos
     function empezarCarrera() {
       if (carrera || !mica) return;
       const K0 = E.carrera, mo = V.conduciendo && V.conduciendo.moto ? V.conduciendo : null;
@@ -207,7 +207,7 @@
         const v = mo || V.porId('moto'); if (!v) return; if (V.conduciendo && V.conduciendo !== v) { V.conduciendo.v = 0; V.bajar(); }
         const p = lugar(SALIDA, 1.6); V.poner(v, p.x, p.z, p.h); if (V.conduciendo !== v) V.subir(v);
         carrera = { t: -3.4, s: SALIDA, fuera: 0, sinMoto: 0, v, tramposo: 0, rivales: [mica, crear('cuervo', 0x0c0c0e, { fileteado: '#b9b9b9' }), crear('cuervo', 0x2a1a10, { fileteado: '#c9a85a' })], fin: null };
-        carrera.rivales.forEach((n, i) => { n.s = SALIDA - (i === 0 ? 0 : 3.5); n.lat = n.latObj = n.carril = [-1.4, 0.2, 2.6][i]; n.estado = 'corre'; n.base = [26.6, 24.6, 23.6][i]; n.llego = 0; const q = lugar(n.s, n.lat); plantar(n, q.x, q.z, q.h); n.ladeo = 0; });
+        carrera.rivales.forEach((n, i) => { n.s = SALIDA - (i === 0 ? 0 : 3.5); n.lat = n.latObj = n.carril = [-1.4, 0.2, 2.6][i]; n.estado = 'corre'; n.base = [26.6, 24.6, 23.6][i] * (K0.ganadas ? 1 : Math.max(0.68, 1 - 0.09 * K0.veces)); /* si perdés, la próxima aflojan */ n.llego = 0; const q = lugar(n.s, n.lat); plantar(n, q.x, q.z, q.h); n.ladeo = 0; });
         ponerRampas(true); misiones.mensaje('Preparados…'); if (HP.camaraTP) HP.camaraTP.mirarHacia(p.h + Math.PI, 0.8);
       } });
     }
@@ -275,7 +275,7 @@
       sC.visible = !!banda && !caza && E.cuervos === 0 && !cine.activa; sM.visible = !!mica && !carrera && libre() && !E.carrera.ganadas && !cine.activa; sC.position.y += Math.sin(t * 2.5) * 0.002; sM.position.y += Math.sin(t * 2.5) * 0.002;
       if ((tMsj -= dt) <= 0) { tMsj = 5; if (HP.historia.desde('portal') && !carrera && RAMPAS[0] && !RAMPAS[0].g.visible) ponerRampas(true); }
     }
-    const api = { actualizar, empezarCaza, empezarCarrera, estado: E, VUELTA, PISTA, RAMPAS, SALIDA, META, PUNTO, sEspera, traerBanda, get caza() { return caza; }, get carrera() { return carrera; }, get banda() { return banda; }, get mica() { return mica; } };
+    const api = { actualizar, empezarCaza, empezarCarrera, estado: E, VUELTA, PISTA, RAMPAS, SALIDA, META, PUNTO, sEspera, traerBanda, lugar, crear, quitar, plantar, rodar, animar, voltear, deslizar, esquivar, soltarCarrera() { if (carrera) limpiarCarrera(false); }, terminarBanda() { if (banda) { banda.forEach(quitar); banda = null; } caza = null; }, get caza() { return caza; }, get carrera() { return carrera; }, get banda() { return banda; }, get mica() { return mica; } };
     HP.cuervos = api; return api;
   };
 })();

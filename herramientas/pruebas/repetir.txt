@@ -1,0 +1,15 @@
+// ?paso=fin · se vuelve a jugar cada nivel desde el teléfono y se comprueba que todo vuelva a como estaba
+C.activa && C.terminar(); av(1); await cargar('esqueleto', 'zombi', 'calabaza', 'parasito', 'mutante', 'nightshade', 'warrok'); W.telefono.mostrar ? W.telefono.mostrar('niveles') : 0; return [est(), P2.listaNiveles().map((q) => [q.n, q.hecho, q.ahora])];
+// ---
+const b = [...document.querySelectorAll('button')].find((q) => /📱|teléfono/i.test(q.textContent + q.title)); if (b) b.click(); await real(0.5); const n = document.querySelector('[data-p="niveles"]'); if (n) n.click(); await real(0.4); return [!!b, !!n, $('tel-titulo') && $('tel-titulo').textContent];
+// foto rep-tel
+// ---
+const r = []; const cierre = document.querySelector('[data-p="cerrar"]'); if (cierre) cierre.click();
+for (let n = 0; n <= 12; n++) { const x0 = Math.round(J.pos.x), z0 = Math.round(J.pos.z), ok = P2.repetir(n); av(2.5); const e1 = est(), z = HP.zonaActual && HP.zonaActual.i, act = C.activa; if (C.activa) C.terminar(); av(1); const d = P2.dejar(); av(1.5); if (C.activa) C.terminar(); const e2 = est(); r.push([n, ok, e1.id, e1.x, e1.z, 'zona ' + z, act, 'dejar ' + d, e2.id, Math.abs(e2.x - x0) + Math.abs(e2.z - z0) < 6, HP.zonaActual && HP.zonaActual.i, !!R.rep]); } return [r, window.__errores];
+// ---
+// repetir el 5 de punta a punta
+const ok = P2.repetir(5); av(3); const e0 = est(); const f = focos(); av(3); return [ok, e0, f, est(), R.niveles, !!R.rep];
+// foto rep-fin
+// ---
+// repetir el 10 y soltarlo a la mitad
+$('b-seguir').click(); const ok = P2.repetir(10); av(1); caminar({ x: Mi.PLAZA.x, z: Mi.PLAZA.z - 7 }, 5, 60); escena(); av(6); const a = est(); const d = P2.dejar(); av(2); return [ok, a, d, est(), K.enemigos.length, !!P2.noche];

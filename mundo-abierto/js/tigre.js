@@ -120,10 +120,10 @@
     function ganarExp(n = 1) {
       T.exp += n;
       const E = E_();
-      if (T.etapa < 3 && T.exp >= E.expSig) {
+      if (T.etapa < 3 && T.exp >= E.expSig && T.etapa < (HP.topeTigre || 3)) { // la historia pone el tope: se lo monta recién después de las islas
         T.etapa++; HP.guardado.guardar();
         puf(); const N = E_();
-        const txt = N.nombre === 'joven' ? '¡Brasa creció! Ahora rastrea huellas (H / 🐾)' : '¡Brasa es adulto! Ya lo podés montar (E)';
+        const txt = N.nombre === 'joven' ? '¡Brasa creció! Ya es un tigre joven' + (T.rastreo === false ? '.' : ' y rastrea huellas (H / 🐾).') : '¡Brasa es adulto! Ya lo podés montar (E)';
         if (HP.misiones) HP.misiones.mensaje(txt);
         rugidoSonido(1);
       }
@@ -154,7 +154,7 @@
     const MAXH = 80, huellas = new THREE.InstancedMesh(geoH, matH, MAXH); huellas.count = 0; huellas.frustumCulled = false; huellas.renderOrder = 3; escena.add(huellas);
     let tHuellas = 0, destinoRastreo = null;
     function rastrear() {
-      if (T.etapa < 2) { if (HP.misiones) HP.misiones.mensaje('Brasa es muy chiquito para rastrear. Crece peleando a tu lado.'); return null; }
+      if (T.etapa < 2 || T.rastreo === false) { if (HP.misiones) HP.misiones.mensaje('Brasa todavía no aprendió a rastrear.'); return null; }
       if (B.tRastreo > 0 || B.oculto) return null;
       // qué rastrear: el monstruo más cercano (hasta 150 m), si no el objetivo del GPS o de la historia
       let dest = null, dm = 150;
@@ -183,7 +183,7 @@
     // ---------- montar (adulto) ----------
     const camObj = { pos: B.posV, vel: B.velV, get rumbo() { return B.h; }, alto: 1.9, dist: 7, relativo: true };
     function montar() {
-      if (T.etapa < 3 || B.montado || !B.listo) return false;
+      if (T.etapa < 3 || B.montado || B.oculto || !B.listo) return false;
       B.montado = true; B.estado = 'montado'; B.vel = 0;
       const alto = 0.95 * (B.escalaVista / ETAPAS[3].escala);
       jugador.montar(B.g, new V3(0, alto, -0.1), true); jugador.objeto.rotation.set(0, 0, 0);
@@ -255,7 +255,7 @@
     let tElegir = 0;
     function actualizar(dt, E) {
       B.t += dt; B.tAtaque -= dt; B.tRugido = Math.max(0, B.tRugido - dt); B.tRastreo = Math.max(0, B.tRastreo - dt);
-      document.body.classList.toggle('tigre-rastrea', T.etapa >= 2); document.body.classList.toggle('sin-rugido', T.rugido === false);
+      document.body.classList.toggle('tigre-rastrea', T.etapa >= 2 && T.rastreo !== false && !(HP.vehiculos && HP.vehiculos.conduciendo)); document.body.classList.toggle('sin-rugido', T.rugido === false);
       // tamaño según la etapa (crece de a poco)
       const esc = E_().escala; if (Math.abs(B.escalaVista - esc) > 0.001) { B.escalaVista += (esc - B.escalaVista) * Math.min(1, dt * 2); if (B.modelo) B.modelo.scale.setScalar(B.base * B.escalaVista); }
       // la historia lo tiene en una escena: quieto en un lugar, o todavía no apareció
@@ -330,7 +330,17 @@
       if (tHuellas > 0) { tHuellas -= dt; matH.opacity = Math.min(1, tHuellas / 2) * (0.75 + 0.25 * Math.sin(B.t * 5)); if (tHuellas <= 0) huellas.count = 0; }
     }
 
-    const api = { escena: null, datos: T, sonar: rugidoSonido, onda, actualizar, rugir, rastrear, montar, bajar, zarpazo, ganarExp, get B() { return B; }, get etapa() { return T.etapa; }, get exp() { return T.exp; }, get montado() { return B.montado; }, get huellas() { return huellas.count; }, ETAPAS, set etapa(n) { T.etapa = Math.max(1, Math.min(3, n)); } };
+    // el espíritu de Trueno, el tigre perdido (la escena final): el mismo tigre, de luz
+    function fantasma() {
+      const o = { g: new THREE.Group(), meta: 0, k: 0, mixer: null, acc: {}, actual: null, mats: [], anim(n) { const a = o.acc[n]; if (!a) return; a.reset().play(); if (o.actual && o.actual !== a) a.crossFadeFrom(o.actual, 0.15, false); o.actual = a; },
+        actualizar(dt) { o.k += (o.meta - o.k) * Math.min(1, dt * 1.6); for (const m of o.mats) m.opacity = o.k * 0.75; if (o.mixer) o.mixer.update(dt); } };
+      HP.cargarGLB(null, url).then((gltf) => {
+        const m = gltf.scene; m.traverse((n) => { if (!n.isMesh) return; n.frustumCulled = false; const luz = new THREE.MeshLambertMaterial({ color: 0x0a1f30, emissive: 0x08304f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, skinning: !!n.isSkinnedMesh, fog: false }); o.mats.push(luz); n.material = Array.isArray(n.material) ? n.material.map(() => luz) : luz; });
+        m.scale.setScalar(m.scale.x * ETAPAS[3].escala * 1.12); o.g.add(m); o.mixer = new THREE.AnimationMixer(m); for (const c of gltf.animations) { const k = c.name.split('|').pop(); if (!o.acc[k]) o.acc[k] = o.mixer.clipAction(c); } if (o.acc.Attack) { o.acc.Attack.setLoop(THREE.LoopOnce); o.acc.Attack.clampWhenFinished = true; } o.anim('Idle');
+      }).catch(() => {});
+      return o;
+    }
+    const api = { escena: null, fantasma, datos: T, sonar: rugidoSonido, onda, actualizar, rugir, rastrear, montar, bajar, zarpazo, ganarExp, get B() { return B; }, get etapa() { return T.etapa; }, get exp() { return T.exp; }, get montado() { return B.montado; }, get huellas() { return huellas.count; }, ETAPAS, set etapa(n) { T.etapa = Math.max(1, Math.min(3, n)); } };
     HP.tigre = api;
     return api;
   };
