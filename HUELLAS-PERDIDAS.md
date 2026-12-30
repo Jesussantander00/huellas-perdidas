@@ -783,7 +783,6 @@ huellas-perdidas/
 │   └── js/                 main.js, materiales.js, luces.js, posprocesado.js, config.js, ruido.js
 ├── modelos/                Personaje, perro, granjero, jabalí, naturaleza, hueso y estrella
 ├── texturas-polyhaven/     Texturas del suelo y luz del cielo (HDRI)
-├── codigo-por-version/     Bloques de código de versiones anteriores
 └── herramientas/           Conversor de modelos
 ```
 

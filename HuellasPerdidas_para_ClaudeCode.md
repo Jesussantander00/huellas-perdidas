@@ -1,5 +1,7 @@
 # Huellas Perdidas — traspaso para Claude Code
 
+> **Nota (30/12/2026):** las carpetas `respaldos/` y `codigo-por-version/` que se nombran acá se borraron. Siguen en el historial de git, en el commit `fa03c05`.
+
 > Pega este archivo en Claude Code (o guárdalo como `CLAUDE.md` en la carpeta del proyecto) y pídele que continúe.
 > Responde siempre en español. Quien lo usa es principiante.
 
