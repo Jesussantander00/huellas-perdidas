@@ -264,6 +264,12 @@ En el centro del valle, rodeado por la pradera, el bosque, la granja, la colina 
 - **Calle:** faroles, semáforos que cambian solos (verde, amarillo y rojo, alternando la avenida y las transversales), postes de madera con cables, carteles con el nombre de cada calle, árboles en las veredas y tachos de basura.
 - **De noche:** se prenden los faroles, con su charco de luz en el piso y un halo alrededor del foco. Las ventanas brillan con luz cálida detrás de las cortinas y los carteles se iluminan.
 - **Cámara al correr:** gira sola para mostrar hacia dónde va el chico. Si corre hacia la pantalla (o de costado, con teclas) da la vuelta y él sigue derecho. Con un monstruo encima no da la vuelta, porque ahí retroceder es esquivar.
+- **Árboles sin saltos:** al acercarte, cada árbol, arbusto y piedra gana detalle de a poco, sin cambiar de golpe. Los de lejos reciben la misma luz que los de cerca a cualquier hora.
+- **Luz de película:** atardecer cálido y noche azul, donde se destacan faroles, ventanas y fogatas. Las nubes aclaran las sombras solo de día; de noche oscurecen.
+- **Sombras de contacto:** una mancha suave bajo la gente, los autos, los monstruos, Brasa y los troncos, para que no parezca que flotan.
+- **Cámara en las peleas:** se corre a un costado y se acerca, para que Nico no tape al monstruo. Con uno fijado (Q) mira al punto entre los dos, y si ese costado está tapado cruza al otro.
+- **Cámara y obstáculos:** troncos, postes, autos y casas la acercan. Las hojas, la gente, las motos, Brasa y los monstruos que se cruzan se vuelven transparentes de a poco.
+- **Cámara con velocidad:** al correr y al manejar se abre un poco la vista, y en las curvas se inclina apenas. Con «menos movimiento» no lo hace.
 - **Cámara:** no atraviesa las paredes; si una casa tapa al chico, la cámara se acerca o sube. Adentro de un local se queda adentro.
 - **Mapa:** muestra el pueblo con sus calles, manzanas, plaza y edificios. Los que tienen interior van de otro color.
 - **Texturas:** las superficies se dibujaron con código (asfalto, baldosas, revoque, ladrillo, tejas, chapa, madera y ventanas). Cada una se repite según los metros de lo que cubre, así nada se ve estirado.
@@ -853,3 +859,14 @@ Archivo: `mundo-abierto/js/sin-fin.js`. Empieza al terminar la historia.
 - **Arreglos:** récord del cañón 0:26, mandados en 30 s, el auto negro sigue estacionado al volver a abrir el juego, la estatua parece un perro, la plaza no se quema al sol y la fuente tiene agua.
 - **Pruebas:** `dificultad.txt`, `fluidez.txt`, `perfil.txt`, `sonido.txt` y `tiempos.txt` en `herramientas/pruebas/`, todas con `?paso=fin`.
 - **Sin probar:** un celular de verdad y el sonido escuchado por una persona (se midió que suena, el lado, la distancia y que no satura).
+
+## Pelea y movimientos, choques y modo ultra
+
+- **Movimientos** (`jugador-3d.js`, `combate.js`, `impacto.js`): los pies ya no patinan, arranque y frenada con peso, golpes que empujan y subida a motos y autos con animación.
+- **Monstruos:** antes iban en un solo archivo de 8,4 MB y, si fallaba la descarga, no aparecían. Ahora se reintenta, en la web van separados y de noche llevan un borde de luz.
+- **Choques** (`choques.js`): cada vehículo tiene masa y gira según dónde recibe el golpe; la chapa se abolla en ese lugar, se raja el parabrisas, saltan chispas y vidrios, y sale humo. Los autos del tránsito patinan y después vuelven a su camino.
+- **Modo ultra** (`calidad-grafica.js`, `posprocesado.js`): sombra en los rincones, rayos de sol, nitidez, sombras de 4096 y más pasto. Se prende solo con placas de video dedicadas; `?calidad=ultra` lo fuerza.
+- **Texturas nítidas** (`nitidez.js`, `herramientas/texturas-web.mjs`): 1024 puntos en `texturas-polyhaven/web` (Poly Haven, CC0). El archivo único sigue con las chicas por el límite de 32 MB.
+- **Luz:** pasto, tierra y hojas ya no brillan blanco a contraluz (`HP.sinReflejo`); nubes sin quemar; noches nubladas menos claras.
+- **Calles:** el pasto no asoma en el cordón, la pintura está gastada, las rutas terminan rotas en la tierra y las manzanas tienen muro de contención.
+- **Pruebas:** `choques.txt`, `ultra.txt`, `subirse.txt`, `gente.txt`. `NVIDIA=1` usa la placa dedicada.

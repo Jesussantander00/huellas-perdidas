@@ -24,12 +24,12 @@
   function material(m) {
     if (listos.has(m.name)) return listos.get(m.name);
     const hoja = !!m.emissiveMap;
-    const r = new THREE.MeshStandardMaterial({ name: m.name, map: m.map, normalMap: m.normalMap, roughness: 0.95, metalness: 0, envMapIntensity: hoja ? 0.8 : 1.1 });
-    if (r.map) r.map.anisotropy = 4;
+    const r = new THREE.MeshStandardMaterial({ name: m.name, map: m.map, normalMap: m.normalMap, roughness: 0.95, metalness: 0, envMapIntensity: hoja ? 1.15 : 1.1 });
+    if (r.map) r.map.anisotropy = HP.finura || 4;
     if (hoja) { // el recorte de las hojas viaja en la textura "emisiva"
       r.alphaMap = m.emissiveMap; r.alphaMap.encoding = THREE.LinearEncoding; r.alphaTest = 0.36; r.side = THREE.DoubleSide;
       const planta = /Helecho|Mata/.test(m.name);
-      r.color.setRGB(...(planta ? [0.95, 0.95, 0.85] : /Abeto/.test(m.name) ? [0.86, 0.95, 0.8] : [0.86, 1.04, 0.72]));
+      r.color.setRGB(...(planta ? [0.95, 0.95, 0.85] : /Abeto/.test(m.name) ? [0.4, 0.5, 0.33] : [0.6, 0.76, 0.44]));
       if (HP.agregarViento) HP.agregarViento(r, 'hoja');
       HP.dosCaras(r, 0.4);
       r.userData.sombra = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: r.alphaMap, alphaTest: 0.36, side: THREE.DoubleSide });
@@ -61,7 +61,7 @@
     const ramas = N.Abeto.partes.find((p) => p.mat.alphaTest > 0), otra = ramas.geo.clone().applyMatrix4(new THREE.Matrix4().makeRotationY(1.9).scale(new THREE.Vector3(0.95, 0.97, 0.95))); otra.computeBoundingBox(); N.Abeto.partes.push({ geo: otra, mat: ramas.mat, local: new THREE.Matrix4() });
     const cambios = {};
     [['Pine_1', 0, 1, 1], ['Pine_4', 2.1, 0.9, 1.08], ['Pine_5', 4.2, 1.1, 0.95]].forEach(([t, giro, ex, ey]) => { cambios[t] = como(t, N.Abeto, { giro, ex, ez: ex, ey, k: 1.1 }); });
-    [['CommonTree_2', 0, 0.85, 1.12], ['CommonTree_3', 1.7, 0.95, 1], ['CommonTree_4', 3.3, 0.8, 1.15], ['CommonTree_5', 5, 0.9, 1.05], ['TwistedTree_1', 2.5, 1, 1]].forEach(([t, giro, ex, ey]) => { cambios[t] = como(t, N.Frondoso, { giro, ex, ez: ex * 0.95, ey, k: 0.95 }); });
+    [['CommonTree_2', 0, 0.85, 1.12], ['CommonTree_3', 1.7, 0.95, 1], ['CommonTree_4', 3.3, 0.8, 1.15], ['CommonTree_5', 5, 0.9, 1.05], ['TwistedTree_1', 2.5, 1, 1]].forEach(([t, giro, ex, ey]) => { cambios[t] = como(t, N.Frondoso, { giro, ex, ez: ex * 0.95, ey, k: 0.95, hunde: 0.045 }); });
     const copa = N.Frondoso.partes.filter((p) => p.mat.alphaTest > 0), cajaCopa = copa[0].geo.boundingBox, soloCopa = { partes: copa, base: cajaCopa.min.y + 0.25, ancho: N.Frondoso.ancho, alto: cajaCopa.max.y - cajaCopa.min.y };
     for (const [t, giro] of [['Bush_Common', 0.6], ['Bush_Common_Flowers', 3.9]]) cambios[t] = como(t, soloCopa, { giro, por: 'ancho', k: 1.05 });
     cambios.Fern_1 = como('Fern_1', N.Helecho_1, { por: 'ancho', k: 0.95 });

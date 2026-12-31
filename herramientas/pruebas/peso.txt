@@ -1,0 +1,46 @@
+// ?paso=fin · peso de la pelea y de los movimientos: hojas con los cuadros de cada golpe, cuánto patinan los pies, cuánto tarda en arrancar, frenar y dar la vuelta.
+// ---
+C.activa && C.terminar(); W.clima.forzar('despejado'); W.diaNoche.hora = 16.5; HP.sinNoche = true; await cargar('zombi', 'warrok'); av(0.5);
+const L = { x: K.CLARO.x + 6, z: K.CLARO.z + 4 }; window.__L = L; J.teletransportar(L.x, L.z, 1.2); av(1.5);
+const h = document.createElement('canvas'); h.width = 1280; h.height = 720; h.style.cssText = 'position:fixed;inset:0;z-index:99;display:none'; document.body.appendChild(h);
+const x = h.getContext('2d'); window.__hoja = { x, h, n: 0, ab: [], limpiar() { x.fillStyle = '#111'; x.fillRect(0, 0, 1280, 720); this.n = 0; }, ver(si) { h.style.display = si ? 'block' : 'none'; } };
+window.__cam = (o, lado, dist, alto, mira = 0.9) => { const c = W.camara, a = J.rumbo; o = o || J.pos; c.position.set(o.x + Math.cos(a) * lado * dist + Math.sin(a) * 0.4, o.y + alto, o.z - Math.sin(a) * lado * dist + Math.cos(a) * 0.4); c.lookAt(o.x + Math.sin(a) * 0.55, o.y + mira, o.z + Math.cos(a) * 0.55); c.fov = 42; c.updateProjectionMatrix(); c.updateMatrixWorld(); };
+window.__sacar = (texto, cols = 4, filas = 2) => { const H0 = window.__hoja, w = 1280 / cols, a = 720 / filas, i = H0.n++; W.renderizador.shadowMap.needsUpdate = true; if (W.tigre.B.g) W.tigre.B.g.visible = false; W.post.render(); const s = W.renderizador.domElement, k = Math.min(s.width / w, s.height / a), cw = w * k, ch = a * k; H0.x.drawImage(s, (s.width - cw) / 2, (s.height - ch) / 2, cw, ch, (i % cols) * w, Math.floor(i / cols) * a, w - 2, a - 2); H0.x.fillStyle = '#fff'; H0.x.font = 'bold 16px sans-serif'; H0.x.fillText(texto, (i % cols) * w + 8, Math.floor(i / cols) * a + 20); };
+window.__rival = (tipo) => { for (const e of [...K.enemigos]) K.quitar(e); J.teletransportar(L.x, L.z, 1.2); const e = K.crearEnemigo(tipo, L.x + Math.sin(1.2) * 1.75, L.z + Math.cos(1.2) * 1.75, {}); e.vidaMax = e.vida = 500; e.h = 1.2 + Math.PI; K.J.accion = null; K.J.inv = 99; K.J.aguante = 100; e.tAtaque = 99; return e; };
+return M.alturaEn(L.x, L.z);
+// ---
+const e = __rival('zombi'); await real(0.6); __juego.detener(); av(0.7); e.tAtaque = 99; __hoja.limpiar(); const r = [];
+const p0 = { x: e.x, z: e.z }; K.golpe(); for (let i = 0; i < 16; i++) { __juego.avanzar(1 / 30, false); e.tAtaque = 99; __cam(null, -1, 3.3, 1.25); if (i % 1 === 0) __sacar('golpe 1 · ' + Math.round((i + 1) * 33) + ' ms', 4, 4); }
+av(0.6); __hoja.ver(1); return ['retroceso g1', +Math.hypot(e.x - p0.x, e.z - p0.z).toFixed(2)];
+// foto peso-g1
+// ---
+const e = __rival('zombi'); await real(0.5); __juego.detener(); av(0.7); e.tAtaque = 99; __hoja.limpiar();
+K.golpe(); for (let i = 0; i < 48; i++) { if (i === 8 || i === 21) K.golpe(); __juego.avanzar(1 / 30, false); e.tAtaque = 99; __cam(null, -1, 3.6, 1.3); if (i % 3 === 0) __sacar('combo · ' + Math.round((i + 1) * 33) + ' ms', 4, 4); } return 1;
+// foto peso-combo
+// ---
+const e = __rival('zombi'); await real(0.5); __juego.detener(); av(0.7); e.tAtaque = 99; __hoja.limpiar(); const p0 = { x: e.x, z: e.z };
+K.fuerte(); for (let i = 0; i < 24; i++) { __juego.avanzar(1 / 30, false); e.tAtaque = 99; __cam(null, -1, 3.6, 1.3); if (i % 2 === 0) __sacar('fuerte · ' + Math.round((i + 1) * 33) + ' ms', 4, 3); } av(0.6); return ['retroceso fuerte', +Math.hypot(e.x - p0.x, e.z - p0.z).toFixed(2)];
+// foto peso-fuerte
+// ---
+for (const e of [...K.enemigos]) K.quitar(e); const P = M.PUEBLO; J.teletransportar(P.x, P.z, 0); av(0.5);
+// el tramo más llano del claro o del pueblo para medir
+let mejor = null; for (let k = 0; k < 900; k++) { const a = k * 2.399, r = 90 * Math.sqrt((k * 0.618) % 1), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, an = k % 2 ? 0 : Math.PI / 2; let s = 0, lib = 9; const h0 = M.alturaEn(x, z); for (let d = 0; d < 40; d += 1.5) { const px = x + Math.sin(an) * d, pz = z + Math.cos(an) * d; s = Math.max(s, Math.abs(M.alturaEn(px, pz) - h0)); for (const o of M.colisiones.cerca(px, pz, 3)) if (!o.off && o.r) lib = Math.min(lib, Math.hypot(o.x - px, o.z - pz) - o.r); const v = new THREE.Vector3(px, 0, pz); if (M.colisiones.resolver(v, 0.8, null)) lib = 0; } if (lib > 0.8 && (!mejor || s < mejor.s)) mejor = { x, z, an, s }; }
+window.__recta = mejor; return mejor;
+// ---
+const T = __recta, N = J.nino, a = new THREE.Vector3(), out = {}; const pies = [N.huesos.LeftToeBase || N.huesos.LeftFoot, N.huesos.RightToeBase || N.huesos.RightFoot];
+const mover = (v) => { ir(T.an); const y = W.camaraTP.yawMov; const s = Math.sin(y), c = Math.cos(y), dx = Math.sin(T.an), dz = Math.cos(T.an), f = v > 4.2 ? v / 8.5 : v / 4.2; __juego.entrada({ x: (dx * c - dz * s) * f, y: -(dx * s + dz * c) * f, correr: v > 4.2 }); };
+for (const v of [1.3, 2.4, 3.2, 4.2, 6.3, 8.5]) { J.teletransportar(T.x, T.z, T.an); W.camaraTP.yaw = T.an + Math.PI; quieto(); av(0.4); for (let i = 0; i < 30; i++) { mover(v); av(1 / 30); } let pat = 0, n = 0, ant = null; const y0 = J.pos.y; let min = 9; const reg = [];
+  for (let i = 0; i < 60; i++) { mover(v); av(1 / 30); J.objeto.updateMatrixWorld(true); reg.push(pies.map((p) => { p.getWorldPosition(a); return [a.x, a.y - J.pos.y, a.z]; })); }
+  for (const q of reg) for (const p of q) min = Math.min(min, p[1]);
+  for (let i = 1; i < reg.length; i++) for (const k of [0, 1]) if (reg[i][k][1] < min + 0.025 && reg[i - 1][k][1] < min + 0.025) { pat += Math.hypot(reg[i][k][0] - reg[i - 1][k][0], reg[i][k][2] - reg[i - 1][k][2]) * 30; n++; }
+  out[v] = { real: +Math.hypot(J.vel.x, J.vel.z).toFixed(2), patina: +(pat / Math.max(1, n)).toFixed(2), n }; }
+quieto(); return ['pie apoyado: metros por segundo que resbala', out];
+// ---
+const T = __recta, N = J.nino; J.teletransportar(T.x, T.z, T.an); W.camaraTP.yaw = T.an + Math.PI; quieto(); av(0.5); const v = () => Math.hypot(J.vel.x, J.vel.z), r = {}; let i = 0; __hoja.limpiar();
+for (; i < 60 && v() < 7.6; i++) { ir(T.an); av(1 / 30); if (i < 12 && i % 3 === 0) { __cam(null, 1, 3.4, 1.1); __sacar('arranca ' + Math.round((i + 1) * 33) + ' ms', 4, 4); } } r.arranque = +(i / 30).toFixed(2); for (i = 0; i < 20; i++) { ir(T.an); av(1 / 30); }
+quieto(); const x0 = J.pos.x, z0 = J.pos.z; for (i = 0; i < 60 && v() > 0.3; i++) { av(1 / 30); if (i < 12 && i % 3 === 0) { __cam(null, 1, 3.4, 1.1); __sacar('frena ' + Math.round((i + 1) * 33) + ' ms', 4, 4); } } while (__hoja.n < 8) { av(0.1); __cam(null, 1, 3.4, 1.1); __sacar('frena', 4, 4); } r.freno = [+(i / 30).toFixed(2), +Math.hypot(J.pos.x - x0, J.pos.z - z0).toFixed(2)];
+av(0.5); for (i = 0; i < 25; i++) { ir(T.an); av(1 / 30); } const d0 = [Math.sin(T.an), Math.cos(T.an)]; for (i = 0; i < 60 && J.vel.x * d0[0] + J.vel.z * d0[1] > -6; i++) { ir(T.an + Math.PI); av(1 / 30); if (i % 3 === 0 && i < 12) { __cam(null, 1, 3.4, 1.1); __sacar('media vuelta ' + Math.round((i + 1) * 33) + ' ms', 4, 4); } } r.vuelta = +(i / 30).toFixed(2); quieto(); av(0.6);
+J.impulsar(9.5); for (i = 0; i < 90 && !J.enSuelo; i++) av(1 / 30); for (i = 0; i < 12; i++) { if (i % 3 === 0) { __cam(null, 1, 3.4, 1.1); __sacar('cae de 2 m ' + Math.round(i * 33) + ' ms', 4, 4); } av(1 / 30); } return r;
+// foto peso-mover
+// ---
+__hoja.ver(0); return window.__errores;

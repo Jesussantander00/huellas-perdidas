@@ -60,7 +60,7 @@
     })
     .catch((e) => console.warn('[vegetacion] no se pudo cargar', e))
     .finally(terminarCarga);
-  const camaraTP = HP.crearCamara(camara, jugador);
+  const camaraTP = HP.crearCamara(camara, jugador, renderizador);
   const perro = HP.sinPerro(); // el perro ya no está: tu compañero es Brasa (tigre.js)
   const misiones = HP.crearMisiones(escena, jugador, perro, camaraTP);
   const vehiculos = HP.vehiculos = HP.crearVehiculos(escena, jugador, perro, camaraTP);
@@ -90,12 +90,12 @@
     function pintar() {
       for (const g of panel.querySelectorAll('[data-aj]')) for (const b of g.children) b.classList.toggle('activo', AJ[g.dataset.aj] === b.dataset.v);
       fpsEl.style.display = AJ.fps === 'no' ? 'none' : '';
-      document.getElementById('aj-estado').textContent = 'Ahora: calidad ' + Q.nombre + ' · brillo y color: ' + post.nombre + ' · nitidez ' + renderizador.getPixelRatio().toFixed(2) +
+      document.getElementById('aj-estado').textContent = 'Ahora: calidad ' + (Q.ultra ? 'ultra' : Q.nombre) + ' · brillo y color: ' + post.nombre + ' · nitidez ' + renderizador.getPixelRatio().toFixed(2) +
         (HP.cambiosCalidad.length ? '\nBajado solo: ' + HP.cambiosCalidad.join(' · ') : '');
     }
     for (const g of panel.querySelectorAll('[data-aj]')) for (const b of g.children) b.addEventListener('click', () => {
       const k = g.dataset.aj, antes = AJ[k]; AJ[k] = b.dataset.v; HP.guardarAjustes();
-      if (k === 'efectos') post.poner(AJ.efectos === 'no' ? 0 : AJ.efectos === 'si' ? 2 : Q.post);
+      if (k === 'efectos') post.poner(AJ.efectos === 'no' ? 0 : AJ.efectos === 'si' ? Math.max(2, Q.post) : Q.post);
       if (k === 'calidad' && antes !== AJ.calidad) { HP.guardado.guardar(); const u = new URL(location.href); u.searchParams.delete('calidad'); u.searchParams.delete('x'); u.searchParams.delete('z'); u.searchParams.delete('rumbo'); location.replace(u.href); return; }
       pintar();
     });
@@ -219,7 +219,7 @@
   let detenido = false, sim = null, tSim = 0;
   function cuadro(ahora) {
     requestAnimationFrame(cuadro);
-    const dt = Math.min(0.05, (ahora - anterior) / 1000); anterior = ahora;
+    const dt = Math.min(0.05, Math.max(0.0005, (ahora - anterior) / 1000)); anterior = ahora; // (nunca negativo: haría saltar todo lo que se mueve suave)
     if (cargando || HP.pausado || detenido) return;
     paso(dt, ahora);
   }
@@ -277,7 +277,7 @@
       coords.textContent = (diaNoche.esNoche && clima.nombre === 'despejado' ? '🌙' : clima.icono) + ' ' + diaNoche.texto() + ' · ' + RUMBOS[Math.round(a / 45) % 8] + ' · ' + Math.round(jugador.pos.x) + ', ' + Math.round(jugador.pos.z) + ' · alt ' + Math.round(jugador.pos.y) + ' m';
     }
     cuadros++;
-    if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + Q.nombre; cuadros = 0; tFps = ahora; }
+    if (ahora - tFps > 1000) { fpsEl.textContent = Math.round(cuadros * 1000 / (ahora - tFps)) + ' fps · ' + (Q.ultra ? 'ultra' : Q.nombre); cuadros = 0; tFps = ahora; }
   }
   // ---------- puente de prueba: un script juega con el reloj fijo, sin depender de la computadora ----------
   globalThis.__juego = { version: 1, semilla: 1, mundo: { scene: escena, camera: camara, renderer: renderizador },

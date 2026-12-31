@@ -32,6 +32,8 @@
     }
     const indices = new THREE.BufferAttribute(idx, 1);
 
+    // el borde de cada manzana (lo tapan la vereda y el cordón): el terreno baja ahí, así el pasto no asoma sobre el asfalto
+    const enCordon = (x, z) => { for (const m of M.PUEBLO.manzanas) if (x > m[0] - 1.9 && x < m[2] + 1.9 && z > m[1] - 1.9 && z < m[3] + 1.9) return Math.min(x - m[0], m[2] - x, z - m[1], m[3] - z) < 0.6; return false; };
     const baldosas = new Map(); // "i,j" → malla
     function construir(ti, tj) {
       // alturas con un borde extra de un punto, para calcular las normales sin cortes entre baldosas
@@ -42,7 +44,7 @@
       let yMin = Infinity, yMax = -Infinity;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const k = j * N + i, h = H[(j + 1) * NB + i + 1];
-        pos[k * 3] = x0 + i * ESP; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z0 + j * ESP;
+        pos[k * 3] = x0 + i * ESP; pos[k * 3 + 1] = h - (enCordon(x0 + i * ESP, z0 + j * ESP) ? 0.3 : 0); pos[k * 3 + 2] = z0 + j * ESP;
         const hx = H[(j + 1) * NB + i + 2] - H[(j + 1) * NB + i], hz = H[(j + 2) * NB + i + 1] - H[j * NB + i + 1];
         const nx = -hx, ny = 2 * ESP, nz = -hz, l = Math.hypot(nx, ny, nz);
         nor[k * 3] = nx / l; nor[k * 3 + 1] = ny / l; nor[k * 3 + 2] = nz / l;

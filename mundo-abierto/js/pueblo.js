@@ -22,11 +22,11 @@
     // =====================================================================
     function lienzo(n, dibujar, rep = true) {
       const c = document.createElement('canvas'); c.width = c.height = n; dibujar(c.getContext('2d'), n);
-      const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+      const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = HP.finura || 4; return t;
     }
     const puntos = (x, n, k, colores, tam = 2) => { for (let i = 0; i < k; i++) { x.fillStyle = colores[Math.floor(azar() * colores.length)]; x.fillRect(azar() * n, azar() * n, tam * (0.5 + azar()), tam * (0.5 + azar())); } };
     const cargaFoto = new THREE.TextureLoader();
-    function foto(k, color = true) { const t = cargaFoto.load(HP.TEX_CASAS[k]); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; }
+    function foto(k, color = true) { const t = cargaFoto.load(HP.TEX_CASAS[k]); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (color) t.encoding = THREE.sRGBEncoding; t.anisotropy = HP.finura || 4; return t; }
     const TEX = {
       // asfalto, vereda, revoque, ladrillo, tejas y puerta: fotos reales (Poly Haven, CC0; casas-datos.js)
       asfalto: foto('asfalto'), vereda: foto('vereda'), revoque: foto('revoque'), ladrillo: foto('ladrillo'), tejas: foto('tejas'), puerta: foto('puerta'),
@@ -36,6 +36,8 @@
         puntos(x, n, 1800, ['rgba(0,0,0,.12)', 'rgba(255,255,255,.1)'], 2);
         x.strokeStyle = 'rgba(60,50,40,.5)'; x.lineWidth = 1.5; for (let a = 0; a <= n; a += q) { x.beginPath(); x.moveTo(a, 0); x.lineTo(a, n); x.stroke(); x.beginPath(); x.moveTo(0, a); x.lineTo(n, a); x.stroke(); }
       }),
+      // pintura de la calle: descascarada y con los bordes comidos
+      gastada: lienzo(256, (x, n) => { x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); puntos(x, n, 900, ['rgba(90,90,90,.35)', 'rgba(140,140,140,.35)'], 5); x.globalCompositeOperation = 'destination-out'; puntos(x, n, 620, ['#000'], 4); puntos(x, n, 14, ['#000'], 14); for (let i = 0; i < 260; i++) { const a = azar() * n, b = azar() * azar() * 14; x.fillRect(a, azar() < 0.5 ? 0 : n - b, 7, b); } }),
       // chapa acanalada (tesela de 2 m)
       chapa: lienzo(128, (x, n) => { for (let a = 0; a < n; a += 8) { const g = x.createLinearGradient(a, 0, a + 8, 0); g.addColorStop(0, '#7b8088'); g.addColorStop(0.5, '#c3c7cc'); g.addColorStop(1, '#6d7178'); x.fillStyle = g; x.fillRect(a, 0, 8, n); } puntos(x, n, 300, ['rgba(120,70,40,.25)'], 3); }),
       // piso de madera de los interiores (tesela de 2 m)
@@ -74,8 +76,8 @@
       chapa: std({ map: TEX.chapa, color: 0xcfcfcf, roughness: 0.45, metalness: 0.6, envMapIntensity: 0.7 }),
       madera: std({ map: TEX.madera, color: 0xffffff, emissive: 0x2a1a0e, emissiveIntensity: 0.6 }),
       maderaOscura: std({ color: 0x4a3020 }),
-      pinturaBlanca: std({ color: 0xc9c9c4, roughness: 0.6 }),
-      pinturaAmarilla: std({ color: 0xf2c230, roughness: 0.6 }),
+      pinturaBlanca: std({ color: 0xb5b4ae, roughness: 0.7 }), lineaBlanca: std({ map: TEX.gastada, alphaTest: 0.5, color: 0x9b9b95, roughness: 0.85 }),
+      pinturaAmarilla: std({ map: TEX.gastada, alphaTest: 0.5, color: 0xb08a2a, roughness: 0.85 }),
       metal: std({ color: 0x3b4047, roughness: 0.45, metalness: 0.7, envMapIntensity: 0.6 }),
       metalClaro: std({ color: 0xa9aeb5, roughness: 0.4, metalness: 0.75, envMapIntensity: 0.7 }),
       hormigon: std({ map: TEX.revoque, color: 0xa9a59c }),
@@ -89,7 +91,7 @@
       postigoVerde: std({ color: 0x2f5a45, roughness: 0.6 }), postigoAzul: std({ color: 0x3d5f85, roughness: 0.6 }), postigoMadera: std({ color: 0x55341d, roughness: 0.65 }),
       reja: std({ color: 0x1d1f22, roughness: 0.5, metalness: 0.6 }), barro: std({ color: 0xa85a38 }), hojas: std({ color: 0x4f7a35, flatShading: true, envMapIntensity: 0.15 }), flor: std({ color: 0xd23f5a, flatShading: true }),
       persiana: std({ map: TEX.persiana, metalness: 0.4, roughness: 0.5 }),
-      foco: new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffd890, emissiveIntensity: 0.1, roughness: 0.3 }),
+      foco: new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffc878, emissiveIntensity: 0.1, roughness: 0.3 }),
       agua: std({ color: 0x17404f, roughness: 0.16, metalness: 0.1, envMapIntensity: 0.45, transparent: true, opacity: 0.85 }),
       paredInterior: std({ map: TEX.revoque, color: 0xf0e6d2, emissive: 0x3a3226, emissiveIntensity: 1 }),
       cable: new THREE.MeshBasicMaterial({ color: 0x1b1b1b }),
@@ -155,8 +157,8 @@
       for (const k of cruces) {
         const ccx = (k[0] + k[2]) / 2, ccz = (k[1] + k[3]) / 2;
         for (const lado of [-1, 1]) for (let f = -3; f <= 3; f++) {
-          if (c.eje === 'x' && ccz >= z0 && ccz <= z1) agregar(new THREE.PlaneGeometry(2.2, 0.45), 'pinturaBlanca', ccx + lado * 6.5, Y + 0.045, ccz + f * 1.05, 0, -Math.PI / 2);
-          if (c.eje === 'z' && ccx >= x0 && ccx <= x1) agregar(new THREE.PlaneGeometry(0.45, 2.2), 'pinturaBlanca', ccx + f * 1.05, Y + 0.045, ccz + lado * 6.5, 0, -Math.PI / 2);
+          if (c.eje === 'x' && ccz >= z0 && ccz <= z1) agregar(new THREE.PlaneGeometry(2.2, 0.45), 'lineaBlanca', ccx + lado * 6.5, Y + 0.045, ccz + f * 1.05, 0, -Math.PI / 2);
+          if (c.eje === 'z' && ccx >= x0 && ccx <= x1) agregar(new THREE.PlaneGeometry(0.45, 2.2), 'lineaBlanca', ccx + f * 1.05, Y + 0.045, ccz + lado * 6.5, 0, -Math.PI / 2);
         }
       }
     }
@@ -168,6 +170,14 @@
       // cordón: un borde de hormigón 20 cm, apenas más alto que la vereda
       pon(x1 - x0, 0.2, 0.22, 'cordon', (x0 + x1) / 2, Y - 0.02, z0 + 0.11); pon(x1 - x0, 0.2, 0.22, 'cordon', (x0 + x1) / 2, Y - 0.02, z1 - 0.11);
       pon(0.22, 0.2, z1 - z0, 'cordon', x0 + 0.11, Y - 0.02, (z0 + z1) / 2); pon(0.22, 0.2, z1 - z0, 'cordon', x1 - 0.11, Y - 0.02, (z0 + z1) / 2);
+    }
+    // muro de contención: donde el terreno baja, la manzana y la punta de la calle no quedan en el aire
+    for (const [x0, z0, x1, z1] of [...P.manzanas, ...P.calles.map((c) => c.r)]) {
+      const e = P.calles.some((c) => c.r[0] === x0 && c.r[1] === z0) ? Y : YV, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, H = 4;
+      for (const [w, d, x, z] of [[x1 - x0, 0.2, cx, z0 + 0.12], [x1 - x0, 0.2, cx, z1 - 0.12], [0.2, z1 - z0, x0 + 0.12, cz], [0.2, z1 - z0, x1 - 0.12, cz]]) {
+        let baja = false; for (let k = 0; k <= 8; k++) { const q = k / 8 - 0.5, a = w > d ? x + q * w : x + Math.sign(x - cx) * 0.8, b = w > d ? z + Math.sign(z - cz) * 0.8 : z + q * d; if (M.alturaEn(a, b) < Y - 0.12) baja = true; }
+        if (baja) pon(w, H, d, 'hormigon', x, e - H, z);
+      }
     }
     // la plaza: baldosas
     { const [x0, z0, x1, z1] = P.plaza; piso(x0, z0, x1, z1, YV + 0.014, 'plaza'); }
@@ -186,8 +196,28 @@
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       return { g, curva };
     }
+    const matRuta = MAT.ruta = MAT.asfalto.clone(); matRuta.alphaTest = 0.5; matRuta.polygonOffset = true; matRuta.polygonOffsetFactor = -1;
+    matRuta.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBorde; varying vec2 vBorde; varying vec2 vPisoR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBorde = aBorde; vPisoR = position.xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec2 vBorde, vPisoR;
+        float hR(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float nR(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hR(i), hR(i+vec2(1,0)), f.x), mix(hR(i+vec2(0,1)), hR(i+vec2(1,1)), f.x), f.y); }`)
+        .replace('#include <alphatest_fragment>', `
+          float rR = nR(vPisoR * 1.1) * 0.55 + nR(vPisoR * 4.3) * 0.3 + nR(vPisoR * 11.0) * 0.15, bR = (1.0 - abs(vBorde.x)) * ${(P.anchoRuta / 2).toFixed(2)};
+          float queda = min(bR - rR * 0.75, (vBorde.y - rR * 9.0) * 0.35);
+          diffuseColor.rgb *= mix(vec3(1.5, 1.3, 1.02), vec3(1.0), smoothstep(0.0, 0.9, queda));   // tierra que se mete en la orilla
+          diffuseColor.a = queda > 0.0 ? 1.0 : 0.0;
+          #include <alphatest_fragment>`);
+    };
+    matRuta.customProgramCacheKey = () => 'ruta-rota';
     for (const r of P.rutas) {
-      const { g, curva } = rutaGeo(r, P.anchoRuta); agregar(g, 'asfalto', 0, 0, 0);
+      const { g, curva } = rutaGeo(r, P.anchoRuta);
+      { // banquina: el asfalto se rompe en los bordes y se pierde en la tierra al final de la ruta
+        const m = new THREE.Mesh(g, matRuta), q = g.attributes.position, a = new Float32Array(q.count * 2), cxP = P.x, czP = P.z, f0 = false, L0 = curva.getLength(), u = g.attributes.uv, fin = u.getY(u.count - 1);
+        const libre = (i) => !M.enCalle(q.getX(i) + (q.getX(i) - cxP) * 0.02, q.getZ(i) + (q.getZ(i) - czP) * 0.02), f1 = libre(q.count - 1) || libre(q.count - 2); for (let i = 0; i < q.count; i++) { const s = u.getY(i) / fin * L0; a[i * 2] = i % 2 ? 1 : -1; a[i * 2 + 1] = Math.min(f0 ? s : 99, f1 ? L0 - s : 99); }
+        g.setAttribute('aBorde', new THREE.BufferAttribute(a, 2)); m.receiveShadow = true; m.renderOrder = 1; escena.add(m);
+      }
       const L = curva.getLength();
       for (let s = 2; s < L - 2; s += 4.5) { // línea del medio cortada
         const p = curva.getPointAt(s / L), t = curva.getTangentAt(s / L);
@@ -208,7 +238,7 @@
       g.fillStyle = color; g.font = fuente; g.textAlign = 'center'; g.textBaseline = 'middle';
       let tam = parseInt(fuente.match(/(\d+)px/)[1], 10); while (g.measureText(texto).width > c.width - 40 && tam > 16) { tam -= 2; g.font = fuente.replace(/\d+px/, tam + 'px'); }
       g.fillText(texto, c.width / 2, c.height / 2 + 2);
-      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = HP.finura || 4;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.05 }));
       m.position.set(x, y, z); m.rotation.y = ry; escena.add(m); carteles.push(m); return m;
     }
@@ -402,7 +432,7 @@
     const arboles = [];
     const arbol = (x, z, esc = 1) => {
       azar(); (HP.arbolesPueblo = HP.arbolesPueblo || []).push({ x, z, esc: 0.78 * esc, k: arboles.length }); // los planta entorno-3d.js con los mismos árboles del valle
-      C.circulo(x, z, 0.3 * esc, 4); arboles.push([x, z]);
+      C.circulo(x, z, 0.3 * esc, 4).velable = true; arboles.push([x, z]);
     };
     for (const [ax, az] of [[-30, -34.5], [-10, -34.5], [-30, -14.5], [-10, -14.5], [-20, -14], [-30.5, -24.5], [-9.5, -24.5]]) arbol(ax, az, 1.1);
     for (let xx = -70; xx <= 30; xx += 14) { if (!M.enCalle(xx, -39.2)) arbol(xx, -39.4, 0.85); if (!M.enCalle(xx + 7, -50.6)) arbol(xx + 7, -50.6, 0.85); }
@@ -428,13 +458,14 @@
     for (let zz = -78; zz <= -8; zz += 16) { if (!M.enCalle(-54.6, zz)) farol(-54.6, zz, Math.PI / 2); if (!M.enCalle(14.6, zz + 8)) farol(14.6, zz + 8, -Math.PI / 2); }
     for (const [fx, fz] of [[P.plaza[0] + 0.5, P.plaza[1] + 0.5], [P.plaza[2] - 0.5, P.plaza[1] + 0.5], [P.plaza[0] + 0.5, P.plaza[3] - 0.5], [P.plaza[2] - 0.5, P.plaza[3] - 0.5]]) farol(fx, fz, Math.atan2(PZ.x - fx, PZ.z - fz));
     // charcos de luz de los faroles en el piso (se ven de noche)
-    const geoCharco = new THREE.CircleGeometry(3.2, 24);
+    const geoCharco = new THREE.CircleGeometry(4.6, 24);
     const matCharco = new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     const charcos = new THREE.InstancedMesh(geoCharco, matCharco, faroles.length);
     faroles.forEach(([fx, fz], i) => { e3.set(-Math.PI / 2, 0, 0); q4.setFromEuler(e3); mtx.compose(v3.set(fx, M.alturaEn(fx, fz) + 0.06, fz), q4, s3.set(1, 1, 1)); charcos.setMatrixAt(i, mtx); });
     charcos.renderOrder = 2; escena.add(charcos);
     // halo alrededor de cada foco (de noche)
     const lzHalo = lienzo(64, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,225,160,1)'); g.addColorStop(0.3, 'rgba(255,200,120,.45)'); g.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); }, false);
+    matCharco.map = lzHalo; // la luz en el piso se pierde de a poco, sin borde
     const halos = new THREE.Group(); escena.add(halos);
     const matHalo = new THREE.SpriteMaterial({ map: lzHalo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
     for (const [fx, fz] of faroles) { const sp = new THREE.Sprite(matHalo); sp.position.set(fx, YV + 4.85, fz); sp.scale.set(2.2, 2.2, 1); halos.add(sp); }
@@ -533,7 +564,7 @@
       g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, MAT[k]);
-      const plano = ['asfalto', 'vereda', 'plaza', 'pinturaAmarilla', 'pinturaBlanca', 'madera'].includes(k);
+      const plano = ['asfalto', 'vereda', 'plaza', 'pinturaAmarilla', 'lineaBlanca', 'madera'].includes(k);
       m.castShadow = !plano && k !== 'cable' && k !== 'foco'; m.receiveShadow = true;
       if (plano) { m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -2; }
       grupo.add(m);
@@ -584,7 +615,7 @@
         luzAntes = luz;
         MAT.vidrio.emissiveIntensity = luz * 1.4;
         MAT.foco.emissiveIntensity = 0.1 + luz * 4;
-        matCharco.opacity = luz * 0.17; matHalo.opacity = luz * 0.85; charcos.visible = halos.visible = luz > 0.02;
+        matCharco.opacity = luz * 0.5; matHalo.opacity = luz * 0.85; charcos.visible = halos.visible = luz > 0.02;
         for (const c of carteles) if (c.material.emissiveMap) c.material.emissiveIntensity = 0.05 + luz * 0.5;
       }
       const dx = jugador.pos.x - P.x, dz = jugador.pos.z - P.z, d = Math.hypot(dx, dz);

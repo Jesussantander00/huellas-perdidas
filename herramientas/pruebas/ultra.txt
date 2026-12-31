@@ -1,0 +1,20 @@
+// ?paso=fin · mismas fotos del mundo para comparar calidad (PC con placa buena: NVIDIA=1 TAM=1920x1080)
+// ---
+C.activa && C.terminar(); W.tigre.escena = { ver: false }; for (const id of ['hud', 'panel-ajustes']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; } for (const e of document.body.children) if (e.tagName !== 'CANVAS' && e.tagName !== 'SCRIPT') e.style.visibility = 'hidden'; await real(8); __juego.detener();
+window.__ver = async (x, z, h, clima, cx, cz, alto, mx, mz, malt = 1.2, fov = 50) => { W.clima.forzar(clima); W.diaNoche.hora = h; J.teletransportar(x, z, 0); av(4); await real(0.6); av(0.5); W.diaNoche.hora = h; av(1 / 30); const c = W.camara; c.position.set(cx, M.alturaEn(cx, cz) + alto, cz); c.lookAt(mx, M.alturaEn(mx, mz) + malt, mz); c.fov = fov; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.renderizador.shadowMap.needsUpdate = true; W.post.render(); return [HP.calidad.nombre, W.post.nombre, W.renderizador.getPixelRatio()]; };
+return 1;
+// ---
+return await __ver(-4, 66, 17.2, 'despejado', -4, 74, 1.5, -10, 40);
+// foto u-casa
+// ---
+return await __ver(118, -40, 9, 'despejado', 122, -36, 1.5, 100, -58);
+// foto u-bosque
+// ---
+return await __ver(-20, -40, 16, 'despejado', -34, -43, 1.6, 10, -45);
+// foto u-pueblo
+// ---
+return await __ver(20, 10, 11, 'despejado', 14, 16, 1.0, 20, 5, 0.1, 45);
+// foto u-suelo
+// ---
+return await __ver(-20, -40, 19.3, 'lluvia', -30, -46, 1.3, 14, -44);
+// foto u-lluvia

@@ -19,6 +19,7 @@
     const C = (D.combate = D.combate || { gemas: 0, fogata: null, oleadaMax: 0 });
     const tactil = !!HP.esTactil;
     const V3 = THREE.Vector3;
+    const IMP = HP.crearImpacto(escena, camara); // estela, chispas, polvo y temblor (impacto.js)
 
     // =====================================================================
     // sonidos (hechos con código)
@@ -141,7 +142,7 @@
     // ¿hay un monstruo encima? (la espada se saca, y la cámara no da la vuelta al retroceder)
     HP.enPeleaCerca = () => enemigos.some((e) => e.estado !== 'muere' && e.estado !== 'quieto' && e.estado !== 'vuelve' && Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z) < 11);
     const J = { vidaMax: 12, vida: 12, aguante: 100, tAguante: 0, inv: 0, accion: null, combo: 0, tCombo: 0, cola: false,
-      bloqueando: false, tBloqueo: 0, cargando: -1, fijado: null, muerto: false, tMuerto: 0, contra: 0, hitstop: 0, lento: 0, sacudon: 0, tHonda: 0 };
+      bloqueando: false, tBloqueo: 0, cargando: -1, fijado: null, muerto: false, tMuerto: 0, contra: 0, hitstop: 0, pausa: 0, lento: 0, sacudon: 0, tHonda: 0 };
     let ultimoPintado = '';
     function pintarHud() {
       const k = J.vida + '|' + Math.round(J.aguante) + '|' + C.gemas;
@@ -157,11 +158,12 @@
     // =====================================================================
     // ataques y poses
     // =====================================================================
+    // activo: cuándo la hoja cruza por delante (ahí pega) · toque: el momento en que la hoja está sobre el monstruo (ahí se frena todo) · corta: el tramo que deja estela · sigue: desde qué parte se puede encadenar
     const ATAQUES = {
-      g1: { dur: 0.42, activo: [0.12, 0.25], dano: 1, alcance: 2.0, angulo: 1.3, empuje: 2.2, avance: 2.4, aguante: 6, sig: 'g2' },
-      g2: { dur: 0.42, activo: [0.12, 0.25], dano: 1, alcance: 2.0, angulo: 1.3, empuje: 2.2, avance: 2.4, aguante: 6, sig: 'g3' },
-      g3: { dur: 0.58, activo: [0.22, 0.34], dano: 1.5, alcance: 2.2, angulo: 1.0, empuje: 4.5, avance: 3.0, aguante: 8, sig: 'g1' },
-      fuerte: { dur: 0.66, activo: [0.16, 0.3], dano: 2.5, alcance: 2.4, angulo: 1.5, empuje: 6, avance: 2.0, aguante: 28, sig: null, rompe: true },
+      g1: { dur: 0.46, activo: [0.165, 0.27], toque: 0.186, corta: [0.24, 0.54], sigue: 0.74, dano: 1, alcance: 2.0, angulo: 1.3, empuje: 3.6, avance: 2.7, aguante: 6, sig: 'g2' },
+      g2: { dur: 0.46, activo: [0.165, 0.27], toque: 0.186, corta: [0.24, 0.54], sigue: 0.74, dano: 1, alcance: 2.0, angulo: 1.3, empuje: 3.6, avance: 2.7, aguante: 6, sig: 'g3' },
+      g3: { dur: 0.64, activo: [0.285, 0.39], toque: 0.315, corta: [0.32, 0.6], sigue: 0.85, dano: 1.5, alcance: 2.2, angulo: 1.0, empuje: 7.5, avance: 3.0, aguante: 8, sig: 'g1' },
+      fuerte: { dur: 0.74, activo: [0.205, 0.33], toque: 0.235, corta: [0.16, 0.48], sigue: 1, dano: 2.5, alcance: 2.4, angulo: 1.5, empuje: 11, avance: 3.2, aguante: 28, sig: null, rompe: true },
     };
     const U = new V3(0, 1, 0), F = new V3(), R = new V3(), qW = new THREE.Quaternion(), qP = new THREE.Quaternion(), qR = new THREE.Quaternion();
     // gira un hueso alrededor de un eje del mundo (así sirve sin conocer los ejes de cada hueso)
@@ -172,16 +174,44 @@
     }
     // curva por puntos [p, valor]
     const curva = (p, ks) => { if (p <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (p <= ks[i][0]) { const [a, va] = ks[i - 1], [b, vb] = ks[i]; const t = (p - a) / (b - a), s = t * t * (3 - 2 * t); return va + (vb - va) * s; } return ks[ks.length - 1][1]; };
-    // cada pose: torso (giro, inclinación), brazo derecho (adelante, barrido), antebrazo
+    // cada pose, con todo el cuerpo. Ángulos en radianes, distancias en metros:
+    //   cad: gira la cadera · baja: flexiona las piernas · av: la cadera va hacia adelante · tGiro / tIncl / tLado: torso
+    //   brazoA (levantar) y brazoB (barrer) del brazo de la espada, codo y muneca · izqA, izqB, izqC: el otro brazo
+    //   pD y pI: a cuánto adelante del cuerpo va cada pie (null: se queda clavado donde estaba) · alza: cuánto levanta el pie que da el paso
     const POSES = {
-      g1: (p) => ({ tGiro: curva(p, [[0, 0], [0.25, -0.55], [0.5, 0.7], [1, 0]]), brazoA: curva(p, [[0, 0], [0.25, 1.4], [0.55, 1.3], [1, 0]]), brazoB: curva(p, [[0, 0], [0.25, -1.3], [0.55, 1.0], [1, 0]]) }),
-      g2: (p) => ({ tGiro: curva(p, [[0, 0], [0.25, 0.6], [0.5, -0.75], [1, 0]]), brazoA: curva(p, [[0, 0], [0.25, 1.3], [0.55, 1.35], [1, 0]]), brazoB: curva(p, [[0, 0], [0.25, 1.0], [0.55, -1.2], [1, 0]]) }),
-      g3: (p) => ({ tIncl: curva(p, [[0, 0], [0.35, 0.25], [0.55, -0.45], [1, 0]]), brazoA: curva(p, [[0, 0], [0.35, 2.9], [0.58, 0.5], [1, 0]]), salto: curva(p, [[0, 0], [0.3, 0.12], [0.5, 0], [1, 0]]) }),
-      fuerte: (p) => ({ tIncl: curva(p, [[0, 0.3], [0.2, 0.3], [0.4, -0.6], [1, 0]]), tGiro: curva(p, [[0, -0.4], [0.2, -0.4], [0.45, 0.3], [1, 0]]), brazoA: curva(p, [[0, 3.0], [0.2, 3.0], [0.42, 0.3], [1, 0]]) }),
-      carga: () => ({ tIncl: 0.3, tGiro: -0.4, brazoA: 3.0 }),
-      honda: (p) => ({ tGiro: curva(p, [[0, 0], [0.3, -0.5], [0.6, 0.4], [1, 0]]), brazoA: curva(p, [[0, 0], [0.3, 2.6], [0.6, 1.1], [1, 0]]) }),
-      golpeado: (p) => ({ tIncl: curva(p, [[0, 0], [0.2, 0.35], [1, 0]]) }),
+      // de derecha a izquierda, entrando con la derecha
+      g1: (p) => ({ cad: curva(p, [[0, 0], [0.24, -0.42], [0.46, 0.38], [0.7, 0.32], [1, 0]]), baja: curva(p, [[0, 0], [0.24, 0.05], [0.44, 0.1], [0.7, 0.07], [1, 0]]), av: curva(p, [[0, 0], [0.24, -0.05], [0.46, 0.1], [1, 0]]),
+        tGiro: curva(p, [[0, 0], [0.24, -0.62], [0.48, 0.72], [0.68, 0.62], [1, 0]]), tIncl: curva(p, [[0, 0], [0.24, 0.06], [0.48, -0.2], [1, 0]]), tLado: curva(p, [[0, 0], [0.24, 0.1], [0.48, -0.12], [1, 0]]),
+        brazoA: curva(p, [[0, 0], [0.24, 1.75], [0.36, 1.45], [0.52, 0.95], [0.7, 0.8], [1, 0]]), brazoB: curva(p, [[0, 0], [0.24, -1.25], [0.52, 0.95], [0.7, 0.9], [1, 0]]), codo: curva(p, [[0, 0], [0.22, 0.9], [0.36, 0.1], [0.7, 0.25], [1, 0]]), muneca: curva(p, [[0, 0], [0.24, -0.5], [0.36, -0.3], [0.52, 0.45], [1, 0]]),
+        izqA: curva(p, [[0, 0], [0.24, 0.9], [0.5, -0.5], [1, 0]]), izqC: curva(p, [[0, 0], [0.24, 0.9], [0.5, 0.7], [1, 0]]), pD: 0.36, paso: [0.06, 0.36], alza: 0.09 }),
+      // de vuelta, de izquierda a derecha, entrando con la izquierda
+      g2: (p) => ({ cad: curva(p, [[0, 0], [0.24, 0.45], [0.46, -0.4], [0.7, -0.34], [1, 0]]), baja: curva(p, [[0, 0], [0.24, 0.07], [0.44, 0.1], [0.7, 0.07], [1, 0]]), av: curva(p, [[0, 0], [0.24, -0.04], [0.46, 0.1], [1, 0]]),
+        tGiro: curva(p, [[0, 0], [0.24, 0.72], [0.48, -0.75], [0.68, -0.66], [1, 0]]), tIncl: curva(p, [[0, 0], [0.24, -0.16], [0.48, 0.02], [1, 0]]), tLado: curva(p, [[0, 0], [0.24, -0.1], [0.48, 0.12], [1, 0]]),
+        brazoA: curva(p, [[0, 0], [0.24, 1.0], [0.36, 1.3], [0.52, 1.75], [0.7, 1.8], [1, 0]]), brazoB: curva(p, [[0, 0], [0.24, 1.05], [0.52, -1.15], [0.7, -1.2], [1, 0]]), codo: curva(p, [[0, 0], [0.22, 0.7], [0.36, 0.08], [0.7, 0.2], [1, 0]]), muneca: curva(p, [[0, 0], [0.24, 0.5], [0.36, 0.3], [0.52, -0.45], [1, 0]]),
+        izqA: curva(p, [[0, 0], [0.24, 0.3], [0.5, 0.85], [1, 0]]), izqB: curva(p, [[0, 0], [0.24, 0], [0.5, 0.5], [1, 0]]), izqC: curva(p, [[0, 0], [0.24, 1.0], [0.5, 0.5], [1, 0]]), pI: 0.36, paso: [0.06, 0.36], alza: 0.09 }),
+      // el del final: toma impulso con un saltito y baja con las dos manos
+      g3: (p) => ({ cad: curva(p, [[0, 0], [0.32, -0.22], [0.52, 0.16], [1, 0]]), baja: curva(p, [[0, 0], [0.14, 0.12], [0.32, -0.04], [0.52, 0.2], [0.74, 0.16], [1, 0]]), av: curva(p, [[0, 0], [0.32, -0.04], [0.52, 0.14], [0.74, 0.1], [1, 0]]),
+        tGiro: curva(p, [[0, 0], [0.32, -0.2], [0.52, 0.16], [1, 0]]), tIncl: curva(p, [[0, 0], [0.32, 0.34], [0.52, -0.62], [0.74, -0.52], [1, 0]]),
+        brazoA: curva(p, [[0, 0], [0.32, 2.95], [0.42, 1.9], [0.54, 0.75], [0.76, 0.7], [1, 0]]), codo: curva(p, [[0, 0], [0.32, 0.95], [0.44, 0.1], [1, 0]]), muneca: curva(p, [[0, 0], [1, 0]]),
+        izqA: curva(p, [[0, 0], [0.32, 2.75], [0.42, 1.8], [0.54, 0.75], [0.76, 0.7], [1, 0]]), izqB: curva(p, [[0, 0], [0.32, -0.35], [0.54, -0.45], [0.76, -0.4], [1, 0]]), izqC: curva(p, [[0, 0], [0.32, 0.9], [0.44, 0.15], [1, 0]]),
+        salto: curva(p, [[0, 0], [0.16, 0], [0.34, 0.14], [0.48, 0], [1, 0]]), pD: 0.4, paso: [0.14, 0.48], alza: 0.2 }),
+      fuerte: (p) => ({ cad: curva(p, [[0, -0.5], [0.16, -0.55], [0.36, 0.4], [0.62, 0.34], [1, 0]]), baja: curva(p, [[0, 0.1], [0.16, 0.08], [0.36, 0.24], [0.66, 0.2], [1, 0]]), av: curva(p, [[0, -0.09], [0.16, -0.1], [0.36, 0.18], [0.66, 0.14], [1, 0]]),
+        tGiro: curva(p, [[0, -0.45], [0.16, -0.5], [0.38, 0.4], [0.66, 0.3], [1, 0]]), tIncl: curva(p, [[0, 0.24], [0.16, 0.32], [0.38, -0.7], [0.66, -0.58], [1, 0]]),
+        brazoA: curva(p, [[0, 2.8], [0.16, 2.95], [0.27, 1.8], [0.38, 0.6], [0.66, 0.55], [1, 0]]), brazoB: curva(p, [[0, -0.2], [0.16, -0.25], [0.38, 0.3], [0.66, 0.25], [1, 0]]), codo: curva(p, [[0, 0.9], [0.16, 1.0], [0.27, 0.1], [1, 0]]),
+        izqA: curva(p, [[0, 2.6], [0.16, 2.75], [0.27, 1.7], [0.38, 0.7], [0.66, 0.6], [1, 0]]), izqB: curva(p, [[0, -0.35], [0.38, -0.5], [0.66, -0.4], [1, 0]]), izqC: curva(p, [[0, 0.8], [0.16, 0.9], [0.27, 0.15], [1, 0]]), pD: 0.5, paso: [0.04, 0.3], alza: 0.14 }),
+      carga: (p) => ({ cad: -0.5, baja: 0.1 + Math.sin(p * 38) * 0.004, av: -0.09, tGiro: -0.45, tIncl: 0.24, brazoA: 2.8, brazoB: -0.2, codo: 0.9 + Math.sin(p * 41) * 0.02, izqA: 2.6, izqB: -0.35, izqC: 0.8 }),
+      honda: (p) => ({ cad: curva(p, [[0, 0], [0.3, -0.35], [0.6, 0.3], [1, 0]]), baja: curva(p, [[0, 0], [0.3, 0.05], [0.6, 0.07], [1, 0]]), tGiro: curva(p, [[0, 0], [0.3, -0.5], [0.6, 0.4], [1, 0]]), tIncl: curva(p, [[0, 0], [0.3, 0.15], [0.6, -0.2], [1, 0]]), brazoA: curva(p, [[0, 0], [0.3, 2.6], [0.6, 1.1], [1, 0]]), codo: curva(p, [[0, 0], [0.3, 1.1], [0.55, 0], [1, 0]]), izqA: curva(p, [[0, 0], [0.3, 1.2], [0.6, 0.1], [1, 0]]) }),
+      // le pegaron: el cuerpo se dobla y retrocede un paso, según de dónde vino
+      golpeado: (p) => ({ baja: curva(p, [[0, 0], [0.22, 0.1], [1, 0]]), av: curva(p, [[0, 0], [0.22, -0.1], [1, 0]]), tIncl: curva(p, [[0, 0], [0.16, 0.42], [0.45, 0.2], [1, 0]]), tGiro: curva(p, [[0, 0], [0.18, 0.4], [1, 0]]), izqA: curva(p, [[0, 0], [0.2, 1.1], [1, 0]]), izqC: curva(p, [[0, 0], [0.2, 1.0], [1, 0]]), brazoA: curva(p, [[0, 0], [0.2, 0.7], [1, 0]]), codo: curva(p, [[0, 0], [0.2, 0.9], [1, 0]]) }),
+      bloqueo: () => ({ cad: -0.25, baja: 0.09, tIncl: -0.08, brazoA: 1.25, brazoB: 0.5, codo: 0.75, muneca: 1.25, izqA: 1.2, izqB: -0.45, izqC: 0.95 }),
     };
+    const CAMPOS = ['cad', 'baja', 'av', 'tGiro', 'tIncl', 'tLado', 'brazoA', 'brazoB', 'codo', 'muneca', 'izqA', 'izqB', 'izqC', 'salto'];
+    const PF = {}, P0 = {}; for (const c of CAMPOS) PF[c] = P0[c] = 0; // la pose que se ve y la que había al cambiar de acción (se funden: nunca salta)
+    let quePose = null, tFunde = 1, muerdo = 0; const FUNDE = 0.075;
+    // los pies: al empezar un golpe quedan clavados en el piso; el que da el paso va hasta su lugar
+    const pies = { peso: 0, L: new V3(), R: new V3(), L0: new V3(), R0: new V3(), act: null };
+    const pv = new V3(), pw = new V3(), hc = new V3();
+    const pisoEn = (x, z) => (HP.piso || M.alturaEn)(x, z);
     let rodando = false;
     let tCuadro = 0.016;
     function poner(N, dt, rumbo) {
@@ -189,32 +219,90 @@
       tCuadro = dt;
       const H = N.huesos;
       F.set(Math.sin(rumbo), 0, Math.cos(rumbo)); R.set(-Math.cos(rumbo), 0, Math.sin(rumbo)); // R: el lado derecho del chico
-      let pose = null;
-      const a = J.accion;
-      if (a && a.tipo === 'ataque') pose = POSES[a.nombre](a.t / ATAQUES[a.nombre].dur);
-      else if (a && a.tipo === 'honda') pose = POSES.honda(a.t / a.dur);
-      else if (a && a.tipo === 'golpeado') pose = POSES.golpeado(a.t / a.dur);
-      else if (J.cargando >= 0.25) pose = POSES.carga();
-      // voltereta: todo el cuerpo gira hacia adelante alrededor de la cintura
+      const a = J.accion; let nombre = null, pose = null, p = 0;
+      if (a && a.tipo === 'ataque') { nombre = a.nombre; p = a.t / ATAQUES[a.nombre].dur; }
+      else if (a && a.tipo === 'honda') { nombre = 'honda'; p = a.t / a.dur; }
+      else if (a && a.tipo === 'golpeado') { nombre = 'golpeado'; p = a.t / a.dur; }
+      else if (!a && J.bloqueando) nombre = 'bloqueo';
+      else if (!a && J.cargando >= 0.25) { nombre = 'carga'; p = J.cargando; }
+      if (nombre) pose = POSES[nombre](Math.min(1, p) || p);
+      const clave = a && nombre ? a : nombre;
+      if (clave !== quePose) { quePose = clave; tFunde = 0; for (const c of CAMPOS) P0[c] = PF[c]; }
+      tFunde += dt; const f = Math.min(1, tFunde / FUNDE), fs = f * f * (3 - 2 * f);
+      for (const c of CAMPOS) { const v = (pose && pose[c]) || 0; PF[c] = P0[c] + (v - P0[c]) * fs; }
+      // voltereta: todo el cuerpo gira hacia adelante alrededor de la cintura, hecho una bolita, y sale agachado
       if (a && a.tipo === 'esquive') {
-        const p = Math.min(1, a.t / a.dur), ang = curva(p, [[0, 0], [0.85, Math.PI * 2], [1, Math.PI * 2]]), piv = 0.45;
-        N.modelo.rotation.x = ang; N.modelo.position.y += piv - piv * Math.cos(ang); N.modelo.position.z = -piv * Math.sin(ang) * 0.6;
-        rotW(H.Spine, R, 0.6); rotW(H.LeftUpLeg, R, 1.2); rotW(H.RightUpLeg, R, 1.2); rotW(H.LeftLeg, R, -1.6); rotW(H.RightLeg, R, -1.6);
-        rodando = true;
-      } else if (rodando) { N.modelo.position.z = 0; rodando = false; }
-      if (J.bloqueando && !a) {
-        rotW(H.Spine1, R, -0.15);
-        rotW(H.RightArm, R, 1.45); rotW(H.LeftArm, R, 1.45);
-        rotW(H.RightForeArm, U, 1.25); rotW(H.LeftForeArm, U, -1.25);
-      }
-      if (pose) {
-        if (pose.tGiro) rotW(H.Spine1, U, pose.tGiro);
-        if (pose.tIncl) rotW(H.Spine1, R, -pose.tIncl);
-        if (pose.brazoA) rotW(H.RightArm, R, pose.brazoA);
-        if (pose.brazoB) rotW(H.RightArm, U, pose.brazoB);
-        if (pose.salto) N.modelo.position.y += pose.salto;
-      }
+        const q = Math.min(1, a.t / a.dur), ang = curva(q, [[0, 0], [0.1, 0.25], [0.82, Math.PI * 2], [1, Math.PI * 2]]), piv = 0.45, bola = curva(q, [[0, 0.25], [0.2, 1], [0.7, 1], [1, 0.3]]);
+        N.modelo.rotation.x = ang; N.modelo.position.y += piv - piv * Math.cos(ang) - 0.1 * bola; N.modelo.position.z = (N.baseZ || 0) - piv * Math.sin(ang) * 0.6;
+        rotW(H.Spine, R, -0.5 * bola); rotW(H.Spine1, R, -0.4 * bola); rotW(H.Neck, R, -0.5 * bola); rotW(H.LeftUpLeg, R, 1.7 * bola); rotW(H.RightUpLeg, R, 1.5 * bola); rotW(H.LeftLeg, R, -2.0 * bola); rotW(H.RightLeg, R, -1.8 * bola);
+        rotW(H.LeftArm, R, 1.1 * bola); rotW(H.RightArm, R, 1.1 * bola); rotW(H.LeftForeArm, R, 0.9 * bola); rotW(H.RightForeArm, R, 0.9 * bola);
+        rodando = true; pies.peso = 0; pies.act = null;
+      } else if (rodando) { N.modelo.position.z = N.baseZ || 0; rodando = false; }
+      else apoyarCuerpo(N, H, a, pose, p, dt, rumbo);
+      const at = a && a.tipo === 'ataque' ? ATAQUES[a.nombre] : null; if (at) entreCuadros(H, a, at, dt);
+      blandir(H, PF);
+      // la cabeza sigue mirando al frente aunque el cuerpo gire
+      const gira = PF.tGiro + PF.cad; if (Math.abs(gira) > 0.01) rotW(H.Neck, U, -gira * 0.75); if (PF.tIncl) rotW(H.Neck, R, -PF.tIncl * 0.6);
+      if (PF.izqA) rotW(H.LeftArm, R, PF.izqA);
+      if (PF.izqB) rotW(H.LeftArm, U, PF.izqB);
+      if (PF.izqC) rotW(H.LeftForeArm, R, PF.izqC);
       ubicarPalo(H);
+    }
+    // el torso y el brazo de la espada
+    function blandir(H, P) {
+      if (P.tGiro) rotW(H.Spine1, U, P.tGiro);
+      if (P.tIncl) { rotW(H.Spine, R, P.tIncl * 0.45); rotW(H.Spine1, R, P.tIncl * 0.55); }
+      if (P.tLado) rotW(H.Spine, F, P.tLado);
+      if (P.brazoA) rotW(H.RightArm, R, P.brazoA);
+      if (P.brazoB) rotW(H.RightArm, U, P.brazoB);
+      if (P.codo) rotW(H.RightForeArm, R, P.codo);
+    }
+    // la espada va tan rápido que de un cuadro al otro recorre medio círculo: la estela se arma también con los momentos del medio
+    const PM = {}, guarda = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()]; let tEst = 0, aEst = null;
+    function entreCuadros(H, a, A, dt) {
+      if (aEst !== a) { aEst = a; tEst = a.t; }
+      const t0 = Math.max(tEst, A.corta[0] * A.dur), t1 = Math.min(a.t, A.corta[1] * A.dur), n = Math.min(6, Math.ceil((t1 - t0) / 0.007)); tEst = a.t;
+      if (n < 1) return;
+      const hs = [H.Spine, H.Spine1, H.RightArm, H.RightForeArm]; hs.forEach((h, i) => guarda[i].copy(h.quaternion));
+      for (let i = 1; i < n; i++) {
+        const q = POSES[a.nombre]((t0 + (t1 - t0) * i / n) / A.dur); for (const c of CAMPOS) PM[c] = q[c] || 0;
+        blandir(H, PM); hojaEnMano(H, PM.muneca); IMP.pasar(hojaB, hojaP, (t1 - t0) * (1 - i / n));
+        hs.forEach((h, k) => h.quaternion.copy(guarda[k])); H.Spine.updateMatrixWorld(true);
+      }
+    }
+    // cadera y piernas de los golpes: el peso pasa de una pierna a la otra y los pies pisan de verdad
+    function apoyarCuerpo(N, H, a, pose, p, dt, rumbo) {
+      const golpea = !!(a && a.tipo === 'ataque' && pose), hay = golpea || PF.baja > 0.004 || PF.baja < -0.004 || Math.abs(PF.cad) > 0.01;
+      if (!hay && pies.peso <= 0) { pies.act = null; return; }
+      if (!H.LeftFoot || !HP.ikPierna) return;
+      // dónde los deja la animación
+      H.LeftFoot.getWorldPosition(hc); const lx = hc.x, ly = hc.y, lz = hc.z; H.RightFoot.getWorldPosition(hc); const rx = hc.x, ry = hc.y, rz = hc.z;
+      if (golpea && pies.act !== a) { pies.act = a; pies.L0.copy(pies.peso > 0.5 ? pies.L : pv.set(lx, ly, lz)); pies.R0.copy(pies.peso > 0.5 ? pies.R : pw.set(rx, ry, rz)); pies.piso = false; pies.peso = 1; }
+      if (!golpea) pies.act = null;
+      const suelta = golpea ? curva(p, [[0, 1], [0.78, 1], [1, 0]]) : Math.max(0, pies.peso - dt * 9); pies.peso = suelta;
+      // el cuerpo: baja, va adelante y gira la cadera
+      N.modelo.position.y += PF.salto - PF.baja; N.modelo.position.z += PF.av; N.modelo.updateMatrixWorld(true);
+      if (PF.cad) rotW(H.Hips, U, PF.cad); H.Hips.updateMatrixWorld(true);
+      const sR = Math.cos(rumbo), sF = Math.sin(rumbo), px = jugador.pos.x, pz = jugador.pos.z, tob = N.tobillo || 0.09;
+      const poner1 = (lado, obj, o0, ax, ay, az, muslo, pierna, pie, s) => {
+        if (golpea) {
+          const va = pose[lado]; obj.copy(o0);
+          if (va != null) { // da el paso
+            const k = curva(p, [[pose.paso[0], 0], [pose.paso[1], 1]]), gx = px + sF * va + sR * 0.1 * s, gz = pz + Math.cos(rumbo) * va - Math.sin(rumbo) * 0.1 * s;
+            obj.x += (gx - obj.x) * k; obj.z += (gz - obj.z) * k; obj.y = pisoEn(obj.x, obj.z) + tob + Math.sin(k * Math.PI) * pose.alza;
+            if (k >= 1 && !pies.piso) { pies.piso = true; const fu = a.nombre === 'fuerte' || a.nombre === 'g3'; IMP.polvo(obj.x, obj.y - tob, obj.z, fu ? 7 : 3, fu ? 1.6 : 0.8, undefined, fu ? 0.42 : 0.28); }
+          } else { // el de atrás, clavado; si el cuerpo se fue lejos, lo arrastra con la punta
+            const dx = obj.x - px, dz = obj.z - pz, d = Math.hypot(dx, dz), m = 0.44; if (d > m) { obj.x = px + dx / d * m; obj.z = pz + dz / d * m; o0.x = obj.x; o0.z = obj.z; }
+            obj.y = pisoEn(obj.x, obj.z) + tob + Math.max(0, d - 0.3) * 0.25;
+          }
+          if (PF.salto > 0.02) obj.y += PF.salto * 0.7;
+        }
+        // hacia la animación (al terminar) o el golpe
+        pv.set(ax, ay, az); if (suelta > 0) { const w = suelta * suelta * (3 - 2 * suelta); pv.lerp(obj, w); if (w < 1 && golpea) pv.y += Math.sin(w * Math.PI) * 0.05; }
+        HP.ikPierna(muslo, pierna, pie, pv);
+      };
+      poner1('pI', pies.L, pies.L0, lx, ly, lz, H.LeftUpLeg, H.LeftLeg, H.LeftFoot, 1);
+      poner1('pD', pies.R, pies.R0, rx, ry, rz, H.RightUpLeg, H.RightLeg, H.RightFoot, -1);
     }
     // la espada de madera (la que talló Don Ramón): cruzada en la espalda, y en la mano al pelear.
     // Origen en el puño, la hoja sube por +Y
@@ -238,13 +326,27 @@
     palo.visible = false; escena.add(palo);
     let enMano = 0; // 0 = en la espalda, 1 = en la mano
     const pe = new V3(), ejeX = new V3(), ejeZ = new V3(), mE = new THREE.Matrix4(), qE = new THREE.Quaternion();
-    const pa = new V3(), pb = new V3(), dirP = new V3();
+    const pa = new V3(), pb = new V3(), dirP = new V3(), hojaB = new V3(), hojaP = new V3(), dirM = new V3();
+    const BLANCO = new THREE.Color(0.95, 0.97, 1), CALIDO = new THREE.Color(1, 0.86, 0.6), ORO = new THREE.Color(1, 0.74, 0.25);
+    // hacia dónde apunta la hoja y dónde quedan su base y su punta
+    function hojaEnMano(H, muneca) {
+      H.RightForeArm.getWorldPosition(pa); H.RightHand.getWorldPosition(pb);
+      dirP.subVectors(pb, pa); if (dirP.lengthSq() < 1e-6) return false; dirP.normalize();
+      // con el brazo colgando, el palo va inclinado hacia adelante (si no, se clava en el piso)
+      if (dirP.y < -0.3) dirP.addScaledVector(F, (-dirP.y - 0.3) * 1.6).normalize();
+      if (muneca) dirP.applyAxisAngle(U, muneca); // la muñeca llega un poco después que el brazo: la hoja da un latigazo
+      hojaB.copy(dirP).multiplyScalar(0.1).add(pb); hojaP.copy(dirP).multiplyScalar(0.86).add(pb); return true;
+    }
+    // subiéndose o bajándose de un vehículo: la espada va en la espalda, donde esté el cuerpo de verdad
+    jugador.paloEnEspalda = (N) => {
+      const H = N.huesos; if (!H.Spine2) return; const o = jugador.objeto; palo.visible = o.visible; if (!o.visible) return;
+      o.updateMatrixWorld(true); o.getWorldQuaternion(qE); const f = new V3(0, 0, 1).applyQuaternion(qE), u = new V3(0, 1, 0).applyQuaternion(qE), l = new V3(-1, 0, 0).applyQuaternion(qE);
+      H.Spine2.getWorldPosition(pe).addScaledVector(f, -0.27).addScaledVector(u, 0.24).addScaledVector(l, 0.2); u.multiplyScalar(-0.86).addScaledVector(l, -0.5).normalize(); f.negate(); l.crossVectors(u, f).normalize();
+      palo.quaternion.setFromRotationMatrix(mE.makeBasis(l, u, f)); palo.position.copy(pe);
+    };
     function ubicarPalo(H) {
       if (!H.RightHand || !H.RightForeArm) return;
-      H.RightForeArm.getWorldPosition(pa); H.RightHand.getWorldPosition(pb);
-      dirP.subVectors(pb, pa); if (dirP.lengthSq() < 1e-6) return; dirP.normalize();
-      // con el brazo colgando, el palo va inclinado hacia adelante (si no, se clava en el piso)
-      if (dirP.y < -0.3) { dirP.addScaledVector(F, (-dirP.y - 0.3) * 1.6).normalize(); }
+      if (!hojaEnMano(H, PF.muneca)) return;
       // en la mano: el filo mira hacia adelante
       ejeX.copy(F).addScaledVector(dirP, -F.dot(dirP)); if (ejeX.lengthSq() < 0.01) ejeX.copy(U).addScaledVector(dirP, -U.dot(dirP)); ejeX.normalize(); ejeZ.crossVectors(ejeX, dirP);
       pb.addScaledVector(dirP, 0.075); palo.quaternion.setFromRotationMatrix(mE.makeBasis(ejeX, dirP, ejeZ)); palo.position.copy(pb);
@@ -252,13 +354,16 @@
       enMano = Math.max(0, Math.min(1, enMano + (usa ? 1 : -1) * tCuadro * (usa ? 9 : 4)));
       if (enMano < 1 && H.Spine2) {
         // en la espalda: cruzada sobre la mochila, el puño asoma por el hombro derecho
-        H.Spine2.getWorldPosition(pe); dirP.copy(U).multiplyScalar(-0.86).addScaledVector(R, -0.5).normalize();
+        H.Spine2.getWorldPosition(pe); dirM.copy(dirP); dirP.copy(U).multiplyScalar(-0.86).addScaledVector(R, -0.5).normalize();
         ejeZ.copy(F).multiplyScalar(-1); ejeX.crossVectors(dirP, ejeZ).normalize();
         pe.addScaledVector(F, -0.27).addScaledVector(U, 0.24).addScaledVector(R, 0.2);
         qE.setFromRotationMatrix(mE.makeBasis(ejeX, dirP, ejeZ));
-        const k = enMano * enMano * (3 - 2 * enMano); palo.position.lerp(pe, 1 - k); palo.quaternion.slerp(qE, 1 - k);
+        const k = enMano * enMano * (3 - 2 * enMano); palo.position.lerp(pe, 1 - k); palo.quaternion.slerp(qE, 1 - k); dirP.copy(dirM);
       }
       palo.visible = true;
+      // la estela sale del recorrido verdadero de la hoja
+      const a = J.accion, A = a && a.tipo === 'ataque' && ATAQUES[a.nombre], q = A ? a.t / A.dur : 0, corta = !!A && q >= A.corta[0] && q <= A.corta[1];
+      IMP.estela(hojaB, hojaP, corta, J.pausa > 0 ? tCuadro * 0.06 : tCuadro, J.contra > 0 ? ORO : a && a.nombre === 'fuerte' ? CALIDO : BLANCO);
     }
     jugador.pose = (N, dt, rumbo) => poner(N, dt, rumbo);
 
@@ -302,6 +407,7 @@
           gltf.altoHuesos = isFinite(yMax - yMin) ? (yMax - yMin) * 1.17 : 1; // (el último hueso es el de la cabeza: falta la frente)
           return gltf;
         }) : Promise.reject(new Error('sin ' + glb));
+        modelos[glb].catch(() => { delete modelos[glb]; delete listos[glb]; }); // si no se pudo bajar, la próxima vez se pide de nuevo
       }
       return modelos[glb];
     }
@@ -314,11 +420,12 @@
     }
     const ROLES = { idle: 'Idle', walk: 'Walk', run: 'Run', hit: 'Hit', death: 'Death', attack: 'Attack', roar: 'Scream' };
     // brillo de aviso (rojo), de golpe (blanco) y de esencia: se suma a la luz propia del modelo (ojos, grietas)
+    const uLuna = { value: 0 }; // 1 = noche cerrada: la luna marca el borde del cuerpo, así se recortan del fondo oscuro
     function conBrillo(mat) {
       const u = { value: new THREE.Color(0, 0, 0) };
       mat.onBeforeCompile = (sh) => {
-        sh.uniforms.uDest = u;
-        sh.fragmentShader = 'uniform vec3 uDest;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uDest;');
+        sh.uniforms.uDest = u; sh.uniforms.uLuna = uLuna;
+        sh.fragmentShader = 'uniform vec3 uDest; uniform float uLuna;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += uDest + uLuna * (vec3(0.30, 0.42, 0.62) * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6) * mix(0.28, 1.0, smoothstep(6.0, 24.0, vViewPosition.z)) + diffuseColor.rgb * vec3(0.16, 0.18, 0.22));');
       };
       mat.customProgramCacheKey = () => 'monstruo-brillo';
       return u.value;
@@ -327,7 +434,7 @@
     function precalentar(tipos) {
       return Promise.all([...new Set(tipos)].map((t) => FAMILIAS[t] && FAMILIAS[t].glb).filter(Boolean).map((glb) => listos[glb] || (listos[glb] = modelo(glb).then((gltf) => new Promise((ok) => {
         // una copia diminuta frente a la cámara durante dos cuadros: la placa de video ya queda con todo cargado
-        const m = copiar(gltf.scene), g = new THREE.Group(); m.traverse((n) => { if (!n.isMesh) return; n.frustumCulled = false; n.castShadow = true; const v = [].concat(n.material).map((mt) => { const cm = mt.clone(); cm.metalness = 0; conBrillo(cm); return cm; }); n.material = v.length === 1 ? v[0] : v; });
+        const m = copiar(gltf.scene), g = new THREE.Group(); m.traverse((n) => { if (!n.isMesh) return; n.frustumCulled = false; n.castShadow = true; const v = [].concat(n.material).map((mt) => { const cm = mt.clone(); cm.metalness = 0; conBrillo(cm); if (HP.velar) HP.velar(cm); return cm; }); n.material = v.length === 1 ? v[0] : v; });
         m.scale.multiplyScalar(0.001); g.add(m); g.position.copy(camara.position).addScaledVector(camara.getWorldDirection(new V3()), 1); escena.add(g);
         let n = 0; const f = () => { if (++n < 4) return requestAnimationFrame(f); escena.remove(g); ok(); }; requestAnimationFrame(f);
       })).catch(() => {}))));
@@ -351,7 +458,7 @@
       pintarBarra(e);
       if (ES.color) { e.aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: texAura, color: ES.color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.25 })); e.aura.scale.setScalar(e.alto * 1.6); e.aura.position.y = e.alto * 0.5; e.g.add(e.aura); }
       if (opciones.propio) { e.g.add(opciones.propio); e.g.scale.setScalar(1); enemigos.push(e); return e; } // el dragón trae su cuerpo y su cerebro (dragon.js)
-      modelo(F.glb).then((gltf) => {
+      const ponerCuerpo = () => modelo(F.glb).then((gltf) => {
         if (e.quitado) return;
         const m = copiar(gltf.scene);
         m.scale.multiplyScalar(F.alto / gltf.altoHuesos);
@@ -359,7 +466,7 @@
         m.traverse((n) => {
           if (!n.isMesh) return; n.castShadow = true; e.mallas.push(n); n.frustumCulled = false;
           n.material = (Array.isArray(n.material) ? n.material : [n.material]).map((mt) => {
-            const cm = mt.clone(); cm.metalness = 0; if (cm.emissiveMap) cm.emissiveIntensity = 1.8; e.brillos.push(conBrillo(cm));
+            const cm = mt.clone(); cm.metalness = 0; if (cm.emissiveMap) cm.emissiveIntensity = 1.8; e.brillos.push(conBrillo(cm)); if (HP.velar) HP.velar(cm);
             if (tinte) cm.color.lerp(tinte, 0.3);
             if (esencia === 'sombra') { cm.transparent = true; cm.color.multiplyScalar(0.55); }
             e.mats.push(cm); return cm;
@@ -371,7 +478,8 @@
         for (const [rol, n] of Object.entries(ROLES)) e.anim[rol] = rol === 'attack' && F.fuerte ? 'AttackHeavy' : n;
         for (const rol of ['death', 'attack', 'hit', 'roar']) { const a = e.acc[e.anim[rol]]; if (a) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } }
         jugar(e, 'idle'); e.acc.Idle.time = Math.random() * 4;
-      }).catch((err) => console.warn('[combate] sin modelo ' + F.glb, err));
+      }).catch((err) => { console.warn('[combate] sin modelo ' + F.glb, err); if (!e.quitado) setTimeout(() => { if (!e.quitado) ponerCuerpo(); }, 4000); });
+      ponerCuerpo();
       enemigos.push(e); return e;
     }
     // vel: a qué velocidad corre la animación (para que los pies y los golpes coincidan con el juego)
@@ -394,16 +502,29 @@
     }
     function aturdir(e, seg) { if (e.estado === 'muere' || e.estado === 'aparece') return; e.estado = 'aturdido'; e.t = 0; e.tAturdido = seg; e.vx = e.vz = 0; e.hop = 0; jugar(e, 'hit', 0.1, true, 2 / Math.max(0.8, seg)); }
     // dano a un monstruo; rompe: el golpe fuerte y el contraataque frenan incluso a los que aguantan
-    function danarEnemigo(e, dano, dirX, dirZ, empuje, rompe = false) {
+    // conHoja: las chispas salen de donde toca la hoja; si no (piedras, Brasa, trampas), del costado que recibe
+    const CHISPA = { esqueleto: [1, 0.93, 0.75], warrok: [1, 0.7, 0.3], maw: [1, 0.7, 0.3], calabaza: [1, 0.55, 0.15] }, ptoG = new V3(), alMover = [];
+    function puntoDeGolpe(e, dx, dz) {
+      let mejor = 1e9; const y0 = e.y + e.vueloActual;
+      for (let i = 0; i <= 6; i++) { pe.copy(hojaB).lerp(hojaP, i / 6); const d = Math.hypot(pe.x - e.x, pe.z - e.z); if (d < mejor) { mejor = d; ptoG.copy(pe); } }
+      let ux = ptoG.x - e.x, uz = ptoG.z - e.z; const l = Math.hypot(ux, uz); if (l > 1e-3) { ux /= l; uz /= l; } else { ux = -dx; uz = -dz; }
+      const q = Math.min(l, e.T.radio * 0.6); ptoG.x = e.x + ux * q; ptoG.z = e.z + uz * q; ptoG.y = Math.max(y0 + e.alto * 0.25, Math.min(y0 + e.alto * 0.85, ptoG.y)); return ptoG;
+    }
+    function danarEnemigo(e, dano, dirX, dirZ, empuje, rompe = false, conHoja = false) {
       if (e.estado === 'muere' || e.estado === 'aparece') return;
       if (e.filtro) dano = e.filtro(dano, rompe || J.contra > 0); // el escudo de los jefes de las grietas sin fin
       if (e.estado === 'aturdido' && !dano) { pintarBarra(e); SON.en(e).golpe(1, true); return; }
-      e.vida -= dano; e.flash = 0.18; pintarBarra(e); if (e.alGolpe) e.alGolpe(dano); e.barra.s.visible = true;
+      e.vida -= dano; e.flash = 0.1; pintarBarra(e); if (e.alGolpe) e.alGolpe(dano); e.barra.s.visible = true;
       const aguanta = e.T.aguanta && !rompe && !(J.contra > 0);
-      if (!aguanta) { e.vx = dirX * empuje; e.vz = dirZ * empuje; }
-      particulas(6, 'estrella', e.x, e.y + e.vueloActual + e.alto * 0.5, e.z, 3);
+      // el empujón depende de la fuerza y del tamaño: a un Warrok apenas lo corre
+      const peso = Math.max(0.8, Math.pow(e.alto / 1.7, 1.6)), sale = empuje / peso * (aguanta ? 0.3 : 1);
+      if (empuje) { e.vx = dirX * sale; e.vz = dirZ * sale; const c = Math.cos(e.h), s = Math.sin(e.h), g = Math.min(9, 2.2 + sale * 0.75) * (aguanta ? 0.35 : 1); e.incVX = (e.incVX || 0) + (dirX * s + dirZ * c) * g; e.incVZ = (e.incVZ || 0) - (dirX * c - dirZ * s) * g; }
+      const fz = Math.min(2, dano * 0.6 * (J.contra > 0 ? 1.3 : 1)), ver = () => { const punto = conHoja ? puntoDeGolpe(e, dirX, dirZ) : ptoG.set(e.x - dirX * e.T.radio * 0.6, e.y + e.vueloActual + e.alto * 0.55, e.z - dirZ * e.T.radio * 0.6);
+      IMP.chispas(punto, dirX, dirZ, fz, CHISPA[e.tipo]); IMP.polvo(punto.x, punto.y - 0.1, punto.z, 2 + Math.round(fz), 0.9, 0xb8ab93, 0.24, dirX * 0.8, dirZ * 0.8); };
+      if (conHoja) alMover.push(ver); else ver(); // con la espada: recién cuando la hoja está dibujada sobre el monstruo
+      if (sale > 3 && !e.T.vuela) IMP.polvo(e.x, e.y, e.z, 3 + Math.round(sale * 0.4), 1.1, undefined, 0.36, dirX * 0.9, dirZ * 0.9);
       SON.en(e).golpe(dano, e.T.aguanta); if (e.vida > 0 && Math.random() < 0.6) SON.en(e).quejido(e.T.voz, e.tipo);
-      J.hitstop = 0.07; J.sacudon = Math.max(J.sacudon, 0.12);
+      const cae = e.vida <= 0; J.hitstop = Math.max(J.hitstop, Math.min(0.13, 0.04 + fz * 0.045 + (cae ? 0.03 : 0))); J.sacudon = Math.max(J.sacudon, 0.07 + fz * 0.09);
       if (e.vida <= 0) { e.estado = 'muere'; e.t = 0; e.hop = 0; jugar(e, 'death', 0.12, true, 2.3); SON.en(e).muere(e.T.voz, e.tipo); e.barra.s.visible = false; if (J.fijado === e) J.fijado = null; return; }
       const seguido = !rompe && !(J.contra > 0) && e.vidaMax >= 4 && e.estado !== 'aturdido';
       e.racha = seguido && e.tRacha > 0 ? e.racha + 1 : 1; e.tRacha = 1.4;
@@ -417,7 +538,7 @@
     const aSalvo = (e, p) => !e.oleada && enFogata(p.x, p.z); // en una oleada la fogata no protege
     function actualizarEnemigo(e, dt) {
       e.t += dt; e.tAtaque -= dt; e.tRacha -= dt;
-      if (e.cerebro) { e.flash = Math.max(0, e.flash - dt); e.cerebro(e, dt); return; }
+      e.flash = Math.max(0, e.flash - (J.hitstop > 0 ? tCuadro * 0.6 : dt)); if (e.cerebro) { e.cerebro(e, dt); return; }
       const B = e.blanco && e.blanco(e); // en la defensa del pueblo van por la fuente, no por vos
       const p = B || jugador.pos, dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), T = e.T;
       let mover = 0, girarA = null, vueloObj = T.vuela || 0;
@@ -527,7 +648,7 @@
       }
       // girar y moverse
       if (girarA !== null) { let dd = girarA - e.h; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); e.h += dd * Math.min(1, dt * 8); }
-      const k = Math.exp(-6 * dt); e.vx *= k; e.vz *= k;
+      const k = Math.exp(-5.2 * dt); e.vx *= k; e.vz *= k;
       let mx = e.vx + Math.sin(e.h) * mover, mz = e.vz + Math.cos(e.h) * mover;
       // no se encimen entre ellos
       for (const o of enemigos) { if (o === e) continue; const ox = e.x - o.x, oz = e.z - o.z, od = Math.hypot(ox, oz), min = e.T.radio + o.T.radio + 0.2; if (od < min && od > 1e-3) { mx += ox / od * (min - od) * 6; mz += oz / od * (min - od) * 6; } }
@@ -539,14 +660,20 @@
       e.vueloActual += (vueloObj - e.vueloActual) * Math.min(1, dt * (e.estado === 'ataca' ? 12 : 3));
       const flota = T.vuela ? Math.sin(e.t * 3 + e.angRodeo) * 0.12 : 0;
       e.g.position.set(e.x, e.y + e.hop + e.vueloActual + flota, e.z); e.g.rotation.y = e.h;
+      // el cuerpo se va para el lado del golpe y vuelve, como un resorte
+      if (e.incVX || e.incX || e.incVZ || e.incZ) {
+        const h = Math.min(dt, 0.033); e.incVX = ((e.incVX || 0) - (e.incX || 0) * 150 * h) * Math.exp(-13 * h); e.incVZ = ((e.incVZ || 0) - (e.incZ || 0) * 150 * h) * Math.exp(-13 * h);
+        e.incX = Math.max(-0.5, Math.min(0.5, (e.incX || 0) + e.incVX * h)); e.incZ = Math.max(-0.5, Math.min(0.5, (e.incZ || 0) + e.incVZ * h));
+        if (Math.abs(e.incX) + Math.abs(e.incZ) + Math.abs(e.incVX) + Math.abs(e.incVZ) < 0.004) e.incX = e.incZ = e.incVX = e.incVZ = 0;
+        e.g.rotation.order = 'YXZ'; e.g.rotation.x = e.incX; e.g.rotation.z = e.incZ;
+      }
       // aviso: brilla rojo; golpe: destello blanco
       if (e.estado !== 'aparece') e.g.scale.set(1, 1, 1);
-      e.flash = Math.max(0, e.flash - dt);
       const rojo = e.estado === 'aviso' ? 0.5 + 0.5 * Math.sin(e.t * 30) : 0;
       const es = e.ES.color ? new THREE.Color(e.ES.color) : null;
       const oscuro = esNoche();
       for (const c of e.brillos) {
-        if (e.flash > 0) c.setScalar(0.4 * e.flash / 0.18);
+        if (e.flash > 0) c.setScalar(0.13 * e.flash / 0.1);
         else if (rojo > 0) c.setRGB(rojo * 0.24, rojo * 0.01, rojo * 0.01);
         else if (es) c.copy(es).multiplyScalar(0.05 + 0.02 * Math.sin(e.t * 4));
         else if (oscuro) c.setRGB(0.011, 0.014, 0.022); // de noche, un reflejo de luna para que se los vea venir
@@ -735,8 +862,8 @@
       if (J.inv > 0) return 'nada';
       const haciaEl = Math.atan2(ox - jugador.pos.x, oz - jugador.pos.z); let da = haciaEl - jugador.rumbo; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
       if (J.bloqueando && da < 1.3) {
-        if (J.tBloqueo < 0.28 && atacante) { aturdir(atacante, 1.6); J.contra = 1.6; mensaje('¡Contraataque!', 1, '#ffd36b'); SON.contra(); J.sacudon = 0.1; particulas(8, 'estrella', (ox + jugador.pos.x) / 2, jugador.pos.y + 1, (oz + jugador.pos.z) / 2, 3); return 'contra'; }
-        J.aguante -= 16; J.tAguante = 0.9; SON.bloqueo(); J.sacudon = 0.08;
+        if (J.tBloqueo < 0.28 && atacante) { aturdir(atacante, 1.6); J.contra = 1.6; mensaje('¡Contraataque!', 1, '#ffd36b'); SON.contra(); J.sacudon = 0.16; J.hitstop = J.pausa = 0.09; IMP.chispas(ptoG.copy(hojaB).lerp(hojaP, 0.5), Math.sin(haciaEl), Math.cos(haciaEl), 2, [1, 0.8, 0.3]); return 'contra'; }
+        J.aguante -= 16; J.tAguante = 0.9; SON.bloqueo(); J.sacudon = 0.1; J.pausa = 0.04; IMP.chispas(ptoG.copy(hojaB).lerp(hojaP, 0.5), -Math.sin(haciaEl), -Math.cos(haciaEl), 0.5);
         jugador.empuje.set(-Math.sin(haciaEl) * 3, 0, -Math.cos(haciaEl) * 3);
         if (J.aguante <= 0) { J.aguante = 0; J.bloqueando = false; mensaje('¡Guardia rota!', 1, '#ff8a65'); J.accion = { tipo: 'golpeado', t: 0, dur: 0.7 }; }
         return 'bloqueado';
@@ -745,7 +872,7 @@
       J.vida = Math.max(0, J.vida - dano); J.inv = 0.9 * D.inv; J.cargando = -1; J.bloqueando = false;
       J.accion = { tipo: 'golpeado', t: 0, dur: 0.32 };
       jugador.empuje.set(-Math.sin(haciaEl) * 6, 0, -Math.cos(haciaEl) * 6);
-      SON.duele(dano); J.sacudon = 0.25; dolor.style.opacity = '1'; setTimeout(() => { dolor.style.opacity = '0'; }, 160);
+      SON.duele(dano); J.sacudon = 0.25; J.pausa = 0.05; IMP.patada(-Math.sin(haciaEl), -Math.cos(haciaEl), 1.1); if (atacante) IMP.chispas(ptoG.set(jugador.pos.x + Math.sin(haciaEl) * 0.25, jugador.pos.y + 0.95, jugador.pos.z + Math.cos(haciaEl) * 0.25), -Math.sin(haciaEl), -Math.cos(haciaEl), 0.6, [1, 0.5, 0.3]); dolor.style.opacity = '1'; setTimeout(() => { dolor.style.opacity = '0'; }, 160);
       tHudVisible = 6;
       if (J.vida <= 0 && !(HP.sinFin && HP.sinFin.revivir())) morir();
       return 'dano';
@@ -782,7 +909,9 @@
     const lzFuego = document.createElement('canvas'); lzFuego.width = lzFuego.height = 64;
     { const x = lzFuego.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,230,150,1)'); g.addColorStop(0.4, 'rgba(255,140,40,.7)'); g.addColorStop(1, 'rgba(255,80,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
     const matBrillo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(lzFuego), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
-    const matLlama = new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, opacity: 0.9 }), matLlama2 = new THREE.MeshBasicMaterial({ color: 0xffe080, transparent: true, opacity: 0.85 });
+    const geoLuzPiso = new THREE.CircleGeometry(4.2, 28), ARRIBA = new THREE.Vector3(0, 1, 0); geoLuzPiso.rotateX(-Math.PI / 2);
+    const matLuzPiso = new THREE.MeshBasicMaterial({ map: matBrillo.map, color: 0xff9a4a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -4 });
+    const matLlama = new THREE.MeshBasicMaterial({ color: 0xff7a1c, transparent: true, opacity: 0.9 }), matLlama2 = new THREE.MeshBasicMaterial({ color: 0xffc24a, transparent: true, opacity: 0.85 });
     const matPiedraF = new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 1 }), matLena = new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: 1 });
     const libre = (x, z, r) => { v1.set(x, 0, z); M.colisiones.resolver(v1, r, null); return Math.hypot(v1.x - x, v1.z - z) < 0.01; };
     function lugarLibre(x, z) { for (let r = 0; r < 12; r += 1.5) for (let a = 0; a < 8; a++) { const px = x + Math.cos(a / 8 * 6.283) * r, pz = z + Math.sin(a / 8 * 6.283) * r; if (libre(px, pz, 1.4) && M.dentro(px, pz)) return [px, pz]; } return [x, z]; }
@@ -794,7 +923,8 @@
       if (HP.fusionar) HP.fusionar(g);
       const llama = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.7, 7), matLlama); llama.position.y = 0.45; g.add(llama);
       const llama2 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 6), matLlama2); llama2.position.y = 0.38; g.add(llama2);
-      const brillo = new THREE.Sprite(matBrillo); brillo.scale.set(2.4, 2.4, 1); brillo.position.y = 0.6; g.add(brillo);
+      const brillo = new THREE.Sprite(matBrillo); brillo.scale.set(1.9, 1.9, 1); brillo.position.y = 0.55; g.add(brillo);
+      const luzPiso = new THREE.Mesh(geoLuzPiso, matLuzPiso); luzPiso.position.y = 0.07; luzPiso.quaternion.setFromUnitVectors(ARRIBA, M.normalEn(x, z)); luzPiso.renderOrder = 2; g.add(luzPiso); // el fuego alumbra el piso alrededor
       escena.add(g);
       const f = { id, nombre, x, z, y, g, llama, llama2, brillo, col: M.colisiones.circulo(x, z, 0.55, 1) };
       fogatas.push(f);
@@ -934,6 +1064,7 @@
     // antes de mover al jugador: frena el movimiento mientras pega, bloquea o rueda
     // =====================================================================
     function antes(E, dt) {
+      if (HP.vehiculos && HP.vehiculos.subirse && HP.vehiculos.subirse.activo) { const Cp = Object.assign({}, E, { mx: 0, mz: 0, correr: false, saltar: false }); E.saltar = false; return Cp; }
       if (J.muerto) { const Cp = Object.assign({}, E, { mx: 0, mz: 0, correr: false, saltar: false }); E.saltar = false; return Cp; }
       const a = J.accion; let f = 1;
       if (a && (a.tipo === 'ataque' || a.tipo === 'honda')) f = 0.12;
@@ -952,9 +1083,10 @@
     let tRevisarPelea = 0, enPelea = false;
     function actualizar(dtReal) {
       // cámara lenta (esquive perfecto) y pausa corta al pegar (se siente el golpe)
-      J.lento = Math.max(0, J.lento - dtReal); J.hitstop = Math.max(0, J.hitstop - dtReal);
+      J.lento = Math.max(0, J.lento - dtReal); J.hitstop = Math.max(0, J.hitstop - dtReal); J.pausa = Math.max(0, J.pausa - dtReal);
+      while (alMover.length) alMover.pop()();
       const escalaEnemigos = J.hitstop > 0 ? 0.05 : J.lento > 0 ? 0.3 : 1;
-      const dt = dtReal;
+      const dt = dtReal, dtA = J.pausa > 0 ? dt * 0.06 : dt; jugador.ritmo = J.pausa > 0 ? 0.06 : 1; // al pegar, Nico también se frena un instante
       if (J.muerto) { J.tMuerto += dt; if (J.tMuerto > 2.4) reaparecer(); }
       // aguante: se recupera cuando no lo usás
       J.tAguante -= dt; if (J.tAguante <= 0 && !J.bloqueando) J.aguante = Math.min(100, J.aguante + 34 * (J.recupera || 1) * dt);
@@ -965,20 +1097,20 @@
       // la acción en curso
       const a = J.accion, r = jugador.rumbo;
       if (a) {
-        a.t += dt;
+        a.t += dtA;
         if (a.tipo === 'ataque') {
           const A = ATAQUES[a.nombre];
-          const av = a.t < A.activo[1] ? A.avance * (1 - a.t / A.activo[1]) : 0; jugador.empuje.set(Math.sin(a.dir) * av, 0, Math.cos(a.dir) * av);
+          const av = a.t < A.activo[1] ? A.avance * (1 - a.t / A.activo[1]) * (dtA / dt) : 0; jugador.empuje.set(Math.sin(a.dir) * av, 0, Math.cos(a.dir) * av);
           let dd = a.dir - r; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); jugador.fijarRumbo(r + dd * Math.min(1, dt * 20));
           if (a.t >= A.activo[0] && a.t <= A.activo[1]) {
             for (const e of enemigos) {
               if (a.golpeados.has(e) || e.estado === 'muere' || !alcanzable(e)) continue;
               const dx = e.x - jugador.pos.x, dz = e.z - jugador.pos.z, d = Math.hypot(dx, dz);
               let da = Math.atan2(dx, dz) - a.dir; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
-              if (d < A.alcance + e.T.radio && (da < A.angulo || d < 0.9)) { a.golpeados.add(e); danarEnemigo(e, A.dano * (J.fuerza || 1) * (J.contra > 0 ? 2 : 1), dx / (d || 1), dz / (d || 1), A.empuje, !!A.rompe); }
+              if (d < A.alcance + e.T.radio && (da < A.angulo || d < 0.9)) { a.golpeados.add(e); danarEnemigo(e, A.dano * (J.fuerza || 1) * (J.contra > 0 ? 2 : 1), dx / (d || 1), dz / (d || 1), A.empuje, !!A.rompe, true); a.t = Math.max(a.t, A.toque); J.pausa = J.hitstop; IMP.patada(Math.sin(a.dir), Math.cos(a.dir), 0.35 + A.dano * 0.42); }
             }
           }
-          if (a.t >= A.dur) { J.accion = null; J.tCombo = 0.45; if (J.cola) { const c = J.cola; J.cola = false; if (c === 'fuerte') golpeFuerte(); else pedirGolpe(); } }
+          if (a.t >= A.dur || (J.cola && a.t >= A.dur * A.sigue)) { J.accion = null; J.tCombo = 0.45; if (J.cola) { const c = J.cola; J.cola = false; if (c === 'fuerte') golpeFuerte(); else pedirGolpe(); } }
         } else if (a.tipo === 'esquive') {
           const p = a.t / a.dur, v = p < 0.75 ? 9.5 * (1 - p * 0.6) : 2; jugador.empuje.set(Math.sin(a.dir) * v, 0, Math.cos(a.dir) * v);
           if (a.t >= a.dur) J.accion = null;
@@ -993,7 +1125,7 @@
       jugador.rumboFijo = !!(J.accion && J.accion.tipo !== 'golpeado') || !!J.fijado || J.bloqueando;
       if (J.fijado && !J.accion) {
         const f = J.fijado, haciaF = Math.atan2(f.x - jugador.pos.x, f.z - jugador.pos.z); let dd = haciaF - r; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); jugador.fijarRumbo(r + dd * Math.min(1, dt * 10));
-        camaraTP.mirarHacia(Math.atan2(-(f.x - jugador.pos.x), -(f.z - jugador.pos.z)), 0.3);
+        // (la cámara de pelea lo sigue sola: camara-3d.js)
       } else if (J.bloqueando && !J.accion) {
         let cerca = null, dm = 5; for (const e of enemigos) { if (e.estado === 'muere') continue; const d = Math.hypot(e.x - jugador.pos.x, e.z - jugador.pos.z); if (d < dm) { dm = d; cerca = e; } }
         if (cerca) { const h = Math.atan2(cerca.x - jugador.pos.x, cerca.z - jugador.pos.z); let dd = h - r; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); jugador.fijarRumbo(r + dd * Math.min(1, dt * 14)); }
@@ -1001,12 +1133,13 @@
       marca.visible = !!J.fijado; if (J.fijado) marca.position.set(J.fijado.x, J.fijado.y + J.fijado.vueloActual + J.fijado.alto + 0.6 + J.fijado.hop, J.fijado.z);
       // monstruos, piedras, gemas, partículas
       for (const e of [...enemigos]) actualizarEnemigo(e, dt * escalaEnemigos);
-      actualizarPiedras(dt * escalaEnemigos); actualizarGemas(dt); actualizarParticulas(dt); actualizarEfectos(dt); spawnNoche(dt);
+      actualizarPiedras(dt * escalaEnemigos); IMP.actualizar(dt); actualizarGemas(dt); actualizarParticulas(dt); actualizarEfectos(dt); spawnNoche(dt);
       if (oleada && oleada.lista.every((e) => e.quitado)) terminarOleada(true);
       if (oleada && Math.hypot(jugador.pos.x - CLARO.x, jugador.pos.z - CLARO.z) > 45) { mensaje('Te alejaste: se terminó la oleada', 1.6); terminarOleada(false); }
       // fogatas que titilan
       const t = performance.now() / 1000;
-      for (const f of fogatas) { const k = 1 + Math.sin(t * 13 + f.x) * 0.08 + Math.sin(t * 7.3) * 0.06; f.llama.scale.set(1, k, 1); f.llama2.scale.set(1, 2 - k, 1); f.brillo.material.opacity = (0.75 + Math.sin(t * 11) * 0.15) * (HP.diaNoche ? 1 - 0.85 * HP.diaNoche.dia : 1); }
+      matLuzPiso.opacity = (HP.diaNoche ? 1 - HP.diaNoche.dia : 0) * (0.42 + Math.sin(t * 11) * 0.03 + Math.sin(t * 6.1) * 0.04);
+      for (const f of fogatas) { const k = 1 + Math.sin(t * 13 + f.x) * 0.08 + Math.sin(t * 7.3) * 0.06; f.llama.scale.set(1, k, 1); f.llama2.scale.set(1, 2 - k, 1); f.brillo.material.opacity = (0.36 + Math.sin(t * 11) * 0.06) * (HP.diaNoche ? 1 - 0.85 * HP.diaNoche.dia : 1); }
       // ¿hay pelea? (muestra los botones del celular y la vida)
       if ((tRevisarPelea -= dt) <= 0) {
         tRevisarPelea = 0.3;
@@ -1026,7 +1159,8 @@
     }
     // después de la cámara: el sacudón de los golpes
     function despuesCamara(dt) {
-      if (J.sacudon > 0) { const k = J.sacudon; camara.position.x += (Math.random() - 0.5) * k * 0.5; camara.position.y += (Math.random() - 0.5) * k * 0.5; J.sacudon = Math.max(0, J.sacudon - dt * 1.4); }
+      { const W = window.__mundo, dn = W && W.diaNoche; uLuna.value = dn && dn.dia != null ? Math.max(0, 1 - dn.dia * 1.6) : esNoche() ? 1 : 0; }
+      IMP.temblor(J.sacudon, dt); if (J.sacudon > 0) J.sacudon = Math.max(0, J.sacudon - dt * 1.4);
     }
 
     const api = {

@@ -240,8 +240,13 @@
     let conduciendo = null, cerca = null, tAviso = 0;
     // en la moto el chico va sentado de verdad: manos en el manubrio y pies en los estribos
     const jinete = { g: jugador.objeto, huesos: null, alza: 0.05, tobillo: 0.075 };
-    jugador.poseMontado = (N) => {
-      const v = conduciendo; if (!v || !v.moto || !N || !N.huesos) return;
+    const SB = HP.crearSubirse(jugador); // subirse y bajarse con el cuerpo (subirse.js)
+    jugador.poseMontado = (N, dt) => {
+      const v = conduciendo; if (!v || !N || !N.huesos) return;
+      if (SB.poseSubiendo(N, dt, () => sentarEnMoto(N, v))) return;
+      if (v.moto) sentarEnMoto(N, v);
+    };
+    const sentarEnMoto = (N, v) => {
       jinete.huesos = N.huesos; HP.jineteEnMoto(jinete, v, { agacha: 0.22 + 0.3 * Math.min(1, Math.abs(v.v) / v.vmax), atras: v.cab * 0.35 });
     };
     // faros: una sola luz (siempre en la escena, así no se recompilan los materiales) que va con el vehículo que manejás
@@ -285,52 +290,27 @@
       marcas.setMatrixAt(iMarca % N_MARCAS, mM); iMarca++; marcas.count = Math.min(N_MARCAS, iMarca); marcas.instanceMatrix.needsUpdate = true;
     }
 
-    // ---------- abolladuras: la carrocería se hunde donde chocás ----------
-    // raspón: una marca de pintura raspada sobre la cara de la carrocería que recibió el golpe
-    let texRaspon = null;
-    function raspon(v, pto, fuerza) {
-      if (!texRaspon) {
-        const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
-        const g = x.createRadialGradient(64, 32, 4, 64, 32, 60); g.addColorStop(0, 'rgba(40,36,32,.85)'); g.addColorStop(1, 'rgba(40,36,32,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 64);
-        x.strokeStyle = 'rgba(210,210,205,.8)'; x.lineWidth = 1.2; for (let k = 0; k < 22; k++) { const y0 = 14 + Math.random() * 36, x0 = 12 + Math.random() * 40; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + 40 + Math.random() * 40, y0 + (Math.random() - 0.5) * 10); x.stroke(); }
-        texRaspon = new THREE.CanvasTexture(c);
-      }
-      v.raspones = v.raspones || [];
-      if (v.raspones.length >= 8) { const viejo = v.raspones.shift(); v.cuerpo.remove(viejo); }
-      const l = Math.hypot(pto.x, pto.z) || 1, dx = pto.x / l, dz = pto.z / l, ax = v.caja ? v.caja.x : 0.99, az = v.caja ? (dz < 0 ? v.caja.z0 : v.caja.z1) : 2.25;
-      const t = Math.min(ax / Math.max(1e-3, Math.abs(dx)), az / Math.max(1e-3, Math.abs(dz))), lado = ax / Math.max(1e-3, Math.abs(dx)) < az / Math.max(1e-3, Math.abs(dz));
-      const tam = Math.min(1.3, 0.45 + fuerza * 0.03);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(tam, tam * 0.5), new THREE.MeshStandardMaterial({ map: texRaspon, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3 }));
-      m.position.set(dx * t * 1.015, Math.max(0.6, Math.min(0.95, pto.y)), dz * t * 1.015);
-      m.rotation.set(0, lado ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI), (Math.random() - 0.5) * 0.4);
-      v.cuerpo.add(m); v.raspones.push(m);
+    // ---------- choques (choques.js): el vehículo como cuerpo con masa ----------
+    const CQ = HP.crearChoques(escena);
+    const medidas = (v) => v.moto ? { hl: 1, ha: 0.35 } : v.caja ? { hl: (v.caja.z0 + v.caja.z1) / 2, ha: v.caja.x } : { hl: 2.1, ha: 0.95 };
+    const caja = (v) => { const q = medidas(v), adel = v.caja && !v.moto ? (v.caja.z0 - v.caja.z1) / 2 : 0; return { x: v.x + Math.sin(v.h) * adel, z: v.z + Math.cos(v.h) * adel, h: v.h, hl: q.hl, ha: q.ha }; };
+    function cuerpoDe(v) {
+      const fx = Math.sin(v.h), fz = Math.cos(v.h), m = CQ.masa(v.tipo) * (v.ai ? 6 : 1), q = medidas(v);
+      return { x: v.x, z: v.z, vx: fx * v.v - fz * v.vl, vz: fz * v.v + fx * v.vl, w: v.w || 0, m, I: v.moto ? 1e9 : CQ.inercia(m, q.hl * 2, q.ha * 2) };
     }
-    function abollar(v, wx, wz, fuerza) {
-      let malla = null; v.cuerpo.traverse((o) => { if (!malla && o.isMesh && o.material === v.mats.pintura) malla = o; });
-      if (!malla) return;
-      // el modelo realista tiene la chapa en varias piezas: se hunden todas juntas
-      const chapas = malla.name ? v.cuerpo.children.filter((o) => /^auto_/.test(o.name)) : [malla];
-      const pto = malla.worldToLocal(new THREE.Vector3(wx, v.y + 0.8, wz)), prof = Math.min(0.26, fuerza * 0.014);
-      for (const pieza of chapas) { const pos = pieza.geometry.attributes.position; let toco = false;
-      for (let i = 0; i < pos.count; i++) {
-        const dx = pos.getX(i) - pto.x, dy = pos.getY(i) - pto.y, dz = pos.getZ(i) - pto.z, d = Math.hypot(dx, dy, dz);
-        if (d > 1.2) continue;
-        const k = prof * (1 - d / 1.2) * (0.7 + Math.random() * 0.6), lx = pos.getX(i), lz = pos.getZ(i), l = Math.hypot(lx, lz) || 1;
-        toco = true; pos.setXYZ(i, lx - lx / l * k, pos.getY(i) - k * 0.3, lz - lz / l * k);
-      }
-      if (toco) { pos.needsUpdate = true; if (pieza === malla) pieza.geometry.computeVertexNormals(); } }
-      raspon(v, pto, fuerza);
-      v.danio = Math.min(1, v.danio + fuerza / 60);
-      // la pintura se raya: un poco más opaca y oscura con cada golpe
-      v.mats.pintura.roughness = Math.min(0.85, 0.42 + v.danio * 0.4); v.mats.pintura.color.multiplyScalar(1 - Math.min(0.04, fuerza * 0.002));
-      // un golpe fuerte de frente raja el parabrisas
-      if (fuerza > 13 && !v.rajado) {
-        v.rajado = true;
-        const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#14202a'; x.fillRect(0, 0, 256, 256);
-        x.strokeStyle = 'rgba(230,240,255,.75)'; x.lineWidth = 1.5; const ox = 90 + Math.random() * 80, oy = 80 + Math.random() * 60;
-        for (let k = 0; k < 14; k++) { let px = ox, py = oy; const a = k / 14 * Math.PI * 2; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 6; j++) { px += Math.cos(a + (Math.random() - 0.5) * 0.6) * 18; py += Math.sin(a + (Math.random() - 0.5) * 0.6) * 18; x.lineTo(px, py); } x.stroke(); }
-        v.mats.cristal.map = new THREE.CanvasTexture(c); v.mats.cristal.color.set(0xffffff); v.mats.cristal.needsUpdate = true;
-      }
+    function deCuerpo(v, B) { // la velocidad nueva, y la carrocería que se sacude
+      const fx = Math.sin(v.h), fz = Math.cos(v.h), a = v.v, l = v.vl; v.v = lim(B.vx * fx + B.vz * fz, -v.vmax, v.vmax); v.vl = -B.vx * fz + B.vz * fx; if (!v.moto) v.w = B.w;
+      v.susPv = lim(v.susPv + (v.v - a) * 0.2, -3, 3); v.susRv = lim(v.susRv + (v.vl - l) * 0.2, -3, 3); v.susYv += Math.min(1.2, Math.hypot(v.v - a, v.vl - l) * 0.06);
+    }
+    const lim = (x, a, b) => Math.max(a, Math.min(b, x));
+    function abollar(v, x, z, fuerza, dx, dz) {
+      if (v.moto) return; if (dx == null) { dx = v.x - x; dz = v.z - z; }
+      if ((v.tAbolla || 0) > 0 && fuerza < v.ultGolpe * 1.3) return; v.tAbolla = 0.3; v.ultGolpe = fuerza; v.propio = true; CQ.abollar(v, x, v.y + 0.7, z, dx, dz, fuerza);
+    }
+    // lo que siente el vehículo v después de un golpe en (x, z), con la normal hacia él
+    function sentir(v, x, z, nx, nz, fuerza) {
+      if (fuerza < 1.2) return; const mio = conduciendo === v; if ((v.tEfecto || 0) <= 0 || fuerza > 9) { v.tEfecto = 0.25; CQ.efectos(x, v.y + (v.moto ? 0.5 : 0.65), z, nx, nz, fuerza, mio); }
+      if (fuerza > 4) abollar(v, x, z, fuerza, nx, nz); if (fuerza > 7) v.tAturde = Math.min(0.55, fuerza * 0.03);
     }
 
     // altura de las cuatro ruedas → altura, cabeceo y balanceo
@@ -386,7 +366,8 @@
       v.v = Math.max(-v.atras, Math.min(v.vmax, v.v + a * dt));
       if (!gas && !freno && Math.abs(v.v) < 0.35 && Math.abs(Math.sin(v.pitch)) < 0.12) { v.v = 0; v.vl *= 0.5; }
       v.aLong = v.enAire ? 0 : a; v.gas = gas;
-      v.giro += (volante - v.giro) * (1 - Math.exp(-8 * dt));
+      if (!mio && !v.ai && !v.enAire) v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), 5.5 * dt); // estacionado, con el freno puesto: si lo chocan, se arrastra y para
+      v.giro += (volante * (v.tAturde > 0 ? 0.25 : 1) - v.giro) * (1 - Math.exp(-8 * dt));
       // dirección: como una bicicleta; menos ángulo a alta velocidad. El agarre del suelo limita cuánto puede doblar
       const hAnt = v.h;
       let yaw = 0;
@@ -399,6 +380,9 @@
         yaw += v.vl * 0.06 * Math.sign(v.v || 1) * (mano ? 1 : 0.3); // al derrapar, el auto sigue rotando un poco
         v.h -= yaw * dt;
       }
+      // el giro que dejó un choque: las gomas lo van frenando
+      if (v.w) { v.h += v.w * dt; v.w *= Math.exp(-(v.enAire ? 0.3 : 2.3) * dt); if (!v.enAire) v.w -= Math.sign(v.w) * Math.min(Math.abs(v.w), 1.5 * dt); }
+      v.tAturde = Math.max(0, (v.tAturde || 0) - dt); v.tAbolla = (v.tAbolla || 0) - dt; v.tEfecto = (v.tEfecto || 0) - dt;
       v.yaw = yaw;
       // derrape: la velocidad no gira del todo con el auto; el agarre lateral la va enderezando
       const fx0 = Math.sin(hAnt), fz0 = Math.cos(hAnt), rx0 = -Math.cos(hAnt), rz0 = Math.sin(hAnt);
@@ -406,7 +390,7 @@
       const fx = Math.sin(v.h), fz = Math.cos(v.h), rx = -Math.cos(v.h), rz = Math.sin(v.h);
       v.v = Vx * fx + Vz * fz; v.vl = Vx * rx + Vz * rz;
       if (!v.enAire) {
-        const lat = S.agarre * extra * (mano ? 0.42 : 1) * 9.8 * 1.3 * dt;
+        const lat = S.agarre * extra * (mano ? 0.42 : 1) * (Math.abs(v.w || 0) > 0.6 ? 0.62 : 1) * 9.8 * 1.3 * dt;
         v.vl -= Math.sign(v.vl) * Math.min(Math.abs(v.vl), lat);
         v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), Math.abs(v.vl) * 0.35 * dt); // deslizar cuesta velocidad
       }
@@ -427,28 +411,23 @@
         if (M.dentro(nx, v.z)) nz = v.z; else if (M.dentro(v.x, nz)) nx = v.x; else { nx = v.x; nz = v.z; }
         v.v *= 0.96;
       }
-      // choques: dos círculos (adelante y atrás) contra árboles, rocas, casas y cercas
-      let mx = 0, mz = 0, gx = 0, gz = 0;
-      const p = new THREE.Vector3(), RC = v.rCol || 1.05, LC = v.lCol || 1.25;
+      // choques: dos círculos (adelante y atrás) contra árboles, rocas, casas, cercas y los otros vehículos
+      const p = new THREE.Vector3(), RC = v.rCol || 1.0, LC = v.lCol || 1.25; let mx = 0, mz = 0;
+      const golpear = (B, x, z, ex, ez) => { // la moto: de costado roza y sigue; de frente y fuerte, te caés
+        const A = cuerpoDe(v); A.x = nx; A.z = nz; const rel = Math.max(0, -((A.vx - (B ? B.vx : 0)) * ex + (A.vz - (B ? B.vz : 0)) * ez)), frente = Math.abs(ex * fx + ez * fz);
+        const f = CQ.impulso(A, B, x, z, ex, ez, v.moto ? 0.12 : 0.35);
+        if (v.moto && mio && frente > 0.55 && Math.hypot(v.v, v.vl) > 11 && rel > 6) { caer(v, Math.max(rel, 11)); if (f) CQ.efectos(x, v.y + 0.5, z, ex, ez, f, true); return f; }
+        if (f) { deCuerpo(v, A); if (v.moto) v.vl *= 0.3; sentir(v, x, z, ex, ez, f); } return f;
+      };
       for (const l of [LC, -LC]) {
-        const cx = nx + Math.sin(v.h) * l, cz = nz + Math.cos(v.h) * l;
-        p.set(cx, 0, cz);
-        if (M.colisiones.resolver(p, RC, v.y + 0.3)) { mx += p.x - cx; mz += p.z - cz; const d = Math.hypot(p.x - cx, p.z - cz) || 1; gx = cx - (p.x - cx) / d * RC; gz = cz - (p.z - cz) / d * RC; }
+        const cx = nx + Math.sin(v.h) * l, cz = nz + Math.cos(v.h) * l; p.set(cx, 0, cz);
+        if (M.colisiones.resolver(p, RC, v.y + 0.3)) { const ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez); if (d < 1e-5) continue; mx = Math.abs(ex) > Math.abs(mx) ? ex : mx; mz = Math.abs(ez) > Math.abs(mz) ? ez : mz; golpear(null, cx - ex / d * RC, cz - ez / d * RC, ex / d, ez / d); }
       }
-      // y contra el otro vehículo
-      for (const o of lista) if (o !== v && !o.oculto) {
-        const dx = nx - o.x, dz = nz - o.z, d = Math.hypot(dx, dz);
-        const D2 = (v.rv || 1.3) + (o.rv || 1.3); if (d < D2 && d > 1e-3) { mx += dx / d * (D2 - d); mz += dz / d * (D2 - d); o.v *= 0.7; }
-      }
-      if (mx || mz) {
-        nx += mx; nz += mz;
-        const golpe = Math.hypot(v.v, v.vl);
-        if (golpe > 5 && HP.sonido && conduciendo === v) HP.sonido.golpe(Math.min(1, golpe / 22));
-        if (golpe > 5 && (gx || gz) && !v.moto) abollar(v, gx, gz, golpe);
-        // la moto: si el golpe es de costado, roza y sigue; si es de frente y fuerte, te caés
-        const frente = v.moto ? Math.min(1, Math.abs((mx * fx + mz * fz) / (Math.hypot(mx, mz) || 1))) : 1;
-        if (v.moto && mio && frente > 0.55 && golpe > 11) { caer(v, golpe); }
-        else { const k = v.moto ? 1 - 0.65 * frente : 0.35; v.v *= k; v.vl *= 0.3; }
+      nx += mx; nz += mz;
+      for (const o of lista) if (o !== v && !o.oculto && Math.hypot(nx - o.x, nz - o.z) < 6 && Math.abs(o.y - v.y) < 1.6) for (const l of [LC, -LC]) {
+        const q = CQ.circuloCaja(nx + Math.sin(v.h) * l, nz + Math.cos(v.h) * l, RC * 0.9, caja(o)); if (!q) continue;
+        const B = cuerpoDe(o), cede = CQ.masa(v.tipo) / (CQ.masa(v.tipo) + B.m), f = golpear(B, q.x, q.z, q.nx, q.nz); nx += q.nx * q.hondo * (1 - cede); nz += q.nz * q.hondo * (1 - cede); // se corren los dos, el más liviano más
+        if (f > 0.6) { o.x -= q.nx * q.hondo * cede; o.z -= q.nz * q.hondo * cede; deCuerpo(o, B); if (o.moto && f > 3.5 && o !== conduciendo) o.tirada = true; if (f > 4) abollar(o, q.x, q.z, f, -q.nx, -q.nz); } else { nx += q.nx * q.hondo * cede; nz += q.nz * q.hondo * cede; }
       }
       v.x = nx; v.z = nz;
       // vertical: pegado al suelo, salvo que el suelo "se vaya" (salta en las crestas)
@@ -541,7 +520,7 @@
       jugador.objeto.visible = v.asientos.conductor.ver && !VISTAS[vista].adentro; // (en los autos cerrados no se ve: la gorra salía por el techo)
       // el perro, si te sigue y está cerca, se sube también
       if (perro.estado === 'sigue' && !perro.montado && perro.pos.distanceTo(jugador.pos) < 30) perro.montar(v.cuerpo, v.asientos.perro.pos, 'Idle', v.asientos.perro.escala || 1);
-      if (!v.moto && HP.sonido) HP.sonido.puerta();
+      if (!v.moto && HP.sonido && !callado) HP.sonido.puerta();
       if (H() && H().alSubir) H().alSubir(v);
       if (v.moto) { aviso('Arriba de la moto del abuelo. ' + (HP.esTactil ? 'Palanca: manejar · ⤒ saltar · » caballito · ✋ bajar' : 'W/S: acelerar y frenar · A/D: doblar · Espacio: saltar · Shift: caballito · E: bajar')); return; }
       aviso('Al volante ' + v.de + '. ' + (HP.esTactil ? 'Palanca: manejar · ⤒ freno de mano · ✋ bajar' : 'W/S: acelerar y frenar · A/D: doblar · Espacio: freno de mano · E: bajar'));
@@ -555,14 +534,20 @@
       const p = new THREE.Vector3(px, 0, pz);
       if (!M.dentro(px, pz) || M.colisiones.resolver(p, 0.4, null)) { px = v.x - lx * an; pz = v.z - lz * an; }
       v.v = 0; v.vl = 0; v.cab = 0; v.tCab = 0; soltarJinete(v, px, pz);
-      if (!v.moto && HP.sonido) HP.sonido.puerta();
+      if (!v.moto && HP.sonido && !callado) HP.sonido.puerta();
     }
     const H = () => HP.historia;
+    let callado = false; // el portazo suena cuando la puerta se cierra de verdad
     function usar() {
-      if (conduciendo) { bajar(); return true; }
+      if (SB.activo) return true;
+      if (conduciendo) {
+        const v = conduciendo, foto = VISTAS[vista].adentro ? null : SB.antesDeBajar(v); callado = !!foto && !v.moto; bajar(); callado = false; if (!conduciendo && foto) SB.bajar(v, foto); return true;
+      }
       if (cerca) {
         if (H() && !H().disponible(cerca.id)) { aviso(H().motivo(cerca.id)); return true; }
-        subir(cerca); return true;
+        const v = cerca, p0 = jugador.pos.clone(), h0 = jugador.rumbo, ver = !VISTAS[vista].adentro && !v.tirada && jugador.enSuelo; callado = ver && !v.moto; subir(v); callado = false;
+        if (ver && conduciendo === v) SB.subir(v, p0, h0, () => { if (conduciendo === v) jugador.objeto.visible = v.asientos.conductor.ver && !VISTAS[vista].adentro; });
+        return true;
       }
       return false;
     }
@@ -570,14 +555,17 @@
     function guardar() { for (const v of lista) if (!v.casa) D.vehiculos[v.id] = { x: +v.x.toFixed(1), z: +v.z.toFixed(1), h: +v.h.toFixed(2), oculto: !!v.oculto }; }
     HP.guardado.registrar(guardar);
 
+    const SIN_MANOS = (E) => Object.assign({}, E, { mx: 0, mz: 0, adelante: 0, atras: 0, izq: 0, der: 0, saltar: false, correr: false });
     const velo = document.getElementById('velocimetro'); let tCasa = 3;
     function actualizar(dt, E) {
-      if ((tCasa -= dt) <= 0) { tCasa = 3; for (const v of lista) if (v.casa && v !== conduciendo && Math.hypot(v.x - v.casa.x, v.z - v.casa.z) > 1 && Math.hypot(v.x - jugador.pos.x, v.z - jugador.pos.z) > 90 && Math.hypot(v.casa.x - jugador.pos.x, v.casa.z - jugador.pos.z) > 45) poner(v, v.casa.x, v.casa.z, v.casa.h); }
-      for (const v of lista) { if (v.oculto) continue; if (v === conduciendo || v.ai || Math.abs(v.v) > 0.01 || Math.abs(v.vl) > 0.01 || v.enAire) fisica(v, dt, E); colocar(v, dt); }
+      if ((tCasa -= dt) <= 0) { tCasa = 3; for (const v of lista) if (v.danio && v !== conduciendo && Math.hypot(v.x - jugador.pos.x, v.z - jugador.pos.z) > 90) CQ.reparar(v); for (const v of lista) if (v.casa && v !== conduciendo && Math.hypot(v.x - v.casa.x, v.z - v.casa.z) > 1 && Math.hypot(v.x - jugador.pos.x, v.z - jugador.pos.z) > 90 && Math.hypot(v.casa.x - jugador.pos.x, v.casa.z - jugador.pos.z) > 45) poner(v, v.casa.x, v.casa.z, v.casa.h); }
+      for (const v of lista) { if (v.oculto) continue; if (v === conduciendo || v.ai || Math.abs(v.v) > 0.01 || Math.abs(v.vl) > 0.01 || Math.abs(v.w || 0) > 0.01 || Math.abs(v.susPv) + Math.abs(v.susRv) > 0.02 || v.enAire) fisica(v, dt, SB.activo === 'subir' && v === conduciendo ? SIN_MANOS(E) : E); colocar(v, dt); }
+      SB.actualizar(dt); CQ.actualizar(dt, lista);
+      if (conduciendo && jugador.nino && jugador.paloEnEspalda && !HP.sinPalo && (conduciendo.moto || SB.T)) jugador.paloEnEspalda(jugador.nino); // la espada viaja en la espalda
       for (const p of polvo) if (p.t > 0) { p.t -= dt; p.sp.position.y += p.vy * dt; p.sp.scale.setScalar(0.8 + (1.3 - p.t) * 2.2); p.sp.material.opacity = Math.min(0.5, p.t * 0.45); if (p.t <= 0) p.sp.visible = false; }
       // de noche se prenden los faros
       const noche = HP.diaNoche ? 1 - HP.diaNoche.dia : 0;
-      for (const v of lista) v.mats.faro.emissiveIntensity = (v.casa ? 0.12 : v.caja ? 0.3 : 1.2) + noche * 4 * (v === conduciendo || v.ai ? 1 : 0.15);
+      for (const v of lista) v.mats.faro.emissiveIntensity = (v.casa ? 0.12 : v.caja ? 0.3 : 1.2) + noche * 4 * (v === conduciendo || v.ai ? 1 : 0.15) * ((v.trompa || 0) > 0.45 ? 0.35 + 0.25 * Math.sin(v.x * 3 + performance.now() * 0.02) : 1); // (un faro roto titila)
       if (conduciendo && noche > 0.05) {
         const v = conduciendo, fx = Math.sin(v.h), fz = Math.cos(v.h);
         faro.position.set(v.x + fx * 2.3, v.y + 0.95, v.z + fz * 2.3);
@@ -630,12 +618,12 @@
     const porId = (id) => lista.find((v) => v.id === id);
     // la historia mueve al auto negro: lo esconde, lo pone en un lugar o lo hace manejar por una ruta
     function ocultar(v, si) { v.oculto = si; v.g.visible = !si; if (si) { v.v = 0; v.ai = null; } }
-    function poner(v, x, z, h) { v.x = x; v.z = z; v.h = h; v.v = 0; v.vy = 0; v.enAire = false; v.y = piso(x, z); v.tirada = false; const a = apoyo(v, x, z, h); v.pitch = a.pitch; v.roll = a.roll; colocar(v, 0); }
+    function poner(v, x, z, h) { CQ.reparar(v); v.x = x; v.z = z; v.h = h; v.v = 0; v.vl = 0; v.w = 0; v.vy = 0; v.enAire = false; v.y = piso(x, z); v.tirada = false; const a = apoyo(v, x, z, h); v.pitch = a.pitch; v.roll = a.roll; colocar(v, 0); }
     function manejarPor(v, ruta, vObj) {
       let i = 0, dMin = Infinity; ruta.forEach((q, k) => { const d = Math.hypot(q.x - v.x, q.z - v.z); if (d < dMin) { dMin = d; i = k; } });
       v.ai = { ruta, i, vObj, llego: false };
     }
-    const api = { actualizar, usar, lista, agregar, subir, bajar, caer, piso, porId, ocultar, poner, manejarPor, abollar, cambiarVista, tipoSuelo, SUELOS, get vista() { return VISTAS[vista].nombre; }, get conduciendo() { return conduciendo; }, get cerca() { return cerca; } };
+    const api = { actualizar, usar, lista, agregar, subir, bajar, caer, piso, porId, ocultar, poner, manejarPor, abollar, cuerpoDe, deCuerpo, sentir, cambiarVista, tipoSuelo, SUELOS, subirse: SB, get vista() { return VISTAS[vista].nombre; }, get conduciendo() { return conduciendo; }, get cerca() { return cerca; } };
     return api;
   };
 })();

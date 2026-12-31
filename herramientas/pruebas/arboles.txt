@@ -1,0 +1,51 @@
+// Saltos de los árboles al acercarse. Correr con ?paso=fin. Recorre una recta del bosque y en cada paso saca dos
+// imágenes con la cámara quieta: una con el detalle de donde está y otra con el del paso siguiente. Lo que cambia es
+// solo el reemplazo de un árbol por otro. "peor" es la parte de la pantalla (%) que cambió de golpe.
+// ---
+C.activa && C.terminar(); W.clima.forzar('despejado'); W.diaNoche.hora = 12; av(0.5);
+const S0 = M.SECTORES[1]; let mejor = null;
+for (let k = 0; k < 3000; k++) {
+  const a = (k * 2.399) % 6.283, r0 = S0.r * 0.9 * Math.sqrt((k * 0.618) % 1), an = (k * 1.77) % 6.283, x = S0.x + Math.cos(a) * r0, z = S0.z + Math.sin(a) * r0, dx = Math.sin(an), dz = Math.cos(an);
+  let lib = 9, sube = 0, h0 = M.alturaEn(x, z), n = 0;
+  for (let s = 0; s <= 95 && lib > 1.6; s += 1.5) { const px = x + dx * s, pz = z + dz * s, h = M.alturaEn(px, pz); sube = Math.max(sube, Math.abs(h - h0)); h0 = h; for (const o of M.colisiones.cerca(px, pz, 4)) if (!o.off && o.r) { lib = Math.min(lib, Math.hypot(o.x - px, o.z - pz) - o.r); n += o.velable ? 1 : 0; } if (Math.hypot(px - S0.x, pz - S0.z) > S0.r * 1.05) lib = 0; }
+  if (lib > 1.6 && sube < 1.2) { const nota = n + lib * 4; if (!mejor || nota > mejor.nota) mejor = { x, z, dx, dz, nota, lib, n }; }
+}
+window.__ruta = mejor || { x: 118, z: -40, dx: Math.sin(0.6), dz: Math.cos(0.6) };
+const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; const cx = cv.getContext('2d', { willReadFrequently: true });
+const poner = (s) => { // cámara y mundo en el metro s de la recta
+  const R = window.__ruta, cam = W.camara, x = R.x + R.dx * s, z = R.z + R.dz * s, y = M.alturaEn(x, z); J.pos.set(x, y, z); HP.climaU.uViento.value = 0;
+  if (W.tigre.B && W.tigre.B.g) W.tigre.B.g.visible = false; if (J.grupo) J.grupo.visible = false;
+  for (let k = 0; k < 40; k++) W.pasto.actualizar(0.03, J.pos); W.terreno.actualizar(J.pos); W.entorno.seguir(J.pos, 1);
+  cam.position.set(x, (M.alturaEn(x - R.dx * 4, z - R.dz * 4) + y * 2 + M.alturaEn(x + R.dx * 4, z + R.dz * 4)) / 4 + 2.3, z); cam.lookAt(x + R.dx * 20, cam.position.y - 0.4, z + R.dz * 20); cam.updateMatrixWorld();
+};
+const dibujar = (s) => { // con el detalle que corresponde a estar parado en el metro s
+  const R = window.__ruta, c = new THREE.Vector3(R.x + R.dx * s, 0, R.z + R.dz * s); W.streaming.centroFijo = c; W.streaming.actualizar(0, c, true); W.streaming.recortar(W.camara); if (W.pasto.recortar) W.pasto.recortar(W.camara);
+  W.renderizador.shadowMap.needsUpdate = true; W.post.render(); W.streaming.centroFijo = null; cx.drawImage(W.renderizador.domElement, 0, 0, 640, 360); return cx.getImageData(0, 0, 640, 360).data;
+};
+window.__ver = (s) => { poner(s); dibujar(s); };
+// salto: qué parte de la imagen (%) cambia mucho de un paso al otro con la cámara quieta, o sea, solo por cambiar un árbol por otro
+window.__viaje = (paso, largo) => {
+  const l = [];
+  for (let s = 0; s < largo; s += paso) { poner(s); const a = dibujar(s).slice(), b = dibujar(s + paso); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 75) n++; l.push(n / (640 * 360) * 100); }
+  if (J.grupo) J.grupo.visible = true; return { peor: +Math.max(...l).toFixed(2), saltos: l.filter((v) => v > 1).length, promedio: +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(3), pasos: l.length };
+};
+return [window.__ruta];
+// ---
+return ['bosque a pie', window.__viaje(0.4, 80), 'en moto', window.__viaje(1.2, 80)];
+// ---
+const R = window.__ruta; window.__ruta = { x: 20, z: 90, dx: 0.6, dz: -0.8 }; const r = ['pradera a pie', window.__viaje(0.4, 90), 'en moto', window.__viaje(1.2, 90)]; window.__ruta = R; return r;
+// ---
+window.__ver(0); return 1;
+// foto arb-1
+// ---
+window.__ver(25); return 1;
+// foto arb-2
+// ---
+window.__ruta = { x: 20, z: 90, dx: 0.6, dz: -0.8 }; window.__ver(0); return 1;
+// foto arb-3
+// ---
+W.diaNoche.hora = 19; av(0.5); window.__ruta = { x: 20, z: 90, dx: 0.6, dz: -0.8 }; window.__ver(0); return 1;
+// foto arb-3-19
+// ---
+W.diaNoche.hora = 22; av(0.5); window.__ruta = { x: 20, z: 90, dx: 0.6, dz: -0.8 }; window.__ver(0); return 1;
+// foto arb-3-22

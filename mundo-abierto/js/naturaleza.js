@@ -7,7 +7,7 @@
 // · piedra: a rocas, columnas y piedras que flotan se les pinta grano, vetas, relieve y musgo
 //   según hacia dónde mira cada cara (así no se estira y no parecen de plástico).
 // · copas: las hojas reciben la luz como una copa redonda, no como cartones sueltos.
-// · árboles lejanos: una "foto" de cada árbol, sacada al empezar, en vez de conos.
+// (los árboles de lejos están en detalle.js)
 (function () {
   const HP = (window.HP = window.HP || {});
   const tiempo = { value: 0 }, pie = { value: new THREE.Vector3() };
@@ -16,7 +16,7 @@
   // ---------- piedra ----------
   // tono: color de la piedra; musgo: 0..1 en las caras que miran arriba; grano: cuántas veces se repite por metro
   HP.vestirPiedra = function (m, { tono = 0x8b8579, musgo = 0, grano = 0.34, relieve = 1, movil = 0 } = {}) {
-    if (!texPiedra) { texPiedra = new THREE.TextureLoader().load('../texturas-polyhaven/juego/' + 'concrete_floor_02_diff.jpg'); texPiedra.wrapS = texPiedra.wrapT = THREE.RepeatWrapping; texPiedra.anisotropy = 4; }
+    if (!texPiedra) { texPiedra = new THREE.TextureLoader().load('../texturas-polyhaven/juego/' + 'concrete_floor_02_diff.jpg'); texPiedra.wrapS = texPiedra.wrapT = THREE.RepeatWrapping; texPiedra.anisotropy = HP.finura || 4; }
     const U = { tPiedra: { value: texPiedra }, tRuido: { value: HP.texRuido() }, uTono: { value: new THREE.Color(tono).convertSRGBToLinear() }, uMusgo: { value: musgo }, uGrano: { value: grano }, uRelieve: { value: relieve }, uMovil: { value: movil } }; // movil: el dibujo viaja con la piedra (bloques que se mueven)
     m.map = null; m.color.set(0xffffff); m.roughness = 0.93; m.metalness = 0; m.envMapIntensity = 1.9; m.vertexColors = false; m.normalMap = null;
     m.onBeforeCompile = (sh) => {
@@ -29,7 +29,7 @@
             #endif
             vPm = (modelMatrix * vec4(q.xyz, 1.0 - uMovil)).xyz; vNm = mat3(modelMatrix) * nq; }`);
       sh.fragmentShader = HP.sinReflejo(sh.fragmentShader).replace('#include <common>', `#include <common>
-          varying vec3 vPm, vNm; uniform sampler2D tPiedra; uniform vec3 uTono; uniform float uMusgo, uGrano, uRelieve; float altoP; ${HP.GLSL_RUIDO.replace('ruidoS', 'nN')}
+          varying vec3 vPm, vNm; uniform sampler2D tPiedra; uniform vec3 uTono; uniform float uMusgo, uGrano, uRelieve; float altoP; ${HP.GLSL_RUIDO.replace(/ruidoS/g, 'nN')}
           float granoP(vec2 u){ return dot(texture2D(tPiedra, u).rgb, vec3(0.333)); }`)
         .replace('#include <map_fragment>', `
           vec3 nM = normalize(vNm);
@@ -98,61 +98,9 @@
     geo.setAttribute('normal', new THREE.BufferAttribute(nuevo, 3));
   };
 
-  // ---------- fotos de los árboles para la distancia ----------
-  // devuelve { malla, poner(i, p, visible), listo() }: un cartel por árbol que gira hacia la cámara
-  HP.crearArbolesLejanos = function (escena, renderizador, plantillas, tipos, cantidad) {
-    const LADO = 4, PX = HP.esTactil ? 128 : 256, N = LADO * LADO;
-    const rt = new THREE.WebGLRenderTarget(LADO * PX, LADO * PX, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true });
-    rt.texture.encoding = THREE.sRGBEncoding; rt.texture.anisotropy = 4;
-    const esc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, 0, -60, 60), fichas = {};
-    esc.add(new THREE.HemisphereLight(0xffffff, 0x6d7466, 1.05)); const l = new THREE.DirectionalLight(0xffffff, 0.75); l.position.set(-0.5, 0.9, 0.6); esc.add(l);
-    const antes = { rt: renderizador.getRenderTarget(), tono: renderizador.toneMapping, color: renderizador.getClearColor(new THREE.Color()).clone(), alfa: renderizador.getClearAlpha(), auto: renderizador.autoClear, sombra: renderizador.shadowMap.autoUpdate };
-    renderizador.toneMapping = THREE.NoToneMapping; renderizador.shadowMap.autoUpdate = false; renderizador.autoClear = false;
-    renderizador.setRenderTarget(rt); renderizador.setClearColor(0x2c3a1e, 0); rt.scissorTest = false; renderizador.clear();
-    tipos.slice(0, N).forEach((tipo, k) => {
-      const P = plantillas[tipo], g = new THREE.Group(), caja = new THREE.Box3(), propios = [];
-      for (const pt of P.partes) {
-        const hoja = pt.mat.alphaTest > 0, mat = new THREE.MeshLambertMaterial({ map: pt.mat.map, alphaMap: pt.mat.alphaMap || null, color: pt.mat.color, alphaTest: hoja ? (pt.mat.alphaMap ? 0.12 : 0.3) : 0, side: hoja ? THREE.DoubleSide : THREE.FrontSide }); propios.push(mat);
-        const o = new THREE.Mesh(pt.geo, mat); o.matrixAutoUpdate = false; o.matrix.copy(pt.local); g.add(o);
-        pt.geo.computeBoundingBox(); caja.union(pt.geo.boundingBox.clone().applyMatrix4(pt.local));
-      }
-      esc.add(g);
-      const an = Math.max(-caja.min.x, caja.max.x, -caja.min.z, caja.max.z) * 1.03, al = (caja.max.y - caja.min.y) * 1.03;
-      cam.left = -an; cam.right = an; cam.bottom = caja.min.y; cam.top = caja.min.y + al; cam.updateProjectionMatrix();
-      const cx = k % LADO, cy = Math.floor(k / LADO); rt.viewport.set(cx * PX + 2, cy * PX + 2, PX - 4, PX - 4); renderizador.setRenderTarget(rt); renderizador.render(esc, cam);
-      esc.remove(g); propios.forEach((m) => m.dispose());
-      fichas[tipo] = { u: cx / LADO, v: cy / LADO, an: an * 2, al };
-    });
-    rt.viewport.set(0, 0, LADO * PX, LADO * PX);
-    renderizador.setRenderTarget(antes.rt); renderizador.toneMapping = antes.tono; renderizador.setClearColor(antes.color, antes.alfa); renderizador.autoClear = antes.auto; renderizador.shadowMap.autoUpdate = antes.sombra;
-
-    const geo = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(1, 1); base.translate(0, 0.5, 0);
-    geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
-    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([-0.45, 0.8, 0.4, 0.45, 0.8, 0.4, -0.5, 0.35, 0.6, 0.5, 0.35, 0.6]), 3));
-    const aPos = new THREE.InstancedBufferAttribute(new Float32Array(cantidad * 4), 4), aFicha = new THREE.InstancedBufferAttribute(new Float32Array(cantidad * 4), 4);
-    geo.setAttribute('aPos', aPos); geo.setAttribute('aFicha', aFicha); geo.instanceCount = 0;
-    const mat = new THREE.MeshStandardMaterial({ map: rt.texture, alphaTest: 0.42, roughness: 1, metalness: 0, envMapIntensity: 0.55 });
-    mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPos, aFicha; varying float vTono;')
-        .replace('#include <uv_vertex>', 'vUv = aFicha.xy + (uv * 0.984 + 0.008) * ' + (1 / LADO).toFixed(4) + '; vTono = 0.6 + 0.28 * fract(aPos.x * 0.37 + aPos.z * 0.71);')
-        .replace('#include <beginnormal_vertex>', 'vec2 mira = normalize(cameraPosition.xz - aPos.xz + 1e-3); vec3 lat = vec3(mira.y, 0.0, -mira.x); vec3 objectNormal = lat * normal.x + vec3(0.0, normal.y, 0.0) + vec3(mira.x, 0.0, mira.y) * normal.z;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = aPos.xyz + lat * position.x * aFicha.z + vec3(0.0, position.y * aFicha.w, 0.0);');
-      sh.fragmentShader = HP.sinReflejo(sh.fragmentShader).replace('#include <common>', '#include <common>\nvarying float vTono;').replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a = clamp(diffuseColor.a * 1.7, 0.0, 1.0);\n  diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))), diffuseColor.rgb, 0.8) * vTono;');
-    };
-    mat.customProgramCacheKey = () => 'arboles-lejanos';
-    const malla = new THREE.Mesh(geo, mat); malla.frustumCulled = false; escena.add(malla);
-    let n = 0;
-    return {
-      malla, textura: rt.texture, tiene: (t) => !!fichas[t],
-      empezar() { n = 0; },
-      sumar(p) { const f = fichas[p.tipo]; if (!f) return; aPos.setXYZW(n, p.x, p.y - 0.15, p.z, 0); aFicha.setXYZW(n, f.u, f.v, f.an * p.esc, f.al * p.esc); n++; },
-      terminar() { geo.instanceCount = n; aPos.needsUpdate = aFicha.needsUpdate = true; },
-    };
-  };
-
   // ---------- pasto tupido ----------
   HP.crearPasto = function (escena, jugador, Q) {
-    const M = HP.mundo, cfg = { alta: { r: 30, n: 265 }, media: { r: 20, n: 130 }, baja: { r: 0, n: 0 } }[Q.nombre] || { r: 0, n: 0 };
+    const M = HP.mundo, cfg = { alta: Q.ultra ? { r: 40, n: 420 } : { r: 30, n: 265 }, media: { r: 20, n: 130 }, baja: { r: 0, n: 0 } }[Q.nombre] || { r: 0, n: 0 };
     if (HP.esTactil && cfg.r) { cfg.r = Math.min(cfg.r, 16); cfg.n = Math.min(cfg.n, 90); }
     const api = { actualizar() {}, cfg, trozos: new Map(), get cantidad() { return api.trozos.size * cfg.n; } };
     if (!cfg.r) return api;

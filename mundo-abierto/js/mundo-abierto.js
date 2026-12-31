@@ -429,10 +429,14 @@
             #define texture2DGradEXT(t, u, a, b) texture2D(t, u)
           #endif
           uniform sampler2D tRuido;
-          float ruidoS(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return texture2DLodEXT(tRuido, (i + f + 0.5) / 256.0, 0.0).r; }`;
+          float ruidoS(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return texture2DLodEXT(tRuido, (i + f + 0.5) / 256.0, 0.0).r; }
+          // el mismo, pero a lo lejos (más de un grano por punto de la pantalla) se vuelve parejo: si no, las montañas salen rayadas
+          float ruidoF(vec2 p){ vec2 w = fwidth(p); return mix(ruidoS(p), 0.5, smoothstep(0.35, 1.1, max(w.x, w.y))); }`;
 
   // materiales mates (tierra, pasto, hojas, piedra): la luz del cielo sin el reflejo, que en ellos no se ve y cuesta caro
-  HP.sinReflejo = (frag, reflejo = 'iblIrradiance * RECIPROCAL_PI') => frag.replace('#include <lights_fragment_maps>', `
+  // tampoco el sol: a contraluz el brillo de lo mate se pone blanco y lavaba el pasto, los árboles y la tierra
+  HP.sinReflejo = (frag, reflejo = 'iblIrradiance * RECIPROCAL_PI', brillo = '0.12') => frag.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    reflectedLight.directSpecular *= ${brillo};`).replace('#include <lights_fragment_maps>', `
           #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV ) && defined( RE_IndirectDiffuse )
             iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel );
             radiance += ${reflejo};
@@ -449,9 +453,9 @@
   function crearMaterialSuelo(renderizador, lejano) {
     const carga = new THREE.TextureLoader();
     const tex = (nombre) => {
-      const t = carga.load('../texturas-polyhaven/juego/' + nombre);
+      const t = HP.nitida ? carga.load('../texturas-polyhaven/web/' + nombre.replace('.jpg', '.webp')) : carga.load('../texturas-polyhaven/juego/' + nombre);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = Math.min(4, renderizador.capabilities.getMaxAnisotropy());
+      t.anisotropy = Math.min(HP.finura || 4, renderizador.capabilities.getMaxAnisotropy());
       return t;
     };
     const mapaTex = new THREE.CanvasTexture(lienzo);
@@ -463,6 +467,7 @@
       tSeco: { value: tex('dry_ground_01_diff.jpg') },
       tNieve: { value: tex('snow_02_diff.jpg') },
       tPastoN: { value: tex('leafy_grass_nor_gl.jpg') }, tSecoN: { value: tex('dry_ground_01_nor_gl.jpg') }, // relieve
+      tBosqueN: { value: HP.nitida ? tex('forest_ground_04_nor_gl.jpg') : null },
       tMapa: { value: mapaTex }, tRuido: { value: HP.texRuido() },
       uMapaCentro: { value: new THREE.Vector2(CENTRO.x, CENTRO.z) },
       uMapaMitad: { value: MAPA.mitad },
@@ -475,15 +480,19 @@
     };
     const U = Object.assign({}, comun, { uRecorte: { value: new THREE.Vector4(0, 0, 0, lejano ? 1 : 0) } });
     const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, envMapIntensity: 0.55 });
+    if (HP.nitida && !lejano) m.defines = Object.assign({ SUELO_NITIDO: '' }, m.defines);
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vPosMundo; varying vec3 vNorMundo;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPosMundo = (modelMatrix * vec4(transformed, 1.0)).xyz; vNorMundo = normalize(mat3(modelMatrix) * objectNormal);');
-      sh.fragmentShader = HP.sinReflejo(sh.fragmentShader, 'mix(iblIrradiance * RECIPROCAL_PI, fogColor * 0.8 * envMapIntensity, mojadoS)') // (mojado refleja el color del cielo)
+      sh.fragmentShader = HP.sinReflejo(sh.fragmentShader, 'mix(iblIrradiance * RECIPROCAL_PI, fogColor * 0.8 * envMapIntensity, mojadoS)', 'mix(0.12, 1.0, mojadoS)') // (mojado refleja el color del cielo)
         .replace('#include <common>', `#include <common>
           varying vec3 vPosMundo; varying vec3 vNorMundo;
           uniform sampler2D tPasto, tBosque, tSeco, tNieve, tMapa, tPastoN, tSecoN; float pesoSeco;
+          #ifdef SUELO_NITIDO
+            uniform sampler2D tBosqueN; float enBosque = 0.0;
+          #endif
           uniform vec2 uMapaCentro; uniform float uMapaMitad; uniform vec3 uBosque; uniform float uMojado;
           uniform sampler2D tMapa2; uniform vec3 uMapa2; uniform vec4 uRecorte;
           uniform float uEnZona; uniform vec3 uZSuelo, uZRoca, uZBrillo;
@@ -546,6 +555,9 @@
           float dB = length(p - uBosque.xy) + (ruidoS(p * 0.04) - 0.5) * 30.0;
           float enB = (1.0 - smoothstep(uBosque.z * 0.55, uBosque.z * 0.95, dB)) * 0.85; col = pasto;
           if (enB > 0.0) col = mix(pasto, muestra(tBosque, p, 0.3), enB);
+          #ifdef SUELO_NITIDO
+            enBosque = enB;
+          #endif
           // campo arado: surcos de tierra y filas de brotes
           if (pinta.g > 0.0) {
           float surco = smoothstep(0.35, 0.65, abs(fract(p.x * 0.85) - 0.5) * 2.0);
@@ -553,11 +565,13 @@
           vec3 cultivo = mix(tierra, lin(vec3(0.33, 0.45, 0.16)) * (0.8 + 0.4 * ruidoS(p * 2.0)), surco * 0.8);
           col = mix(col, cultivo, pinta.g); }
           // camino de tierra (con huellas de ruedas más oscuras)
-          vec3 camino = seco * vec3(0.95, 0.83, 0.66) * (0.88 + 0.24 * ruidoS(p * 1.7));
-          col = mix(col, camino, smoothstep(0.15, 0.75, pinta.r)); pesoSeco = max(smoothstep(0.15, 0.75, pinta.r) * 0.8, smoothstep(0.3, 0.5, pend));
+          float barro = smoothstep(0.55, 0.75, ruidoS(p * 0.07 + 31.0) * 0.7 + ruidoS(p * 0.31) * 0.3);
+          vec3 sueltaC = pinta.r > 0.02 ? vec3(clamp(dot(muestra(tBosque, p, 0.34), vec3(0.33)) / 0.17, 0.45, 1.45)) * vec3(0.29, 0.235, 0.17) : vec3(0.0);
+          vec3 camino = mix(sueltaC, seco * vec3(0.8, 0.7, 0.56), 0.12 + 0.38 * barro) * (0.84 + 0.3 * ruidoS(p * 1.7));
+          col = mix(col, camino, smoothstep(0.15, 0.75, pinta.r)); pesoSeco = max(smoothstep(0.15, 0.75, pinta.r) * (0.25 + 0.5 * barro), smoothstep(0.3, 0.5, pend));
           // roca en lo empinado (proyección lateral para que no se estire)
           float enR = smoothstep(0.3, 0.5, pend + (macro - 0.5) * 0.12);
-          if (enR > 0.0) { vec3 roca = mix(muestraR(tSeco, pr, 0.12), muestraR(tSeco, pr, 0.031), 0.5) * vec3(0.66, 0.64, 0.62) * (0.62 + 0.45 * ruidoS(pr * vec2(0.15, 0.6)) + 0.3 * ruidoS(pr * vec2(0.04, 0.22))); col = mix(col, roca, enR); }
+          if (enR > 0.0) { vec3 roca = mix(muestraR(tSeco, pr, 0.12), muestraR(tSeco, pr, 0.031), 0.5) * vec3(0.66, 0.64, 0.62) * (0.62 + 0.45 * ruidoF(pr * vec2(0.15, 0.6)) + 0.3 * ruidoF(pr * vec2(0.04, 0.22))); col = mix(col, roca, enR); }
           // nieve en las cumbres lejanas
           nieve = smoothstep(105.0, 135.0, vPosMundo.y + macro * 30.0) * (1.0 - smoothstep(0.35, 0.6, pend));
           if (nieve > 0.0) col = mix(col, muestra(tNieve, p, 0.1) * vec3(0.8, 0.84, 0.9), nieve);
@@ -565,8 +579,8 @@
           float des = smoothstep(370.0, 470.0, p.x + (ruidoS(p * 0.01) - 0.5) * 80.0);
           if (des > 0.0) {
             vec3 arena = seco * vec3(1.18, 0.9, 0.6) * (0.82 + 0.3 * ruidoS(p * 0.07)) * (0.92 + 0.16 * ruidoS(p * 0.9));
-            float veta = sin(vPosMundo.y * 1.7 + ruidoS(p * 0.04) * 4.0) * 0.5 + 0.5;
-            vec3 rocaD = muestraR(tSeco, pr, 0.12) * mix(vec3(0.72, 0.38, 0.24), vec3(0.98, 0.68, 0.46), veta) * (0.8 + 0.4 * ruidoS(pr * vec2(0.08, 0.5)));
+            float veta = mix(sin(vPosMundo.y * 1.7 + ruidoS(p * 0.04) * 4.0) * 0.5 + 0.5, 0.5, smoothstep(0.4, 1.4, fwidth(vPosMundo.y)));
+            vec3 rocaD = muestraR(tSeco, pr, 0.12) * mix(vec3(0.72, 0.38, 0.24), vec3(0.98, 0.68, 0.46), veta) * (0.8 + 0.4 * ruidoF(pr * vec2(0.08, 0.5)));
             vec3 colD = mix(arena, rocaD, smoothstep(0.22, 0.42, pend));
             colD = mix(colD, camino * vec3(0.86, 0.78, 0.68), smoothstep(0.15, 0.75, pinta.r));
             col = mix(col, colD, des); pesoSeco = max(pesoSeco, des * 0.7);
@@ -583,6 +597,9 @@
           if (dVista < 70.0) {
             float fz = 1.0 - smoothstep(35.0, 70.0, dVista); vec3 nW = vNorMundo;
             vec3 rel = mix(texture2DGradEXT(tPastoN, p * 0.28, gPx * 0.28, gPy * 0.28).xyz, texture2DGradEXT(tSecoN, p * 0.22, gPx * 0.22, gPy * 0.22).xyz, pesoSeco) * 2.0 - 1.0;
+            #ifdef SUELO_NITIDO
+              if (enBosque > 0.0) rel = mix(rel, texture2DGradEXT(tBosqueN, p * 0.3, gPx * 0.3, gPy * 0.3).xyz * 2.0 - 1.0, enBosque * (1.0 - pesoSeco));
+            #endif
             float emp = smoothstep(0.2, 0.4, pend);
             nW += vec3(rel.x, 0.0, rel.y) * (1.0 - emp) * 0.9 * fz;
             if (emp > 0.0) { vec3 rl = texture2DGradEXT(tSecoN, pr * 0.12, gRx * 0.12, gRy * 0.12).xyz * 2.0 - 1.0; nW += (abs(vNorMundo.x) > abs(vNorMundo.z) ? vec3(0.0, rl.y, rl.x) : vec3(rl.x, rl.y, 0.0)) * emp * 1.1 * fz; }
@@ -593,7 +610,7 @@
           roughnessFactor = mix(0.97, 0.85, pinta.r);
           roughnessFactor = mix(roughnessFactor, mix(0.5, 0.08, charco), mojadoS);`);
     };
-    m.customProgramCacheKey = () => 'suelo-mundo-9' + (lejano ? '-lejano' : '');
+    m.customProgramCacheKey = () => 'suelo-mundo-10' + (HP.nitida ? 'n' : '') + (lejano ? '-lejano' : '');
     m.userData.recorte = U.uRecorte.value;
     return m;
   }
@@ -619,6 +636,31 @@
       return anotar({ c: false, x, z, hw, hd, cs: Math.cos(giro), sn: Math.sin(giro), alto }, x - ext, z - ext, x + ext, z + ext);
     },
     quitar(o) { for (const k of o.celdas) { const l = celdas.get(k), i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } },
+    // los obstáculos anotados cerca de (x, z), sin repetir
+    cerca(x, z, R) {
+      const s = new Set(); if (!(R > 0 && Math.abs(x) + Math.abs(z) < 1e5)) return s; R = Math.min(R, 48);
+      for (let i = Math.floor((x - R) / CELDA); i <= Math.floor((x + R) / CELDA); i++) for (let j = Math.floor((z - R) / CELDA); j <= Math.floor((z + R) / CELDA); j++) for (const o of celdas.get(clave(i, j)) || []) s.add(o);
+      return s;
+    },
+    // ¿a qué distancia toca el obstáculo un rayo que sale de (x, y, z)? (L si no lo toca, si pasa por arriba o si sale de adentro)
+    rayo(o, x, y, z, dx, dy, dz, L, rad = 0) {
+      if (o.off) return L;
+      const ex = x - o.x, ez = z - o.z; let t;
+      if (o.c) {
+        const r = o.r + rad, c = ex * ex + ez * ez - r * r; if (c <= 0) return L;
+        const a = dx * dx + dz * dz, b = ex * dx + ez * dz, q = b * b - a * c; if (b >= 0 || q < 0 || a < 1e-6) return L;
+        t = (-b - Math.sqrt(q)) / a;
+      } else {
+        const lx = ex * o.cs - ez * o.sn, lz = ex * o.sn + ez * o.cs, vx = dx * o.cs - dz * o.sn, vz = dx * o.sn + dz * o.cs, hw = o.hw + rad, hd = o.hd + rad;
+        if (Math.abs(lx) < hw && Math.abs(lz) < hd) return L;
+        let t0 = 0, t1 = L;
+        for (const [p, v, h] of [[lx, vx, hw], [lz, vz, hd]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(p) > h) return L; continue; } const a = (-h - p) / v, b = (h - p) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+        if (t0 >= t1) return L; t = t0;
+      }
+      if (t >= L) return L;
+      if (o.techo === undefined) o.techo = alturaEn(o.x, o.z) + Math.min(o.alto, o.c ? 9 : 7);
+      return y + dy * t > o.techo ? L : t;
+    },
     // empuja p (Vector3) fuera de los obstáculos; devuelve true si chocó
     resolver(p, radio, pies) {
       const i0 = Math.floor(p.x / CELDA), j0 = Math.floor(p.z / CELDA); let choco = false;

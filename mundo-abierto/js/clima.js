@@ -143,8 +143,11 @@
       entorno.HORIZONTE.copy(tmp);
       escena.fog.color.copy(tmp); escena.background.copy(tmp);
       escena.fog.density = base.niebla * (Z ? Z.niebla : 1 + n * 0.6 + actual.lluvia * 2.2);
+      // las nubes reparten la luz del sol solo de día; de noche tapan la luna y oscurecen
+      if (DN) { entorno.hemi.color.copy(DN.colorCielo); entorno.hemi.groundColor.copy(DN.colorPiso); }
       entorno.sol.intensity = (DN ? DN.intensidad : base.sol) * (1 - n * 0.9);
-      entorno.hemi.intensity = entorno.hemiBase * (1 + n * 3) * (DN ? DN.ambiente : 1) + (Z ? 0.12 : flash * 2.5);
+      entorno.hemi.intensity = entorno.hemiBase * (DN ? 1 + n * (2.4 * DN.dia * DN.dia - 0.3 * (1 - DN.dia)) : 1 + n * 2.4) * (DN ? DN.ambiente : 1) + (Z ? 0.12 : flash * 2.5);
+      const sv = HP.solVisible = HP.solVisible || { dir: entorno.SOL_DIR, color: entorno.sol.color, fuerza: 0 }; sv.fuerza = Z || !DN ? 0 : Math.max(0, DN.dia * (1 - n * 1.6)) * (0.55 + 0.6 * DN.atardecer);
       renderizador.toneMappingExposure = base.exposicion * (1 - n * 0.12) * (DN ? DN.exposicion : 1);
 
       // lluvia

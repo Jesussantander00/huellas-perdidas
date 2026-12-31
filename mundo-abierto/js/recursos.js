@@ -18,6 +18,24 @@
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     return buf.buffer;
   }
+  // ---------- internet que se corta ----------
+  // Si una descarga falla se vuelve a pedir (a los 0,6, 2, 5 y 10 segundos). Antes, un corte dejaba el mundo
+  // sin árboles o con monstruos que pegaban pero no se veían.
+  const ESPERAS = [600, 2000, 5000, 10000], deRed = (u) => typeof u === 'string' && !/^(data|blob):/.test(u);
+  for (const clase of ['FileLoader', 'ImageLoader']) {
+    const P = THREE[clase] && THREE[clase].prototype; if (!P || P.reintenta) continue;
+    const cargar = P.load; P.reintenta = true;
+    P.load = function (url, ok, avance, mal) {
+      if (!deRed(url)) return cargar.call(this, url, ok, avance, mal);
+      let n = 0; const pedir = () => cargar.call(this, url, ok, avance, (e) => { if (n < ESPERAS.length) setTimeout(pedir, ESPERAS[n++]); else if (mal) mal(e); });
+      return pedir();
+    };
+  }
+  async function traer(ruta) {
+    for (let n = 0; ; n++) {
+      try { const r = await fetch(ruta); if (r.ok) return r; throw new Error('sin ' + ruta); } catch (e) { if (n >= ESPERAS.length) throw e; await new Promise((s) => setTimeout(s, ESPERAS[n])); }
+    }
+  }
   // nombre: variable global (p. ej. 'SHIBA_GLB'); ruta: archivo de respaldo
   HP.cargarGLB = function (nombre, ruta) {
     return new Promise((ok, mal) => {
@@ -33,9 +51,7 @@
   HP.cargarJSON = async function (nombre, ruta) {
     const g = nombre && global(nombre);
     if (g) return g;
-    const r = await fetch(ruta);
-    if (!r.ok) throw new Error('sin ' + ruta);
-    return r.json();
+    return (await traer(ruta)).json();
   };
   HP.global = global;
 
@@ -114,7 +130,7 @@
     }
     const geo = new THREE.BufferGeometry(); for (const [n, arr] of Object.entries(A)) geo.setAttribute(n, new THREE.BufferAttribute(arr, n.startsWith('skin') ? 4 : 3));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    const mat = base.material.clone(); mat.color.setRGB(1, 1, 1); mat.vertexColors = true; mat.name = 'persona';
+    const mat = base.material.clone(); mat.color.setRGB(1, 1, 1); mat.vertexColors = true; mat.name = 'persona'; if (HP.velar) HP.velar(mat);
     const s = new THREE.SkinnedMesh(geo, mat); s.name = 'persona'; s.castShadow = base.castShadow; s.receiveShadow = base.receiveShadow; s.frustumCulled = base.frustumCulled;
     s.position.copy(base.position); s.quaternion.copy(base.quaternion); s.scale.copy(base.scale); base.parent.add(s); s.bind(base.skeleton, base.bindMatrix); s.normalizeSkinWeights();
     for (const o of van) { o.parent.remove(o); o.geometry.dispose(); }

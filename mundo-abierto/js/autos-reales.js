@@ -29,7 +29,7 @@
         nodo.traverse((o) => { if (!o.isMesh) return; const m = o.material; if (m.map) { lamina = m.map; brillo = m.roughnessMap; } partes[m.name] = geometria(o, !!m.map); });
         N[nodo.name] = { partes, datos: nodo.userData };
       }
-      lamina.anisotropy = 4;
+      lamina.anisotropy = HP.finura || 4;
       const C = materiales(); C.piezas.map = lamina; C.piezas.roughnessMap = C.piezas.metalnessMap = brillo; C.piezas.needsUpdate = true;
       return { N, lamina, brillo };
     }));

@@ -56,6 +56,7 @@
           // todo el pelaje naranja con rayas; la panza, las patas por abajo y el hocico, crema (en el shader)
           if (mt.name === 'Main' || mt.name === 'Main_Light') { c.color.setHex(pelo).convertSRGBToLinear(); rayas(c, n.geometry); }
           else if (mt.name === 'Nose') c.color.setHex(0x3a2420).convertSRGBToLinear();
+          if (HP.velar) HP.velar(c);
           return c;
         });
         if (n.material.length === 1) n.material = n.material[0];

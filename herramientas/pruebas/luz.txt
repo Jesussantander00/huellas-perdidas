@@ -1,0 +1,49 @@
+// ?paso=fin · cuánta luz hay en cada lugar y hora: brillo medio (0 a 255), parte quemada de blanco y brillo de la mitad de abajo (el suelo)
+C.activa && C.terminar(); av(1); const st = document.createElement('style'); st.textContent = 'body > *:not(canvas){visibility:hidden!important}'; window.__oculta = (s) => s ? document.head.appendChild(st) : st.remove();
+window.__luz = {}; window.__foto = async (nombre, x, z, a, hora, clima) => {
+  const DN = HP.diaNoche; DN.hora = hora; W.clima.forzar(clima); HP.climaU.uMojado.value = clima === 'despejado' ? 0 : 1;
+  for (const e of [...K.enemigos]) K.quitar(e);
+  J.teletransportar(x, z, 0); av(0.2); W.camaraTP.mirarHacia(a, 1.4); av(3); DN.hora = hora; await real(0.7); DN.hora = hora; HP.climaU.uMojado.value = clima === 'despejado' ? 0 : 1; av(0.1); __oculta(true);
+  __juego.dibujar(); const gl = W.renderizador.getContext(), AN = gl.drawingBufferWidth, AL = gl.drawingBufferHeight, b = new Uint8Array(AN * AL * 4); gl.readPixels(0, 0, AN, AL, gl.RGBA, gl.UNSIGNED_BYTE, b);
+  let s = 0, q = 0, n = 0, bajo = 0, nb = 0; for (let i = 0; i < b.length; i += 16) { const l = b[i] * 0.299 + b[i + 1] * 0.587 + b[i + 2] * 0.114; s += l; n++; if (l > 240) q++; if (i < b.length / 2) { bajo += l; nb++; } }
+  return __luz[nombre] = { brillo: +(s / n).toFixed(0), suelo: +(bajo / nb).toFixed(0), quemado: +(q / n * 100).toFixed(1) + '%' };
+};
+return Object.keys(W.luz ? W.luz.cielos : {});
+// ---
+return ['pueblo 12', await __foto('p12', -22, -40, 1.5, 12, 'despejado')];
+// foto luz-pueblo-12
+// ---
+return ['pueblo 19', await __foto('p19', -22, -40, 1.5, 18.9, 'despejado')];
+// foto luz-pueblo-19
+// ---
+return ['pueblo 22', await __foto('p22', -22, -40, 1.5, 22, 'despejado')];
+// foto luz-pueblo-22
+// ---
+return ['pueblo 22 lluvia', await __foto('p22ll', -22, -40, 1.5, 22, 'lluvia')];
+// foto luz-pueblo-22-lluvia
+// ---
+return ['casa 12', await __foto('c12', -11, 65, 5.6, 12, 'despejado')];
+// foto luz-fogata-12
+// ---
+return ['fogata 22', await __foto('c22', -11, 65, 5.6, 22, 'despejado')];
+// foto luz-fogata-22
+// ---
+return ['fogata 22 lluvia', await __foto('c22ll', -11, 65, 5.6, 22, 'lluvia')];
+// foto luz-fogata-22-lluvia
+// ---
+return ['bosque 12', await __foto('b12', 118, -40, 0.6, 12, 'despejado')];
+// foto luz-bosque-12
+// ---
+return ['bosque 22', await __foto('b22', 118, -40, 0.6, 22, 'despejado')];
+// foto luz-bosque-22
+// ---
+return ['granja 19', await __foto('g19', 85, -144, 0.4, 18.9, 'despejado')];
+// foto luz-granja-19
+// ---
+return ['granja 12', await __foto('g12', 85, -144, 0.4, 12, 'despejado')];
+// foto luz-granja-12
+// ---
+return ['pradera 22 nublado', await __foto('v22', 20, 90, 3.6, 22, 'nublado')];
+// foto luz-pradera-22
+// ---
+__oculta(false); return [__luz, window.__errores];

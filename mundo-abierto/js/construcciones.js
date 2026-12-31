@@ -11,7 +11,7 @@
   HP.crearConstrucciones = function (escena, renderizador) {
     const M = HP.mundo, C = M.colisiones;
     const carga = new THREE.TextureLoader();
-    const ruta = (n) => (window.TEX_VALLE && window.TEX_VALLE[n]) || '../texturas-polyhaven/juego/' + n;
+    const ruta = (n) => (window.TEX_VALLE && window.TEX_VALLE[n]) || (HP.nitida ? '../texturas-polyhaven/web/' + n.replace('.jpg', '.webp') : '../texturas-polyhaven/juego/' + n);
     // las copias (cada una con su repetición) reciben la imagen cuando termina de cargar
     const copias = { tablas: [], cemento: [] };
     const listo = (k) => (t) => { for (const c of copias[k]) { c.image = t.image; c.needsUpdate = true; } };
@@ -19,7 +19,7 @@
       tablas: carga.load(ruta('weathered_brown_planks_diff.jpg'), listo('tablas')),
       cemento: carga.load(ruta('concrete_floor_02_diff.jpg'), listo('cemento')),
     };
-    for (const t of Object.values(base)) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; }
+    for (const t of Object.values(base)) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = HP.finura || 4; }
     // material con la textura repetida según el tamaño (rx, ry repeticiones)
     const cache = new Map();
     function mat(tex, color, rx = 1, ry = 1, rough = 0.9) {
@@ -37,7 +37,7 @@
     const fotos = new Map(), baja = HP.calidad && HP.calidad.nombre === 'baja';
     function matFoto(k, color = 0xffffff, rx = 1, ry = 1, relieve = 1) {
       const id = [k, color, rx, ry].join('|'); if (fotos.has(id)) return fotos.get(id);
-      const tex = (n) => { const t = carga.load(HP.TEX_CASAS[n]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(rx, ry); return t; };
+      const tex = (n) => { const t = carga.load(HP.TEX_CASAS[n]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = HP.finura || 4; t.repeat.set(rx, ry); return t; };
       const map = tex(k); map.encoding = THREE.sRGBEncoding;
       const m = new THREE.MeshStandardMaterial({ map, color, roughness: 0.88, metalness: 0, envMapIntensity: 0.4 });
       if (!baja) { m.normalMap = tex(k + '_n'); m.normalScale.set(relieve, relieve); }
@@ -81,7 +81,7 @@
       const l = document.createElement('canvas'); l.width = l.height = 128; const x = l.getContext('2d'), gr = x.createLinearGradient(0, 0, 128, 128);
       gr.addColorStop(0, '#9fb6c8'); gr.addColorStop(0.45, '#4d6070'); gr.addColorStop(1, '#2c3640'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
       x.fillStyle = 'rgba(240,225,190,.6)'; x.fillRect(0, 0, 26, 128); x.fillRect(102, 0, 26, 128);
-      const t = new THREE.CanvasTexture(l); t.encoding = THREE.sRGBEncoding; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.12, metalness: 0.1, envMapIntensity: 1.2 });
+      const t = new THREE.CanvasTexture(l); t.encoding = THREE.sRGBEncoding; return HP.vidrioCasas = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffa64d, emissiveIntensity: 0, roughness: 0.12, metalness: 0.1, envMapIntensity: 1.2 }); // de noche se prende (luz.js)
     })();
     function ventana(g, x, y, z, giro, postigo = 0) { // (igual de los dos lados de la pared)
       const v = new THREE.Group(); v.position.set(x, y, z); v.rotation.y = giro; g.add(v);
@@ -256,7 +256,7 @@
       cx.fillStyle = '#7a5a3c'; cx.fillRect(0, 0, 256, 128);
       cx.fillStyle = '#f3ead8'; cx.font = 'bold 30px Georgia, serif'; cx.textAlign = 'center';
       lineas.forEach((t, i) => cx.fillText(t, 128, 52 + i * 40));
-      const tex = new THREE.CanvasTexture(lz); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+      const tex = new THREE.CanvasTexture(lz); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = HP.finura || 4;
       const g = new THREE.Group();
       caja(g, 0.14, 2.2, 0.14, mat('tablas', 0x6e553f), 0, 1.1, 0);
       const tabla = caja(g, 1.4, 0.7, 0.08, [mat('tablas', 0x7a5a3c), mat('tablas', 0x7a5a3c), mat('tablas', 0x7a5a3c), mat('tablas', 0x7a5a3c), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })], 0, 1.85, 0);

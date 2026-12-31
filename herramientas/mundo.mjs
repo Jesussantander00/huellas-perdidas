@@ -6,7 +6,7 @@ const raiz = process.cwd(), T128 = path.join(raiz, 'herramientas/node_modules/th
 const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png', '.glb': 'model/gltf-binary' };
 const srv = http.createServer((qq, r) => { let u = decodeURIComponent(qq.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(raiz, u); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
 const [w, h] = (process.env.TAM || '1280x720').split('x').map(Number);
-const nav = await chromium.launch({ channel: process.env.NAVEGADOR || 'msedge', args: process.env.GPU ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const nav = await chromium.launch({ channel: process.env.NAVEGADOR || 'msedge', args: process.env.GPU ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', ...(process.env.NVIDIA ? ['--force_high_performance_gpu', '--force-high-performance-gpu'] : [])] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await nav.newContext(process.env.MOVIL ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: w, height: h } });
 const pag = await ctx.newPage();
 const errores = []; pag.on('pageerror', (e) => errores.push(String(e))); pag.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !m.text().includes('GL Driver')) errores.push(m.text()); if (m.text().startsWith('[') && !m.text().includes('GL Driver')) console.log(m.text()); });

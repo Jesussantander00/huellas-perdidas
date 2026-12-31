@@ -9,9 +9,11 @@
   const esTactil = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   const PRESETS = {
     //            celdas del terreno lejano, metros entre puntos y baldosas alrededor del terreno cercano, sombras, nitidez máx., distancia de niebla
-    alta:  { nombre: 'alta',  celdas: 300, pasoTerreno: 2,   radioTerreno: 3, sombra: 2048, pixeles: 1.75, niebla: 0.0011, antialias: true, radioArboles: 45, radioPasto: 32 },
-    media: { nombre: 'media', celdas: 260, pasoTerreno: 2.4, radioTerreno: 3, sombra: 1024, pixeles: 1.25, niebla: 0.0013, antialias: true, radioArboles: 40, radioPasto: 24 },
-    baja:  { nombre: 'baja',  celdas: 200, pasoTerreno: 3,   radioTerreno: 2, sombra: 512,  pixeles: 1.0,  niebla: 0.0019, antialias: false, radioArboles: 45, radioPasto: 14 },
+    // ultra: computadoras con placa de video buena. Es "alta" con más nitidez, sombras finas, rincones con sombra y rayos de sol
+    ultra: { nombre: 'alta', ultra: true, celdas: 340, pasoTerreno: 2, radioTerreno: 3, sombra: 4096, pixeles: 2, niebla: 0.0011, antialias: false },
+    alta:  { nombre: 'alta',  celdas: 300, pasoTerreno: 2,   radioTerreno: 3, sombra: 2048, pixeles: 1.75, niebla: 0.0011, antialias: true },
+    media: { nombre: 'media', celdas: 260, pasoTerreno: 2.4, radioTerreno: 3, sombra: 1024, pixeles: 1.25, niebla: 0.0013, antialias: true },
+    baja:  { nombre: 'baja',  celdas: 200, pasoTerreno: 3,   radioTerreno: 2, sombra: 512,  pixeles: 1.0,  niebla: 0.0019, antialias: false },
   };
   // ajustes elegidos por el jugador (botón ⚙️): calidad, efectos y fps
   let AJ = {}; try { AJ = JSON.parse(localStorage.getItem('hp_ajustes_mundo') || '{}') || {}; } catch (e) {}
@@ -23,20 +25,25 @@
   HP.dificultad = () => DIF[AJ.dificultad] || DIF.normal;
   HP.guardarAjustes = () => { try { localStorage.setItem('hp_ajustes_mundo', JSON.stringify(AJ)); } catch (e) {} };
   const pedida = new URLSearchParams(location.search).get('calidad') || (PRESETS[AJ.calidad] ? AJ.calidad : null);
-  const inicial = PRESETS[pedida] ? pedida : (esTactil ? 'media' : 'alta');
+  // qué placa de video dibuja: la integrada (la que viene dentro del procesador) o una de verdad
+  HP.placa = (() => { try { const gl = document.createElement('canvas').getContext('webgl', { powerPreference: 'high-performance' }), x = gl.getExtension('WEBGL_debug_renderer_info'), n = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; const f = gl.getExtension('WEBGL_lose_context'); if (f) f.loseContext(); return n; } catch (e) { return ''; } })();
+  HP.placaIntegrada = /Radeon\(TM\) (Vega \d+ )?Graphics|Intel.*(HD|UHD|Iris)|Vega \d+ Graphics/i.test(HP.placa);
+  const placaBuena = !HP.placaIntegrada && /GeForce (GTX|RTX)|Quadro|Radeon (RX|Pro)|\bArc\b|Apple M\d/i.test(HP.placa);
+  const inicial = PRESETS[pedida] ? pedida : (esTactil ? 'media' : placaBuena ? 'ultra' : 'alta');
 
   HP.esTactil = esTactil;
   HP.calidad = Object.assign({}, PRESETS[inicial]);
+  // texturas de 1024 puntos (texturas-polyhaven/web). El archivo único lleva las chicas adentro por el límite de 32 MB
+  HP.nitida = inicial !== 'baja' && !window.TEX_VALLE;
+  HP.finura = HP.calidad.ultra ? 16 : esTactil || HP.placaIntegrada ? 4 : 8; // que el piso no se ponga borroso al mirarlo de costado
   // fija = no se ajusta sola (pruebas automáticas o pedido explícito)
   HP.calidad.fija = !!PRESETS[pedida] || navigator.webdriver === true;
-  // posprocesado: 2 = antialias ×4 + brillo, 1 = FXAA + brillo, 0 = apagado.
+  // posprocesado: 3 = lo de 2 + sombra en los rincones + rayos de sol, 2 = antialias ×4 + brillo, 1 = FXAA + brillo, 0 = apagado.
   // En celular arranca apagado (se puede prender en ⚙️); ?post=0|1|2 lo fija.
   const postPedido = new URLSearchParams(location.search).get('post');
-  HP.calidad.post = postPedido != null ? +postPedido : AJ.efectos === 'no' ? 0 : AJ.efectos === 'si' ? (inicial === 'baja' ? 1 : 2) : esTactil ? 0 : { alta: 2, media: 1, baja: 0 }[inicial];
+  HP.calidad.post = postPedido != null ? +postPedido : AJ.efectos === 'no' ? 0 : AJ.efectos === 'si' ? (inicial === 'baja' ? 1 : inicial === 'ultra' ? 3 : 2) : esTactil ? 0 : { ultra: 3, alta: 2, media: 1, baja: 0 }[inicial];
 
-  // placa integrada (la que viene dentro del procesador): el suavizado ×4 le cuesta casi un tercio del tiempo; arranca con el liviano
-  HP.placa = (() => { try { const gl = document.createElement('canvas').getContext('webgl'), x = gl.getExtension('WEBGL_debug_renderer_info'), n = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; const f = gl.getExtension('WEBGL_lose_context'); if (f) f.loseContext(); return n; } catch (e) { return ''; } })();
-  HP.placaIntegrada = /Radeon\(TM\) (Vega \d+ )?Graphics|Intel.*(HD|UHD|Iris)|Vega \d+ Graphics/i.test(HP.placa);
+  // placa integrada: el suavizado ×4 le cuesta casi un tercio del tiempo; arranca con el liviano
   if (HP.placaIntegrada && postPedido == null && AJ.efectos !== 'si' && HP.calidad.post === 2) HP.calidad.post = 1;
 
   // Gobernador: mide 3 s seguidos; si el promedio queda bajo la meta, baja nitidez
@@ -54,6 +61,12 @@
     if (fps >= META || bajadas >= 6) return;
     bajadas++;
     // primero se baja el posprocesado (cada efecto pierde calidad antes de tocar lo demás)
+    // (placa integrada: antes de quedarse sin efectos dibuja un poco más chico y lo agranda; casi no se nota y rinde mucho)
+    const pr0 = renderizador.getPixelRatio();
+    if (!esTactil && HP.post && HP.post.nivel === 1 && pr0 > 0.76 && innerHeight * pr0 > 640) {
+      const n = Math.max(0.75, +(Math.min(pr0, 1.1) - 0.125).toFixed(3)); renderizador.setPixelRatio(n); bajadas--;
+      HP.cambiosCalidad.push(fps.toFixed(0) + ' fps: tamaño del dibujo ' + Math.round(n * 100) + ' %'); return;
+    }
     const efecto = HP.bajarEfectos && HP.bajarEfectos();
     if (efecto) { bajadas--; console.info('[calidad] ' + fps.toFixed(0) + ' fps: posprocesado ' + efecto); HP.cambiosCalidad.push(fps.toFixed(0) + ' fps → posprocesado ' + efecto); return; }
     const pr = renderizador.getPixelRatio();

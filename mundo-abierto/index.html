@@ -108,7 +108,7 @@
   <div class="fila-aj"><b>Motores</b><input type="range" min="0" max="1.5" step="0.05" data-vol="motores" aria-label="Volumen de motores"></div>
   <div class="fila-aj"><b>Ambiente</b><input type="range" min="0" max="1.5" step="0.05" data-vol="ambiente" aria-label="Volumen del ambiente"></div>
   <div class="fila-aj"><b>Radio</b><input type="range" min="0" max="1.5" step="0.05" data-vol="musica" aria-label="Volumen de la radio"></div>
-  <div class="fila-aj"><b>Calidad</b><span data-aj="calidad"><button data-v="auto">Automática</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="baja">Baja</button></span></div>
+  <div class="fila-aj"><b>Calidad</b><span data-aj="calidad"><button data-v="auto">Automática</button><button data-v="ultra">Ultra</button><button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="baja">Baja</button></span></div>
   <div class="fila-aj"><b>Brillo y color</b><span data-aj="efectos"><button data-v="auto">Automático</button><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
   <div class="fila-aj"><b>Menos movimiento</b><label class="caja-aj"><input type="checkbox" data-ajuste="menosMovimiento"> la cámara no gira sola y nada se anima en pantalla</label></div>
   <div class="fila-aj"><b>Mostrar fps</b><span data-aj="fps"><button data-v="si">Sí</button><button data-v="no">No</button></span></div>
@@ -122,6 +122,16 @@
   <button id="b-saltar" class="b-tactil" aria-label="Saltar">⤒</button>
 </div>
 
+<script>
+// si se corta internet mientras baja una parte del juego, se vuelve a cargar solo (hasta 3 veces) y después avisa
+window.addEventListener('error', (e) => {
+  if (!e.target || e.target.tagName !== 'SCRIPT' || window.__recargando) return; window.__recargando = true;
+  let n = 0; try { n = +(sessionStorage.getItem('hp-recargas') || 0); sessionStorage.setItem('hp-recargas', n < 3 ? n + 1 : 0); } catch (er) { n = 3; }
+  if (n < 3) return void setTimeout(() => location.reload(), 1200 + n * 2000);
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;background:#16201a;color:#fff;font:600 18px system-ui;text-align:center';
+  d.innerHTML = '<div>Se cortó internet mientras cargaba el valle.</div><button style="min-height:48px;padding:0 26px;border:0;border-radius:24px;font:inherit;background:#ffd36b;color:#222">Reintentar</button>'; d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);
+}, true);
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -138,6 +148,7 @@
 <script src="js/terreno-3d.js"></script>
 <script src="js/streaming-mundo.js"></script>
 <script src="js/naturaleza.js"></script>
+<script src="js/detalle.js"></script>
 <script src="js/realista.js"></script>
 <script src="js/entorno-3d.js"></script>
 <script src="js/construcciones.js"></script>
@@ -145,9 +156,12 @@
 <script src="js/jugador-3d.js"></script>
 <script src="js/autos-reales.js"></script>
 <script src="js/moto.js"></script>
+<script src="js/subirse.js"></script>
+<script src="js/choques.js"></script>
 <script src="js/vehiculos.js"></script>
 <script src="js/mundo-vivo.js"></script>
 <script src="js/casas-datos.js"></script>
+<script src="js/nitidez.js"></script>
 <script src="js/pueblo.js"></script>
 <script src="js/trafico.js"></script>
 <script src="js/radio.js"></script>
@@ -162,6 +176,7 @@
 <script src="js/rendimiento.js"></script>
 <script src="js/monstruos-datos.js"></script>
 <script src="js/rajadura.js"></script>
+<script src="js/impacto.js"></script>
 <script src="js/combate.js"></script>
 <script src="js/grietas.js"></script>
 <script src="js/trampas.js"></script>
@@ -176,5 +191,6 @@
 <script src="js/misiones.js"></script>
 <script src="js/sonido.js"></script>
 <script src="js/main.js"></script>
+<script>try { if (window.__mundo) sessionStorage.removeItem('hp-recargas'); } catch (e) {}</script>
 </body>
 </html>

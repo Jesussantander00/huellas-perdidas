@@ -39,6 +39,14 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 
 - **Ajustes pendientes para el final:** están en `PLAN-REALISMO.md` («Ajustes para el final»): récord de la carrera, tablero, peatones nuevos, volúmenes, etc.
 
+## Mejora de calidad (rama `mejora-calidad-visual`, sin subir)
+
+- **El plan que manda ahora es `PLAN-ULTRA.md`.** La fase 1 (base ultra) está hecha. Sigue Brasa.
+- Hecho y sin commit: fases 1 a 4 (cámara, luz, árboles, pelea y movimientos), monstruos que no aparecían, choques nuevos y modo ultra.
+- **La computadora de Jesús tiene dos placas:** NVIDIA GTX 1650 y AMD integrada. El navegador usa la AMD. Para probar con la NVIDIA: `NVIDIA=1` delante de la prueba.
+- Página de Vercel: tiene solo las fases 1 a 3. Para actualizarla (con el sí de Jesús): `node herramientas/armar-web.mjs` y publicar `capturas/web`.
+- No subir nunca: `mixamo/`, `modelos/polyhaven-originales/`, `modelos/autos-originales/`, `capturas/`.
+
 ## Dónde quedamos
 
 - **Plan del juego:** `PLAN-JUEGO.md`. La historia está en `HISTORIA.md` y todo lo construido en `HUELLAS-PERDIDAS.md`.
@@ -72,6 +80,36 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
 - **`pruebas/`**: los guiones de cada prueba (`historia-*.json` juega los niveles 0 a 3; pelea, defensa, tigre, misiones, historia, carrera, tráfico, rendimiento).
 - **En Windows:** correr `npm install` una vez en `herramientas/` y usar `py` en lugar de `python3`. Las pruebas usan el Edge de la computadora; con `GPU=1` usan la placa de video.
 
+## Mejora de calidad visual (rama `mejora-calidad-visual`)
+
+Pedido de siete fases, una por vez: 1 cámara, 2 luz, 3 árboles, 4 pelea y animación, 5 Brasa, 6 celular, 7 mundo más real. **No actualizar el artifact ni subir a GitHub hasta que Jesús vea cada resultado y diga que sí.**
+
+- **Fase 1, cámara: hecha y aprobada por Jesús.** Todo está en `camara-3d.js`.
+  - Transparencia («velo»): `HP.velar(material)`, o `HP.copiaVelada` para árboles y arbustos. `streaming-mundo.js` pone la copia solo en las zonas cercanas.
+  - Las zonas cercanas se dibujan primero (`renderOrder = -1`). Sin eso el bosque pierde unos 5 cuadros por segundo.
+  - `colisiones.cerca` y `colisiones.rayo` (`mundo-abierto.js`): qué obstáculo hay entre dos puntos.
+  - El tiempo entre cuadros ya no puede ser negativo (`main.js`): trababa el juego.
+  - Pruebas: `pruebas/camara.txt` (cuánto se ve al monstruo y a Nico) y `pruebas/manejo.txt`, las dos con `?paso=fin`.
+- **Fase 2, luz: hecha y vista por Jesús.**
+  - `dia-noche.js`: color y fuerza de la luz del cielo según la hora. `clima.js`: las nubes suman luz solo de día.
+  - `posprocesado.js`: `uNoche` apaga y pone azul lo que queda en sombra; las luces conservan su color.
+  - `luz.js`: sombras de contacto (un solo dibujo) y ventanas de la casa y la granja (`HP.vidrioCasas`).
+  - Prueba: `pruebas/luz.txt` (`?paso=fin`): brillo y zonas quemadas de blanco en cada lugar y hora.
+- **Fase 3, árboles: hecha y vista por Jesús.**
+  - `detalle.js` (nuevo): cada planta y piedra cambia sola, con un punteado en varios metros: modelo completo → liviano (`HP.aliviar`, se arma al cargar) → foto (árboles) o nada. Las distancias están en `CAPAS`.
+  - Las fotos guardan color y dirección de cada hoja desde 8 lados (4 en celular): reciben la misma luz que el árbol de cerca. Si se cambia el color o la luz de las hojas en `realista.js`, igualar `envMapIntensity` en `detalle.js`.
+  - `streaming-mundo.js` ya no reparte por cuadrados: solo le pasa la cámara a `detalle.js`.
+  - Prueba: `pruebas/arboles.txt` (`?paso=fin`): qué parte de la pantalla cambia de golpe al avanzar. Antes 1,5 %; ahora 0,2 %.
+- **Fase 4, pelea y movimientos: hecha y probada; falta que Jesús la vea.**
+  - `impacto.js` (nuevo): estela de la espada, chispas, polvo y temblor. `combate.js`: golpes con todo el cuerpo, pausa corta al pegar y empuje según la fuerza.
+  - `jugador-3d.js`: arrancar, frenar y dar la vuelta llevan su tiempo (`ARRANCA`, `FRENA`, `VUELTA`). `ZANCADA` es la velocidad medida de cada animación: si se cambia una animación, medirla de nuevo o los pies patinan.
+  - `trafico.js`: `ANDARES` es cómo camina cada persona (apurado, mayor, celular, bolsa, bolsillos…).
+  - `subirse.js` (nuevo): subir y bajar con el cuerpo. Es solo dibujo: `subir()` y `bajar()` siguen cambiando la regla en el acto, como esperan la historia y las pruebas.
+  - Pruebas (`?paso=fin`): `pruebas/peso.txt`, `pruebas/gente.txt`, `pruebas/subirse.txt`.
+- **Pedido de Jesús (31/12/2026): la versión de Vercel tiene que llevar toda la calidad y nitidez posible; para eso se pasó ahí.** El límite de 32 MB vale solo para el archivo único del artifact. En la web el tope es la fluidez (50 en computadora, 30 en celular) y que no tarde demasiado en cargar.
+  - Lo que se achicó por los 32 MB: suelos y paredes a 512 puntos, cielo a 256, plantas a 256–512, texturas de Michelle a 512. Los originales guardados de `modelos/polyhaven-originales/` están a 1K; para 2K o más hay que bajarlos de nuevo de Poly Haven, con el sí de Jesús.
+- **Fluidez del bosque:** entre 42 y 59 según lo ocupada que esté la computadora. Comparar siempre la versión vieja y la nueva una detrás de la otra.
+
 ## Cómo trabaja Jesús
 
 - Escribirle en **español rioplatense** (vos), claro y sin palabras técnicas.
@@ -84,3 +122,11 @@ Leé estos documentos antes de tocar nada: `PLAN-JUEGO.md` (el plan), `HISTORIA.
   - si un efecto baja de 50 imágenes por segundo, bajarle la calidad y contarle qué se cambió;
   - quiere realismo estilo mundo abierto, no dibujo animado.
 - Todo lo de afuera tiene que ser **gratis y con licencia libre**, con créditos en `HUELLAS-PERDIDAS.md`.
+
+## Página web (Vercel)
+
+- Enlace: https://huellas-perdidas.vercel.app (cuenta de Jesús, proyecto `huellas-perdidas`). Lo abre cualquiera que tenga el enlace; los buscadores no lo muestran.
+- Subido el 31/12/2026 con las fases 1, 2 y 3 de calidad.
+- Para actualizarlo, solo cuando Jesús lo pida: `node herramientas/armar-web.mjs` y, dentro de `capturas/web`, `vercel deploy --prod`.
+- Si el juego usa un archivo nuevo (modelo, textura o sonido), agregarlo a `LISTA` en `armar-web.mjs`.
+- No subir nunca los originales de Mixamo. No conectar el proyecto a GitHub: subiría todo solo.

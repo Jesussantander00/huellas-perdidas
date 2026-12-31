@@ -1,0 +1,9 @@
+// ?paso=fin · la cámara manejando y corriendo: cuánto se abre, cuánto se inclina, y que «menos movimiento» la deje quieta
+C.activa && C.terminar(); HP.diaNoche.hora = 11; W.clima && W.clima.forzar("despejado"); const Cu = W.cuervos, m = V.porId('moto'), q = Cu.lugar(Cu.SALIDA - 5, 1.8); V.poner(m, q.x, q.z, q.h); J.teletransportar(q.x - q.tz * 2, q.z + q.tx * 2, q.h); av(1); V.subir(m); av(1);
+const r = []; let mx = 0; for (let i = 0; i < 300; i++) { if (!V.conduciendo) break; seguir(Cu.PISTA, cerca(Cu.PISTA, V.conduciendo), 1.2, 27); av(1 / 30); mx = Math.max(mx, W.camara.fov); if (i % 60 === 0) r.push([Math.round(V.conduciendo.v * 3.6), +W.camara.fov.toFixed(1), +W.camara.position.distanceTo(J.pos).toFixed(1)]); } __juego.dibujar(); return [r, mx];
+// foto cam-moto
+// ---
+HP.menosMovimiento = true; const Cu = W.cuervos; for (let i = 0; i < 90; i++) { if (!V.conduciendo) break; seguir(Cu.PISTA, cerca(Cu.PISTA, V.conduciendo), 1.2, 27); av(1 / 30); } const f = W.camara.fov; HP.menosMovimiento = false; quieto(); return ['con menos movimiento', f];
+// ---
+if (V.conduciendo) { V.conduciendo.v = 0; V.bajar(); } J.teletransportar(-4, 66, 0); av(1); ir(0); av(2.5); const f = W.camara.fov; __juego.dibujar(); return ['corriendo', f, window.__errores];
+// foto cam-correr

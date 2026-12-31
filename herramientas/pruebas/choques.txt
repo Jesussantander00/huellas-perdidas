@@ -1,0 +1,25 @@
+// ?paso=fin · choques: contra un auto estacionado, de costado contra uno del tránsito, y la punta contra algo fijo. Hojas de fotos y números
+// ---
+C.activa && C.terminar(); W.clima.forzar('despejado'); W.diaNoche.hora = 14; J.teletransportar(-20, -45, 0); W.tigre.escena = { ver: false }; await real(9); __juego.detener();
+const h = document.createElement('canvas'); h.width = 1280; h.height = 720; h.style.cssText = 'position:fixed;inset:0;z-index:99;background:#111'; document.body.appendChild(h); const x = h.getContext('2d'); let n = 0;
+window.__limpia = () => { x.fillStyle = '#111'; x.fillRect(0, 0, 1280, 720); n = 0; };
+window.__saca = (t, cx, cz, a, d = 9, alto = 3.6) => { if (n > 11) return; const c = W.camara, y = M.alturaEn(cx, cz); c.position.set(cx + Math.sin(a) * d, y + alto, cz + Math.cos(a) * d); c.lookAt(cx, y + 0.6, cz); c.fov = 42; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.renderizador.shadowMap.needsUpdate = true; W.post.render(); x.drawImage(W.renderizador.domElement, 0, 0, 1280, 720, (n % 4) * 320, Math.floor(n / 4) * 240, 318, 179 + 59); x.fillStyle = '#fff'; x.font = 'bold 15px sans-serif'; x.fillText(t, (n % 4) * 320 + 6, Math.floor(n / 4) * 240 + 18); n++; };
+window.__lanza = (v, x0, z0, h0, vel) => { if (V.conduciendo) { V.conduciendo.v = 0; V.conduciendo.vl = 0; V.bajar(); } V.poner(v, x0, z0, h0); J.teletransportar(x0 + 2, z0, 0); V.subir(v); v.v = vel; };
+return W.trafico.autos.map((a) => [a.tipo, a.x | 0, a.z | 0]);
+// ---
+__limpia(); const v = V.porId('camioneta'), o = V.lista.find((q) => q.casa && q.tipo !== 'furgon'); const lugar = { x: 6, z: -45 }; V.poner(o, lugar.x, lugar.z + 0.7, 0.25); for (const a of W.trafico.autos) a.g.position.y = -50, a.x += 900;
+__lanza(v, lugar.x - 13, lugar.z, Math.PI / 2, 17); const r = []; for (let i = 0; i < 75; i++) { __juego.avanzar(1 / 30, false); if ([18, 20, 22, 25, 29, 34, 42, 60].includes(i)) { __saca('estacionado ' + i * 33 + ' ms', lugar.x + 1, lugar.z, 0.5); r.push([+v.v.toFixed(1), +(v.w || 0).toFixed(2), +o.v.toFixed(1), +(o.w || 0).toFixed(2)]); } }
+__saca('la camioneta', v.x, v.z, v.h + 0.7, 5.5, 2); __saca('el otro', o.x, o.z, o.h + 2.6, 5.5, 2); return [r, 'se corrió', +Math.hypot(o.x - lugar.x, o.z - lugar.z - 0.7).toFixed(1), v.danio, v.trompa, window.__errores];
+// foto choque-estacionado
+// ---
+await real(0.3); __limpia(); const v = V.porId('camioneta'); let a = W.trafico.autos[0]; for (const b of [...W.trafico.autos]) b.x -= 900; __juego.avanzar(1 / 30, false);
+const R = Object.entries(W.trafico.RECORRIDOS).find(([k]) => k === 'OE')[1], cr = R.cruces[0], i = R.pts.findIndex((p) => p.s >= cr.s - 5); a.R = R; a.nombre = 'OE'; a.vuelta = null; a.s = R.pts[i].s; for (const b of W.trafico.autos) if (b !== a) b.s = 0; const p = R.pts[i]; __juego.avanzar(1 / 30, false);
+const dx = -p.tz, dz = p.tx; a.v = 7; __lanza(v, a.x + a.tx * 5 - dx * 11, a.z + a.tz * 5 - dz * 11, Math.atan2(dx, dz), 15); const x0 = a.x, z0 = a.z, r = []; let vuelta = null;
+for (let k = 0; k < 60; k++) { a.suelto || (a.v = 7); __juego.avanzar(1 / 30, false); if ([12, 17, 19, 21, 24, 28, 36, 55].includes(k)) { __saca('tránsito ' + k * 33 + ' ms', x0 + a.R.pts[0].tx * 0 + dx * 2, z0 + dz * 2, 0.75, 12, 6); r.push([+v.v.toFixed(1), a.suelto ? +Math.hypot(a.suelto.vx, a.suelto.vz).toFixed(1) : null, a.suelto ? +a.suelto.w.toFixed(2) : null]); } }
+__saca('el auto chocado', a.x, a.z, Math.atan2(a.tx, a.tz) - 1.4, 5.5, 2); __saca('tu trompa', v.x, v.z, v.h + 0.4, 5.5, 2); v.v = -6; for (let k = 0; k < 60; k++) { __juego.entrada({ y: 1 }); av(1 / 30); } quieto(); const ps = a.piloto.emissiveIntensity; for (let k = 0; k < 40 && a.suelto; k++) { av(0.5); vuelta = k * 0.5; } return [r, 'vuelve a su camino en', vuelta, !a.suelto, a.nombre, window.__errores];
+// foto choque-transito
+// ---
+__limpia(); const v = V.porId('camioneta'), T = [...M.colisiones.cerca(J.pos.x, J.pos.z, 200)].filter((o) => o.c && !o.off && o.r > 0.25 && o.r < 0.7 && o.alto > 2).sort((a, b) => Math.hypot(a.x - J.pos.x, a.z - J.pos.z) - Math.hypot(b.x - J.pos.x, b.z - J.pos.z)); let el = null;
+for (const o of T) for (let k = 0; k < 12 && !el; k++) { const a = k / 12 * 6.283; let ok = true; for (let d = 2.5; d < 16; d++) { const q = new THREE.Vector3(o.x - Math.sin(a) * d - Math.cos(a) * 0.7, 0, o.z - Math.cos(a) * d + Math.sin(a) * 0.7); if (M.colisiones.resolver(q, 1.2, null)) ok = false; if (Math.abs(M.alturaEn(q.x, q.z) - M.alturaEn(o.x, o.z)) > 1) ok = false; } if (ok) el = { o, a }; }
+if (!el) return 'sin poste'; const { o, a } = el, x0 = o.x - Math.sin(a) * 13 - Math.cos(a) * 0.7, z0 = o.z - Math.cos(a) * 13 + Math.sin(a) * 0.7; __lanza(v, x0, z0, a, 16); const r = []; for (let i = 0; i < 70; i++) { __juego.avanzar(1 / 30, false); if ([15, 18, 20, 22, 25, 30, 38, 55].includes(i)) { __saca('de punta ' + i * 33 + ' ms', o.x, o.z, a + 2, 9, 3.6); r.push([+v.v.toFixed(1), +v.vl.toFixed(1), +(v.w || 0).toFixed(2)]); } } __saca('la trompa', v.x, v.z, v.h + 0.5, 5, 1.8); return [r, window.__errores];
+// foto choque-fijo

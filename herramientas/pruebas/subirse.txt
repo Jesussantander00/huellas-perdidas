@@ -1,0 +1,17 @@
+// ?paso=fin · subir y bajar de la moto, la camioneta y un auto del pueblo, cuadro por cuadro
+// ---
+C.activa && C.terminar(); W.clima.forzar('despejado'); W.diaNoche.hora = 13; av(0.5); const h = document.createElement('canvas'); h.width = 1280; h.height = 720; h.style.cssText = 'position:fixed;inset:0;z-index:99;background:#111'; document.body.appendChild(h); const x = h.getContext('2d');
+window.__subida = async (v, lado, cada = 2) => { x.fillStyle = '#111'; x.fillRect(0, 0, 1280, 720); let i = 0; const q = new THREE.Vector3(v.x, 0, v.z); if (V.conduciendo) { V.conduciendo.v = 0; V.bajar(); } V.poner(v, -20, -45, 0.4); J.teletransportar(-20 + Math.cos(0.4) * lado, -45 - Math.sin(0.4) * lado, 0.4 - Math.sign(lado) * 1.2); av(1); await real(0.4); __juego.detener();
+ const sacar = (t) => { if (i > 23) return; const c = W.camara, a = v.h + (v.moto ? 1.25 : 1.05) , d = v.moto ? 4.2 : 6.2; c.position.set(v.x + Math.sin(a) * d, v.y + 1.75, v.z + Math.cos(a) * d); c.lookAt(v.x + Math.cos(v.h) * (v.moto ? 0 : 0.8), v.y + 0.75, v.z - Math.sin(v.h) * (v.moto ? 0 : 0.8)); c.fov = v.moto ? 34 : 34; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.tigre.B.g.visible = false; W.renderizador.shadowMap.needsUpdate = true; W.post.render(); x.drawImage(W.renderizador.domElement, 107, 0, 1066, 720, (i % 6) * 213, Math.floor(i / 6) * 180, 211, 178); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.fillText(t, (i % 6) * 213 + 5, Math.floor(i / 6) * 180 + 15); i++; };
+ const ok = V.usar(); const u = !!V.conduciendo; let n = 0; const S = V.subirse; for (; n < 80 && S.T; n++) { av(1 / 30); if (n % cada === 0 && i < 12) sacar('sube ' + Math.round(n * 33)); } const vis = J.objeto.visible; av(0.3); if (i < 12) sacar('arriba'); i = 12;
+ V.usar(); let b = 0; for (; b < 60 && S.T; b++) { av(1 / 30); if (b % cada === 0) sacar('baja ' + Math.round(b * 33)); } av(0.3); sacar('listo'); const r = [v.id, ok, u, n / 30, b / 30, vis, !!V.conduciendo, J.objeto.visible, +J.pos.x.toFixed(1), +J.pos.z.toFixed(1), v.cuerpo.children.length]; V.poner(v, q.x, q.z, v.h); return r; };
+return await __subida(V.porId('moto'), 1.5);
+// foto subir-moto
+// ---
+return await __subida(V.porId('camioneta'), 2.3, 3);
+// foto subir-camioneta
+// ---
+const l = V.lista.filter((v) => v.casa); const r = [l.map((v) => v.tipo)]; r.push(await __subida(l[0], 2.4, 3)); return r;
+// foto subir-auto
+// ---
+const v = V.porId('camioneta'); const r = await __subida(v, -2.4, 4); return [r, window.__errores];
